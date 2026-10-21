@@ -1,0 +1,246 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'ai_model.dart';
+import 'ai_service.dart';
+import 'api_config.dart';
+
+/// AI backend for River's OpenAI-compatible inference API.
+///
+/// Verified against `https://api.river.ai/v1`:
+///   * `GET  /v1/models`             -> `{ "data": [ { "id": "vendor/Model" } ] }`
+///   * `POST /v1/chat/completions`   -> `{ "choices": [ { "message": { "content",
+///                                     "reasoning_content" }, "finish_reason" } ],
+///                                     "usage": { "prompt_tokens", ... } }`
+///
+/// Reasoning models (GLM-5.3-Flash) return their chain-of-thought in a
+/// separate `reasoning_content` field and spend `completion_tokens` on it, so
+/// a small `max_tokens` can leave `content` empty with `finish_reason` of
+/// `length`. Callers should treat an empty `content` with a non-null
+/// `reasoning` as "budget exhausted", not as a provider failure.
+class RiverAiService implements AiService {
+  RiverAiService({required ApiConfig config, http.Client? httpClient})
+    : _config = config,
+      _baseUrl = _normaliseBaseUrl(config.baseUrl),
+      _client = httpClient ?? http.Client(),
+      _ownsClient = httpClient == null;
+
+  final ApiConfig _config;
+
+  /// Base URL without trailing slashes, so paths never double up.
+  final String _baseUrl;
+
+  final http.Client _client;
+  final bool _ownsClient;
+
+  static const Duration _timeout = Duration(seconds: 60);
+
+  static String _normaliseBaseUrl(String baseUrl) {
+    var normalised = baseUrl.trim();
+    while (normalised.endsWith('/')) {
+      normalised = normalised.substring(0, normalised.length - 1);
+    }
+    return normalised;
+  }
+
+  Uri _uri(String path) => Uri.parse('$_baseUrl$path');
+
+  Map<String, String> get _headers => <String, String>{
+    'Authorization': 'Bearer ${_config.apiKey}',
+    'Content-Type': 'application/json',
+  };
+
+  @override
+  Future<List<AiModel>> listModels() async {
+    _requireKey();
+    try {
+      final response = await _client
+          .get(_uri('/models'), headers: _headers)
+          .timeout(_timeout);
+      if (response.statusCode != 200) {
+        throw _errorForStatus(response);
+      }
+      final body = jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) {
+        throw const AiException(
+          AiErrorType.unknown,
+          'Provider returned an unexpected payload',
+        );
+      }
+      final data = body['data'];
+      if (data is! List) {
+        throw const AiException(
+          AiErrorType.unknown,
+          'Provider returned no model list',
+        );
+      }
+      return data
+          .whereType<Map<String, dynamic>>()
+          .map((entry) => entry['id'])
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .map(AiModel.fromId)
+          .toList(growable: false);
+    } on AiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AiException(
+        AiErrorType.network,
+        'The request timed out. Check your connection and try again.',
+      );
+    } on http.ClientException catch (error) {
+      throw AiException(AiErrorType.network, error.message);
+    } on FormatException {
+      throw const AiException(
+        AiErrorType.unknown,
+        'Provider returned a malformed response',
+      );
+    }
+  }
+
+  @override
+  Future<AiReply> complete({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async {
+    _requireKey();
+    try {
+      final response = await _client
+          .post(
+            _uri('/chat/completions'),
+            headers: _headers,
+            body: jsonEncode(<String, Object?>{
+              'model': modelId,
+              'messages': history
+                  .map(
+                    (turn) => <String, String>{
+                      'role': turn.role,
+                      'content': turn.content,
+                    },
+                  )
+                  .toList(growable: false),
+              'max_tokens': maxTokens,
+            }),
+          )
+          .timeout(_timeout);
+      if (response.statusCode != 200) {
+        throw _errorForStatus(response);
+      }
+      final body = jsonDecode(response.body);
+      if (body is! Map<String, dynamic>) {
+        throw const AiException(
+          AiErrorType.unknown,
+          'Provider returned an unexpected payload',
+        );
+      }
+      final choices = body['choices'];
+      if (choices is! List || choices.isEmpty) {
+        throw const AiException(
+          AiErrorType.unknown,
+          'Provider returned no choices',
+        );
+      }
+      final choice = choices.first;
+      if (choice is! Map<String, dynamic>) {
+        throw const AiException(
+          AiErrorType.unknown,
+          'Provider returned a malformed choice',
+        );
+      }
+      final message = choice['message'];
+      final usage = body['usage'];
+      final completionDetails =
+          usage is Map<String, dynamic>
+              ? usage['completion_tokens_details']
+              : null;
+      return AiReply(
+        content:
+            message is Map<String, dynamic>
+                ? (message['content'] as String? ?? '')
+                : '',
+        reasoning:
+            message is Map<String, dynamic>
+                ? message['reasoning_content'] as String?
+                : null,
+        finishReason: choice['finish_reason'] as String?,
+        promptTokens:
+            usage is Map<String, dynamic>
+                ? usage['prompt_tokens'] as int?
+                : null,
+        completionTokens:
+            usage is Map<String, dynamic>
+                ? usage['completion_tokens'] as int?
+                : null,
+        reasoningTokens:
+            completionDetails is Map<String, dynamic>
+                ? completionDetails['reasoning_tokens'] as int?
+                : null,
+      );
+    } on AiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AiException(
+        AiErrorType.network,
+        'The request timed out. Check your connection and try again.',
+      );
+    } on http.ClientException catch (error) {
+      throw AiException(AiErrorType.network, error.message);
+    } on FormatException {
+      throw const AiException(
+        AiErrorType.unknown,
+        'Provider returned a malformed response',
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_ownsClient) _client.close();
+  }
+
+  void _requireKey() {
+    if (!_config.hasApiKey) {
+      throw const AiException(
+        AiErrorType.notConfigured,
+        'No API key configured. Add your River AI key in Settings.',
+      );
+    }
+  }
+
+  AiException _errorForStatus(http.Response response) {
+    final status = response.statusCode;
+    final type = switch (status) {
+      401 || 403 => AiErrorType.unauthorized,
+      429 => AiErrorType.rateLimited,
+      408 => AiErrorType.network,
+      >= 400 && < 500 => AiErrorType.invalidRequest,
+      >= 500 => AiErrorType.server,
+      _ => AiErrorType.unknown,
+    };
+    return AiException(type, _extractErrorMessage(response, status));
+  }
+
+  String _extractErrorMessage(http.Response response, int status) {
+    var detail = '';
+    try {
+      final body = jsonDecode(response.body);
+      if (body is Map<String, dynamic>) {
+        final error = body['error'];
+        if (error is Map<String, dynamic>) {
+          detail = error['message'] as String? ?? '';
+        } else if (error is String) {
+          detail = error;
+        }
+      }
+    } on FormatException {
+      detail = '';
+    }
+    if (detail.trim().isEmpty) {
+      return 'The provider returned HTTP $status.';
+    }
+    return detail;
+  }
+}

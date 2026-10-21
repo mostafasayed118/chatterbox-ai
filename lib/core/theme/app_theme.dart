@@ -12,18 +12,16 @@ class FontSize {
 }
 
 // Shared theme properties used by both light and dark themes
-final _elevatedButtonTheme = ElevatedButtonThemeData(
+const _elevatedButtonTheme = ElevatedButtonThemeData(
   style: ButtonStyle(
-    backgroundColor: WidgetStatePropertyAll(
-      AppColors.primaryColor,
-    ),
-    shape: WidgetStatePropertyAll(
+    backgroundColor: WidgetStatePropertyAll<Color>(AppColors.primaryColor),
+    shape: WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.all(Radius.circular(30)),
       ),
     ),
-    textStyle: WidgetStatePropertyAll(
-      const TextStyle(
+    textStyle: WidgetStatePropertyAll<TextStyle>(
+      TextStyle(
         color: AppColors.whiteColor,
         fontWeight: FontWeight.w600,
         fontSize: FontSize.large,
@@ -36,24 +34,24 @@ InputDecorationTheme _inputDecorationTheme({required Color fillColor}) {
   return InputDecorationTheme(
     filled: true,
     fillColor: fillColor,
-    border: OutlineInputBorder(
+    border: const OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(30)),
       borderSide: BorderSide.none,
     ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
+    focusedBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(30)),
       borderSide: BorderSide.none,
     ),
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
+    enabledBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(30)),
       borderSide: BorderSide.none,
     ),
-    errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
+    errorBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(30)),
       borderSide: BorderSide(color: AppColors.redColor),
     ),
-    focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(30),
+    focusedErrorBorder: const OutlineInputBorder(
+      borderRadius: BorderRadius.all(Radius.circular(30)),
       borderSide: BorderSide(color: AppColors.redColor),
     ),
     hintStyle: const TextStyle(
@@ -134,7 +132,5 @@ ThemeData darkModeTheme = ThemeData(
     ),
   ),
   elevatedButtonTheme: _elevatedButtonTheme,
-  inputDecorationTheme: _inputDecorationTheme(
-    fillColor: AppColors.greyColor,
-  ),
+  inputDecorationTheme: _inputDecorationTheme(fillColor: AppColors.greyColor),
 );

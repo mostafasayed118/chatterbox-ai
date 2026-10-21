@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ThemeNotifier extends StateNotifier<ThemeMode> {
-  ThemeNotifier() : super(ThemeMode.light);
+/// Holds the active [ThemeMode].
+///
+/// Migrated from the legacy `StateNotifier` API to Riverpod's `Notifier`.
+class ThemeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() => ThemeMode.light;
 
+  /// Flips between light and dark.
   void toggleTheme() {
-    state = state == ThemeMode.light ? ThemeMode.dark : ThemeMode.light;
+    setTheme(state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark);
   }
+
+  /// Sets an explicit theme mode.
+  void setTheme(ThemeMode mode) => state = mode;
 }
 
-final themeProvider = StateNotifierProvider<ThemeNotifier, ThemeMode>((ref) {
-  return ThemeNotifier();
-});
+final themeProvider = NotifierProvider<ThemeNotifier, ThemeMode>(
+  ThemeNotifier.new,
+);

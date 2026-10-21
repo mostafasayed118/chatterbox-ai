@@ -1,0 +1,64 @@
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/utils/app_strings.dart';
+import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_ai_service.dart';
+
+/// Pumps the real [HomeScreen] with in-memory preferences and a fake backend.
+///
+/// `sharedPreferencesProvider` must be overridden because the API key and
+/// base url providers read it while the screen builds.
+Future<SharedPreferences> pumpHomeScreen(
+  WidgetTester tester,
+  FakeAiService fake,
+) async {
+  // The default 800x600 test surface is shorter than any phone, and the
+  // empty state of the screen does not fit into it.
+  tester.view.physicalSize = const Size(1000, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        aiServiceProvider.overrideWithValue(fake),
+      ],
+      child: const MaterialApp(home: HomeScreen()),
+    ),
+  );
+  return prefs;
+}
+
+/// The send button of the composer.
+Finder sendButton() => find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is IconButton && widget.tooltip == AppStrings.sendMessage,
+);
+
+/// The clear button of the composer.
+Finder clearButton() => find.byWidgetPredicate(
+  (Widget widget) =>
+      widget is IconButton && widget.tooltip == AppStrings.clearConversation,
+);
+
+/// Types [text] into the composer and taps the send button.
+Future<void> sendMessage(WidgetTester tester, String text) async {
+  await tester.enterText(find.byType(TextField), text);
+  await tester.pump();
+  await tester.tap(find.byIcon(Icons.send));
+  await tester.pump();
+}
+
+/// Lets pending microtasks and one more frame settle.
+Future<void> settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
+}
