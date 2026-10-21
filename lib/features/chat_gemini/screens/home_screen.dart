@@ -1,11 +1,13 @@
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/core/utils/app_colors.dart';
 import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
+import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat_gemini/widgets/model_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../../../core/theme/theme_notifier.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -15,251 +17,390 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final TextEditingController _messageController = TextEditingController();
-  final List<Message> _messages = [];
-  bool _isLoad = false;
-  final _formKey = GlobalKey<FormState>();
+  final TextEditingController _controller = TextEditingController();
 
   @override
   void dispose() {
-    _messageController.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
-  Future<void> callGeminiModel() async {
-    if (_messageController.text.isEmpty) return;
+  Future<void> _send() async {
+    final text = _controller.text;
+    if (text.trim().isEmpty) return;
+    // Clear before awaiting so a second tap cannot submit the same text twice.
+    _controller.clear();
+    await ref.read(chatProvider.notifier).send(text);
+  }
 
-    setState(() {
-      _messages.add(Message(text: _messageController.text, isUser: true));
-      _isLoad = true;
-    });
+  void _usePrompt(String prompt) {
+    _controller.text = prompt;
+    _controller.selection = TextSelection.collapsed(offset: prompt.length);
+    setState(() {});
+  }
 
-    // AI service is not configured. A backend proxy is required.
-    // See README.md for setup instructions.
-    await Future.delayed(const Duration(milliseconds: 500));
-
-    if (!mounted) return;
-
-    setState(() {
-      _messages.add(Message(
-        text: 'AI chat is temporarily unavailable. The backend service that '
-            'processes AI requests has not been configured yet. '
-            'Please see the project README for setup instructions.',
-        isUser: false,
-      ));
-      _isLoad = false;
-    });
-
-    _messageController.clear();
+  void _openSettings() {
+    try {
+      Navigator.of(context).pushNamed('/settings');
+    } catch (_) {
+      // The route is registered by the app shell; a bare widget test may not
+      // register it. Swallowing keeps the screen usable in that case.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final chat = ref.watch(chatProvider);
+    final themeMode = ref.watch(themeProvider);
+    final isDark = switch (themeMode) {
+      ThemeMode.dark => true,
+      ThemeMode.light => false,
+      ThemeMode.system =>
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark,
+    };
+    final surface =
+        isDark ? AppColors.inputSurfaceDark : AppColors.inputSurfaceLight;
+    final onSurface =
+        isDark ? AppColors.onInputSurfaceDark : AppColors.onInputSurfaceLight;
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         title: Row(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            Image.asset(
-              AppAssets.icon,
-              height: 40,
-            ),
-            const SizedBox(width: 20),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                //! title
-
-                Text(
-                  AppStrings.homeScreenTitle,
-                  style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                        fontSize: 20,
-                        color: AppColors.primaryColor,
-                      ),
+          children: <Widget>[
+            Image.asset(AppAssets.icon, height: 32),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                AppStrings.homeScreenTitle,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyLarge!.copyWith(
+                  fontSize: 20,
+                  color: AppColors.primaryColor,
                 ),
-
-                SizedBox(
-                  height: 2,
-                ),
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 5,
-                      backgroundColor: AppColors.greenColor,
-                    ),
-                    SizedBox(width: 5),
-                    //! online
-                    Text(
-                      AppStrings.online,
-                      style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                            color: AppColors.greenColor,
-                          ),
-                    )
-                  ],
-                )
-              ],
+              ),
             ),
           ],
         ),
-        actions: [
-          //! icon button dark mode and light mode
+        actions: <Widget>[
           Semantics(
-            label: 'Toggle dark mode',
+            label: AppStrings.toggleDarkMode,
             child: IconButton(
-              onPressed: () {
-                ref.read(themeProvider.notifier).toggleTheme();
-              },
-              icon: Icon(Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined),
+              tooltip: AppStrings.toggleDarkMode,
+              onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
+              icon: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: AppStrings.settingsTitle,
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(46),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: <Widget>[
+                const Icon(Icons.smart_toy_outlined, size: 16),
+                const SizedBox(width: 6),
+                const ModelPicker(),
+                const Spacer(),
+                _StatusChip(connected: ref.watch(aiModelsProvider).hasValue),
+              ],
+            ),
+          ),
+        ),
+      ),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            child:
+                chat.messages.isEmpty
+                    ? _EmptyState(onPromptSelected: _usePrompt)
+                    : ListView.builder(
+                      reverse: true,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      itemCount: chat.messages.length,
+                      itemBuilder: (context, index) {
+                        // reverse:true renders builder index 0 at the bottom,
+                        // so the newest message must be taken from the end of
+                        // the list or it lands off-screen.
+                        final message =
+                            chat.messages[chat.messages.length - 1 - index];
+                        return _MessageBubble(message: message);
+                      },
+                    ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  color: surface,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: AppColors.greyLightColor.withValues(alpha: 0.2),
+                      blurRadius: 7,
+                      spreadRadius: 5,
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Expanded(
+                      child: Semantics(
+                        label: AppStrings.messageInput,
+                        child: TextField(
+                          controller: _controller,
+                          minLines: 1,
+                          maxLines: 5,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (_) => _send(),
+                          style: TextStyle(color: onSurface, fontSize: 15),
+                          decoration: InputDecoration(
+                            hintText: AppStrings.searchHint,
+                            hintStyle: TextStyle(
+                              color:
+                                  isDark
+                                      ? AppColors.onInputSurfaceDarkMuted
+                                      : AppColors.greyLightColor,
+                              fontSize: 15,
+                            ),
+                            filled: false,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                              vertical: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Semantics(
+                      label: AppStrings.clearConversation,
+                      child: IconButton(
+                        tooltip: AppStrings.clearConversation,
+                        onPressed:
+                            chat.messages.isEmpty
+                                ? null
+                                : ref.read(chatProvider.notifier).clear,
+                        icon: const Icon(
+                          Icons.cleaning_services_rounded,
+                          color: AppColors.redColor,
+                        ),
+                      ),
+                    ),
+                    Semantics(
+                      label: AppStrings.sendMessage,
+                      child: IconButton(
+                        tooltip: AppStrings.sendMessage,
+                        onPressed: chat.isSending ? null : () => _send(),
+                        icon:
+                            chat.isSending
+                                ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      AppColors.primaryColor,
+                                    ),
+                                  ),
+                                )
+                                : const Icon(
+                                  Icons.send,
+                                  color: AppColors.primaryColor,
+                                ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              reverse: true,
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final message = _messages[index];
-                return Semantics(
-                  label: message.isUser ? 'You said' : 'AI said',
-                  child: ListTile(
-                    title: Align(
-                      alignment: message.isUser
-                          ? Alignment.centerRight
-                          : Alignment.centerLeft,
-                      child: Row(
-                        mainAxisAlignment: message.isUser
-                            ? MainAxisAlignment.end
-                            : MainAxisAlignment.start,
-                        children: [
-                          Container(
-                            constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.of(context).size.width * 0.7),
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: message.isUser
-                                  ? AppColors.primaryColor
-                                  : AppColors.whiteLightColor,
-                              borderRadius: BorderRadius.only(
-                                topLeft: const Radius.circular(20),
-                                topRight: const Radius.circular(20),
-                                bottomLeft:
-                                    Radius.circular(message.isUser ? 20 : 0),
-                                bottomRight:
-                                    Radius.circular(message.isUser ? 0 : 20),
-                              ),
-                            ),
-                            child: Text(
-                              message.text,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodyLarge!
-                                  .copyWith(
-                                      fontSize: 13,
-                                      fontWeight: message.isUser
-                                          ? FontWeight.w700
-                                          : FontWeight.w400,
-                                      color: message.isUser
-                                          ? AppColors.whiteColor
-                                          : AppColors.greyColor),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          !message.isUser
-                              ? const CircleAvatar(
-                                  radius: 15,
-                                  backgroundImage:
-                                      AssetImage(AppAssets.chatGemini),
-                                )
-                              : const SizedBox(),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({required this.connected});
+
+  final bool connected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        CircleAvatar(
+          radius: 5,
+          backgroundColor:
+              connected ? AppColors.greenColor : AppColors.greyLightColor,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          connected ? AppStrings.online : AppStrings.offline,
+          style: Theme.of(context).textTheme.bodySmall!.copyWith(
+            color: connected ? AppColors.greenColor : AppColors.greyLightColor,
           ),
-          //! user input textField
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                color: AppColors.whiteLightColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.greyLightColor.withValues(alpha: 0.2),
-                    blurRadius: 7,
-                    spreadRadius: 5,
-                  ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({required this.onPromptSelected});
+
+  final ValueChanged<String> onPromptSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final prompts = <String>[
+      AppStrings.chatEmptyPrompt,
+      AppStrings.chatEmptyPromptTwo,
+      AppStrings.chatEmptyPromptThree,
+    ];
+    return SingleChildScrollView(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Image.asset(AppAssets.onboarding, height: 140),
+              const SizedBox(height: 12),
+              Text(
+                AppStrings.chatEmptyTitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                AppStrings.chatEmptySubtitle,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: <Widget>[
+                  for (final prompt in prompts)
+                    ActionChip(
+                      label: Text(prompt),
+                      onPressed: () => onPromptSelected(prompt),
+                    ),
                 ],
               ),
-              child: Form(
-                key: _formKey,
-                child: Semantics(
-                  label: 'Message input',
-                  child: TextFormField(
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return AppStrings.searchError;
-                      }
-                      return null;
-                    },
-                    style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                          color: AppColors.greyColor,
-                          fontSize: 14,
-                        ),
-                    controller: _messageController,
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      contentPadding:
-                          Theme.of(context).inputDecorationTheme.contentPadding,
-                      hintText: AppStrings.searchHint,
-                      suffixIcon: Semantics(
-                        label: 'Send message',
-                        child: IconButton(
-                          onPressed: () {
-                            if (_formKey.currentState!.validate()) {
-                              callGeminiModel();
-                            }
-                          },
-                          icon: _isLoad
-                              ? const CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                      AppColors.primaryColor),
-                                )
-                              : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    IconButton(
-                                        onPressed: () {
-                                          setState(() {
-                                            _messages.clear();
-                                          });
-                                        },
-                                        icon: Icon(
-                                            Icons.cleaning_services_rounded,
-                                            color: AppColors.redColor)),
-                                    const Icon(Icons.send,
-                                        color: AppColors.primaryColor),
-                                  ],
-                                ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends ConsumerWidget {
+  const _MessageBubble({required this.message});
+
+  final Message message;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isUser = message.isUser;
+
+    final Color background;
+    final Color foreground;
+    if (isUser) {
+      background = AppColors.primaryColor;
+      foreground = AppColors.whiteColor;
+    } else if (message.isError) {
+      background = AppColors.errorBubble;
+      foreground = isDark ? AppColors.whiteColor : AppColors.greyColor;
+    } else {
+      background =
+          isDark
+              ? AppColors.assistantBubbleDark
+              : AppColors.assistantBubbleLight;
+      foreground =
+          isDark
+              ? AppColors.onAssistantBubbleDark
+              : AppColors.onAssistantBubbleLight;
+    }
+
+    return Semantics(
+      label: isUser ? AppStrings.youSaid : AppStrings.aiSaid,
+      child: Align(
+        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 320),
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(20),
+              topRight: const Radius.circular(20),
+              bottomLeft: Radius.circular(isUser ? 20 : 0),
+              bottomRight: Radius.circular(isUser ? 0 : 20),
             ),
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (!isUser && (message.reasoning ?? '').trim().isNotEmpty) ...[
+                Text(
+                  AppStrings.thinking,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: foreground.withValues(alpha: 0.7),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  message.reasoning!.trim(),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: foreground.withValues(alpha: 0.75),
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+              Text(
+                message.text,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
+                  color: foreground,
+                ),
+              ),
+              if (message.isError)
+                TextButton.icon(
+                  onPressed: () => ref.read(chatProvider.notifier).retry(),
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text(AppStrings.retry),
+                  style: TextButton.styleFrom(foregroundColor: foreground),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
