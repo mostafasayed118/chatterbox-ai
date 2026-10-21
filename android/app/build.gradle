@@ -5,8 +5,33 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// Release signing is fail-closed: a release APK is never signed with the debug key.
+// android/key.properties holds storeFile, storePassword, keyAlias and keyPassword.
+// storeFile is resolved relative to the android/ directory.
+def keystorePropertiesFile = rootProject.file("key.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+def releaseSigningKeys = ["storeFile", "storePassword", "keyAlias", "keyPassword"]
+def missingReleaseSigningKeys = releaseSigningKeys.findAll { !keystoreProperties.getProperty(it) }
+def releaseSigningReady = keystorePropertiesFile.exists() && missingReleaseSigningKeys.isEmpty()
+
+def requireReleaseSigning = {
+    if (!releaseSigningReady) {
+        def reason = keystorePropertiesFile.exists()
+            ? "is missing ${missingReleaseSigningKeys.join(', ')}"
+            : "does not exist"
+        throw new GradleException(
+            "Release signing is not configured: android/key.properties ${reason}. " +
+            "Create it with ${releaseSigningKeys.join(', ')} (storeFile is relative to android/) " +
+            "and point storeFile at a keystore inside android/. " +
+            "Refusing to build a release APK signed with the debug key.")
+    }
+}
+
 android {
-    namespace = "com.example.chat_ai_app"
+    namespace = "com.chatterboxai.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,8 +45,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.chat_ai_app"
+        applicationId = "com.chatterboxai.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,13 +54,34 @@ android {
         versionName = flutter.versionName
     }
 
-    buildTypes {
+    signingConfigs {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            if (releaseSigningReady) {
+                storeFile = rootProject.file(keystoreProperties.getProperty("storeFile"))
+                storePassword = keystoreProperties.getProperty("storePassword")
+                keyAlias = keystoreProperties.getProperty("keyAlias")
+                keyPassword = keystoreProperties.getProperty("keyPassword")
+            }
         }
     }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.release
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// Fail closed: refuse to configure a release build without a real keystore.
+if (gradle.startParameter.taskNames.any { it.toLowerCase().contains("release") }) {
+    requireReleaseSigning()
+}
+// Backstop for release tasks whose name does not carry "release".
+tasks.matching { it.name ==~ /(?i)validatesigning.*release.*/ }.configureEach {
+    it.doFirst { requireReleaseSigning() }
 }
 
 flutter {

@@ -1,4 +1,4 @@
-package com.example.chat_ai_app
+package com.chatterboxai.app
 
 import io.flutter.embedding.android.FlutterActivity
 

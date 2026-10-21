@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "chat_ai_app" "\0"
+            VALUE "CompanyName", "ChatterBox AI" "\0"
+            VALUE "FileDescription", "ChatterBox AI" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "chat_ai_app" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2024 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "chat_ai_app.exe" "\0"
-            VALUE "ProductName", "chat_ai_app" "\0"
+            VALUE "InternalName", "ChatterBox AI" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Mustafa Sayed. All rights reserved." "\0"
+            VALUE "OriginalFilename", "chatterbox_ai.exe" "\0"
+            VALUE "ProductName", "ChatterBox AI" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

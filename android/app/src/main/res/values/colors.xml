@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Brand colour used by the adaptive launcher icon and the Android 12+ splash screen. -->
+<resources>
+    <color name="ic_launcher_background">#3369FF</color>
+</resources>
