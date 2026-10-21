@@ -35,7 +35,21 @@ class RiverAiService implements AiService {
   final http.Client _client;
   final bool _ownsClient;
 
+  /// Number of requests currently in flight.
+  int _inFlight = 0;
+
+  /// Set when [dispose] is called while a request is still running. The
+  /// client is closed as soon as the last request settles, so a credential
+  /// change does not abort a call that is already on the wire.
+  bool _disposeRequested = false;
+
   static const Duration _timeout = Duration(seconds: 60);
+
+  static int? _asInt(Object? value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return null;
+  }
 
   static String _normaliseBaseUrl(String baseUrl) {
     var normalised = baseUrl.trim();
@@ -55,6 +69,7 @@ class RiverAiService implements AiService {
   @override
   Future<List<AiModel>> listModels() async {
     _requireKey();
+    _beginRequest();
     try {
       final response = await _client
           .get(_uri('/models'), headers: _headers)
@@ -97,6 +112,8 @@ class RiverAiService implements AiService {
         AiErrorType.unknown,
         'Provider returned a malformed response',
       );
+    } finally {
+      _endRequest();
     }
   }
 
@@ -107,6 +124,7 @@ class RiverAiService implements AiService {
     int maxTokens = 1024,
   }) async {
     _requireKey();
+    _beginRequest();
     try {
       final response = await _client
           .post(
@@ -168,15 +186,15 @@ class RiverAiService implements AiService {
         finishReason: choice['finish_reason'] as String?,
         promptTokens:
             usage is Map<String, dynamic>
-                ? usage['prompt_tokens'] as int?
+                ? _asInt(usage['prompt_tokens'])
                 : null,
         completionTokens:
             usage is Map<String, dynamic>
-                ? usage['completion_tokens'] as int?
+                ? _asInt(usage['completion_tokens'])
                 : null,
         reasoningTokens:
             completionDetails is Map<String, dynamic>
-                ? completionDetails['reasoning_tokens'] as int?
+                ? _asInt(completionDetails['reasoning_tokens'])
                 : null,
       );
     } on AiException {
@@ -193,12 +211,32 @@ class RiverAiService implements AiService {
         AiErrorType.unknown,
         'Provider returned a malformed response',
       );
+    } finally {
+      _endRequest();
     }
   }
 
   @override
   void dispose() {
-    if (_ownsClient) _client.close();
+    if (!_ownsClient) return;
+    if (_inFlight > 0) {
+      _disposeRequested = true;
+      return;
+    }
+    _client.close();
+  }
+
+  void _beginRequest() => _inFlight++;
+
+  void _endRequest() {
+    _inFlight--;
+    if (_inFlight <= 0) {
+      _inFlight = 0;
+      if (_disposeRequested && _ownsClient) {
+        _disposeRequested = false;
+        _client.close();
+      }
+    }
   }
 
   void _requireKey() {

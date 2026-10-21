@@ -19,6 +19,7 @@ class AppStrings {
   //! Chat bubble semantics
   static const String youSaid = "You said";
   static const String aiSaid = "AI said";
+  static const String errorLabel = "Error";
   static const String thinking = "Thinking";
   static const String sendMessage = "Send message";
   static const String clearConversation = "Clear conversation";
@@ -61,9 +62,9 @@ class AppStrings {
   static const String settingsThemeDark = "Dark";
   static const String settingsClearChat = "Clear conversation";
   static const String settingsSecurityNote =
-      "A key stored on a device can be extracted from the app. For a store "
-      "release, point the base URL at a backend proxy that holds the key "
-      "server-side.";
+      "A key stored on a device can be extracted from the app: it is kept in "
+      "plaintext in local preferences. For a store release, point the base URL "
+      "at a backend proxy that holds the key server-side.";
 
   //! Common
   static const String continueButton = "Continue";

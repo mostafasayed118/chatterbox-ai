@@ -3,6 +3,25 @@
 **Date:** 2026-10-21 · **Toolchain:** Flutter 3.47.5 stable / Dart 3.13.4 (`C:\src\flutter`)
 **Method:** 5 parallel audit subagents (architecture, security, platform/release, product completeness, tests/gates) + independent source verification of every high-impact claim.
 
+> ## STATUS UPDATE — Wave 0 and Wave 1 are DONE (see `git log`)
+>
+> This document is the **audit that started the work**. For what is implemented
+> and verified, read the commit log and `README.md`.
+>
+> | Wave | State | Evidence |
+> |---|---|---|
+> | **Wave 0** — foundation | **DONE** | `git init` + baseline (`f98db7b`); Kotlin 2.1.0 → 2.2.20 unblocked `flutter build apk`; bundle ids → `com.chatterboxai.app`; iOS 15.0 / macOS 12.0; release signing now **hard-fails** instead of debug-signing; README/CHANGELOG/LICENSE/CONTRIBUTING written; strict lints |
+> | **Wave 1** — make the chat work | **DONE** | Message-order bug fixed (`messages[length-1-index]`, proven `first=903.0 second=1019.0`); River AI provider with an injectable `AiService` seam; model picker; Settings; onboarding shown once; dark-mode input contrast fixed; send/clear split into two real buttons; double-send blocked |
+> | **Wave 2** — shippability | Pending | conversation persistence, i18n + RTL (Arabic), privacy policy + consent, notifications, `flutter_secure_storage` for the key, CI workflow, 1024 px store icon |
+> | **Wave 3** — quality net | Partially done | 134 tests (was 17), strict lints, format gate, regression tests for every defect found in review — but **no `.github/` CI yet** |
+> | **Wave 4** — polish | Pending | streaming responses, markdown + code blocks, empty-state polish, analytics |
+>
+> **Live-verified against the real River API** (`https://api.river.ai/v1`):
+> 4 models listed; `DeepSeek V4.1 Flash` → `PONG`; `GLM 5.3 Flash` → `PONG`
+> with 454 chars of `reasoning_content` and 104 `reasoning_tokens`; multi-turn
+> correctly recalled `Teal.` **The API key is not in the repository** — verified
+> by scanning the working tree *and* the full git history.
+
 ---
 
 ## 1. Executive summary

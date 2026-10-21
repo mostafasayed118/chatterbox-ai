@@ -21,6 +21,8 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 2. `String.fromEnvironment('RIVER_API_KEY')`, i.e. injected at build time for local development runs:
    `flutter run --dart-define=RIVER_API_KEY=<your-key>`
 
+> **The Settings key is stored in plaintext.** `SharedPreferences` is not encrypted. The Android build sets `android:allowBackup="false"`, so the key is not exfiltrated through cloud backup or ADB backup, but it *is* readable on a rooted device or from a filesystem dump. Treat a Settings-entered key as a **personal / development** key only.
+
 That is the *only* honest way to run a key client-side, and it still has a hard limit:
 
 > **A key baked into a Flutter binary is extractable from the shipped app.** `String.fromEnvironment` values are compiled into the Dart snapshot, and the snapshot ships inside the app bundle. Anyone with the APK/AAB (or the app on a rooted device) can recover the key.
@@ -42,9 +44,9 @@ The app also exposes a **base URL** setting (and a `RIVER_BASE_URL` build-time o
 
 ## Backend proxy contract
 
-The current contract — one turn, one string in, one string out — is insufficient for a chat app. It has no conversation identity, no role history, no model selection and no usage accounting.
+The contract this app's `AiService` seam implies — one turn, one string in, one string out — is insufficient for a chat app. It has no conversation identity, no role history, no model selection and no usage accounting.
 
-**Current (insufficient) contract:**
+**Legacy (insufficient) contract — documented for reference only; no proxy ships with this repo and the app does not call it:**
 
 ```
 POST /api/chat
@@ -177,7 +179,12 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 - **i18n and RTL (Arabic)** — the UI strings are English-only; there is no `flutter_localizations` wiring and no RTL layout pass yet.
 - **Notifications** — not implemented (no local or push notifications).
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
-- **CI** — `.github/workflows/` is being added separately; until it lands, the gates above are run locally.
+- **CI** — there is no `.github/` workflow yet; until one lands, the gates above are run locally.
+- **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.
+- **Release signing** — `flutter build apk --release` intentionally **fails** until you supply `android/key.properties` pointing at your own upload keystore. It will never silently fall back to the debug key.
+- **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive.
+- **App id** — `com.chatterboxai.app` is a placeholder. Change it to an id you own (Android `namespace` + `applicationId`, the Kotlin package directory, and the Apple bundle ids) before submitting to a store.
+- **Key storage** — the Settings API key is stored in plaintext `SharedPreferences` (see [Security](#security)).
 
 ## Contributing
 

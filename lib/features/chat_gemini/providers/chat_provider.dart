@@ -84,14 +84,15 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Drops the last assistant answer and asks the model again.
   ///
-  /// The user's turn is kept as-is - it is not duplicated in the transcript.
+  /// Only the last turn is dropped - a Retry button on a stale error bubble
+  /// must not delete a newer answer.
   Future<void> retry() async {
     if (state.status == ChatStatus.sending) return;
     final messages = <Message>[...state.messages];
-    while (messages.isNotEmpty && messages.last.role == MessageRole.assistant) {
+    if (messages.isEmpty) return;
+    if (messages.last.role == MessageRole.assistant) {
       messages.removeLast();
     }
-    if (messages.isEmpty) return;
     state = state.copyWith(
       messages: messages,
       status: ChatStatus.sending,

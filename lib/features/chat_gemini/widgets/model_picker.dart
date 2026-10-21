@@ -24,14 +24,29 @@ class ModelPicker extends ConsumerWidget {
       error: (error, _) {
         final missingKey =
             error is AiException && error.type == AiErrorType.notConfigured;
+        if (missingKey) {
+          return Tooltip(
+            message:
+                '${AppStrings.apiKeyMissingTitle}. ${AppStrings.apiKeyMissingBody}',
+            child: IconButton(
+              tooltip: AppStrings.openSettings,
+              onPressed: () {
+                try {
+                  Navigator.of(context).pushNamed('/settings');
+                } catch (_) {
+                  // No route registered (bare widget test).
+                }
+              },
+              icon: const Icon(Icons.key_off_outlined, size: 20),
+            ),
+          );
+        }
         return Tooltip(
-          message:
-              missingKey
-                  ? '${AppStrings.apiKeyMissingTitle}. ${AppStrings.apiKeyMissingBody}'
-                  : AppStrings.modelUnavailable,
-          child: Icon(
-            missingKey ? Icons.key_off_outlined : Icons.cloud_off_outlined,
-            size: 20,
+          message: AppStrings.modelUnavailable,
+          child: IconButton(
+            tooltip: AppStrings.retry,
+            onPressed: () => ref.invalidate(aiModelsProvider),
+            icon: const Icon(Icons.cloud_off_outlined, size: 20),
           ),
         );
       },
@@ -50,6 +65,7 @@ class ModelPicker extends ConsumerWidget {
 
         if (value != selectedId) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
             ref.read(selectedModelProvider.notifier).select(value);
           });
         }

@@ -28,7 +28,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _send() async {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
-    // Clear before awaiting so a second tap cannot submit the same text twice.
+    // Bail out BEFORE clearing the field: a submit while a request is in
+    // flight must not silently destroy what the user typed.
+    if (ref.read(chatProvider).isSending) return;
     _controller.clear();
     await ref.read(chatProvider.notifier).send(text);
   }
@@ -131,7 +133,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         // the list or it lands off-screen.
                         final message =
                             chat.messages[chat.messages.length - 1 - index];
-                        return _MessageBubble(message: message);
+                        return _MessageBubble(
+                          message: message,
+                          isLast: index == 0,
+                        );
                       },
                     ),
           ),
@@ -314,9 +319,12 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _MessageBubble extends ConsumerWidget {
-  const _MessageBubble({required this.message});
+  const _MessageBubble({required this.message, required this.isLast});
 
   final Message message;
+
+  /// Whether this is the newest turn - only the newest turn may be retried.
+  final bool isLast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -343,7 +351,10 @@ class _MessageBubble extends ConsumerWidget {
     }
 
     return Semantics(
-      label: isUser ? AppStrings.youSaid : AppStrings.aiSaid,
+      label:
+          isUser
+              ? AppStrings.youSaid
+              : (message.isError ? AppStrings.errorLabel : AppStrings.aiSaid),
       child: Align(
         alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
         child: Container(
@@ -391,7 +402,7 @@ class _MessageBubble extends ConsumerWidget {
                   color: foreground,
                 ),
               ),
-              if (message.isError)
+              if (message.isError && isLast)
                 TextButton.icon(
                   onPressed: () => ref.read(chatProvider.notifier).retry(),
                   icon: const Icon(Icons.refresh, size: 16),
