@@ -1,66 +1,188 @@
 # ChatterBox AI
 
-A Flutter AI chat app (Gemini-style) with light/dark themes, onboarding, and a chat UI ready to connect to your own backend AI proxy.
+A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenAI-compatible) — with an AI layer, a live model picker and a Settings screen for the API key.
+
+**Status:** working client against the River AI OpenAI-compatible endpoint. The provider layer, the model picker and the Settings screen (API key / base URL / selected model) are implemented; the app talks to the provider **directly**, which is fine for local development and for a personal build, but a store release must go through a backend proxy — see [Security](#security).
 
 ## Features
 
 - **Onboarding flow** — splash → onboarding → chat.
-- **Chat UI** — message bubbles, input with send/clear, reversed list; accessible labels.
-- **Gemini aesthetics** — brand blue palette, light & dark themes.
-- **Notifications (planned)** — daily reminder to chat.
-- **AI service via backend proxy** — the app never holds an API key; see Security below.
+- **Chat UI** — message bubbles, input with send/clear, reversed list, accessible labels.
+- **River AI provider** — model listing and chat completions against an OpenAI-compatible API.
+- **Model picker** — the model list is fetched live from the provider; the selection is persisted.
+- **Settings** — API key, base URL and selected model, persisted on the device.
+- **Light & dark themes** — brand blue (`#3369FF`) palette, theme choice persisted.
 
-## Security notice
+## Security
 
-**API keys must never be stored in client-side Flutter applications.** Any key embedded in a Flutter app — whether through `.env` files, compile-time variables, or source code — can be extracted from the built application.
+**The API key is not compiled into the app.** It is resolved at runtime, in this order:
 
-This application requires a **backend proxy** to handle AI API calls securely. The Flutter app sends user messages to your backend, and the backend calls the AI service with the API key stored in server-side secrets.
+1. the key the user saved in **Settings**, stored in `SharedPreferences` on that user's own device; or
+2. `String.fromEnvironment('RIVER_API_KEY')`, i.e. injected at build time for local development runs:
+   `flutter run --dart-define=RIVER_API_KEY=<your-key>`
 
-**Chat currently shows a safe "AI service is not configured" message until a proxy is deployed.**
+That is the *only* honest way to run a key client-side, and it still has a hard limit:
 
-### Required backend endpoint
+> **A key baked into a Flutter binary is extractable from the shipped app.** `String.fromEnvironment` values are compiled into the Dart snapshot, and the snapshot ships inside the app bundle. Anyone with the APK/AAB (or the app on a rooted device) can recover the key.
+
+Therefore:
+
+- **Local dev / personal use** — a key typed into Settings, or a `--dart-define` key on a build you never distribute, is acceptable.
+- **A store release must terminate at a backend proxy** that holds the key server-side. The app then talks to *your* endpoint, and the endpoint talks to River AI. The key never leaves the server.
+
+The proxy should implement:
+
+- **Authentication** — identify the caller before spending the key.
+- **Per-user quota** — a spend cap, not just a burst cap.
+- **Rate limiting** — e.g. 30 requests/minute/user.
+- **Input length limits** — reject oversized prompts and histories before they reach the provider.
+- **Safe error logging** — log provider failures server-side; never echo the key, and never leak raw provider payloads to the client.
+
+The app also exposes a **base URL** setting (and a `RIVER_BASE_URL` build-time override), so pointing it at a local proxy instead of River AI is a one-field change.
+
+## Backend proxy contract
+
+The current contract — one turn, one string in, one string out — is insufficient for a chat app. It has no conversation identity, no role history, no model selection and no usage accounting.
+
+**Current (insufficient) contract:**
 
 ```
 POST /api/chat
 Content-Type: application/json
 
-Request:
-{ "message": "user's chat message" }
-
-Response (success):
-{ "response": "AI model's response text" }
-
-Response (error):
-{ "error": "human-readable error message" }
+Request:  { "message": "user's chat message" }
+Response: { "response": "AI model's response text" }
+Error:    { "error": "human-readable error message" }
 ```
 
-Security requirements: server-side secret storage, authentication, rate limiting (e.g., 30 req/min/user), input length limits, allowed-origin restrictions, and safe error logging. Recommended platforms: Firebase Cloud Functions, Cloud Run, Supabase Edge Functions, or NestJS.
+**Recommended multi-turn contract:**
 
-## Usage
+```
+POST /api/chat
+Content-Type: application/json
+Authorization: <session token issued by your backend>
 
-1. `flutter pub get`
-2. Deploy the backend proxy (see `.env.example`)
-3. `flutter run`
+Request:
+{
+  "conversationId": "c_8f21",
+  "messages": [
+    { "role": "user", "content": "..." }
+  ],
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash"
+}
+
+Response (success):
+{
+  "reply": "...",
+  "conversationId": "c_8f21",
+  "usage": { " ... " }
+}
+
+Response (error):
+{
+  "error": { "code": "rate_limit", "message": "..." }
+}
+```
+
+Notes:
+
+- `conversationId` is issued by the server on the first turn and echoed back afterwards, so the server can own the history, the per-user quota and the moderation state.
+- `messages` carries the whole exchange with `role` values (`system` / `user` / `assistant`); the client sends what it has, the server decides what to keep.
+- `model` is the provider model id chosen in the app.
+- `usage` reports token counts so the backend can bill and quota per user.
+- `error.code` is a stable machine-readable slug (`rate_limit`, `unauthorized`, `invalid_request`, `upstream_error`, …); `error.message` is for humans.
+
+Suitable platforms: Firebase Cloud Functions, Cloud Run, Supabase Edge Functions, or a small NestJS service.
+
+## Models
+
+The model list is **fetched live** from the provider (`GET /v1/models`) — the user picks one at runtime, and a newly published model shows up in the picker without a code change. The ids River currently returns:
+
+| Model id | Notes |
+|---|---|
+| `deepseek-ai/DeepSeek-V4.1-Flash` | default selection |
+| `deepseek-ai/DeepSeek-V4.1-Flash-1017` | later snapshot of the same model |
+| `zai-org/GLM-5.3-Flash` | emits `reasoning_content` separately |
+| `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4` | vision-capable |
+
+**Reasoning models and `max_tokens`:** GLM-5.3-Flash returns its chain of thought as a separate `reasoning_content` field and consumes reasoning tokens against the same budget. With a low `max_tokens` the model can spend the whole budget on reasoning and leave `content` **empty** — the app then shows an empty bubble. Give reasoning models a larger `max_tokens` (the client default is 1024).
+
+## Getting started
+
+```bash
+flutter pub get
+flutter run
+```
+
+With a key (local development):
+
+```bash
+flutter run --dart-define=RIVER_API_KEY=<your-key>
+```
+
+Pointing at a local proxy instead of River AI:
+
+```bash
+flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=http://localhost:8787/v1
+```
+
+Or skip both: open **Settings** in the app and paste the key there.
+
+## Gates
+
+```bash
+flutter analyze
+flutter test
+dart format --output=none --set-exit-if-changed .
+```
 
 ## Project structure
 
 ```
 lib/
+├── app/                  # app.dart — MaterialApp, theme wiring, root navigator
 ├── core/
-│   ├── theme/        # ThemeNotifier (Riverpod), light/dark ThemeData
-│   └── utils/        # assets, common helpers
-├── features/
-│   ├── auth/         # onboarding screen
-│   └── chat_gemini/  # home/chat screen, Message model
-└── test/             # 17 passing tests
+│   ├── ai/               # ai_model, ai_providers, ai_service, api_config (+ provider impl)
+│   ├── theme/            # theme_notifier (Riverpod), light/dark ThemeData
+│   └── utils/            # app_assets, app_colors, app_strings
+└── features/
+    ├── auth/             # onboarding screen
+    ├── chat_gemini/      # chat screen, Message model
+    └── settings/         # API key / base URL / model selection
 ```
 
-State management: **Riverpod** (`ProviderScope` + `StateNotifierProvider`). Navigation: imperative `Navigator`.
+State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator`.
+
+## Web hosting
+
+The web build is a static SPA. Two hosting shapes work, and only these two are supported — no hosting config is checked in, so pick one and add it to your deploy:
+
+1. **`404.html` rewrite** — copy `build/web/index.html` to `build/web/404.html` at build time, and point the host's 404 handler at `404.html`. The Flutter bootstrap then serves the app for any deep path. Suitable for: Cloudflare Pages, Netlify, GitHub Pages.
+2. **`firebase.json` single-page rewrite** —
+
+   ```json
+   { "hosting": { "public": "build/web", "rewrites": [ { "source": "**", "destination": "/index.html" } ] } }
+   ```
+
+   Suitable for: Firebase Hosting.
+
+Both need the same build output; only the "unknown path → app shell" behaviour differs.
+
+**Not yet branded:** the web PWA icons (`web/icons/Icon-*.png`, `favicon.png`) and the macOS app icon still show the **stock Flutter mark**. `pubspec.yaml` already configures `flutter_launcher_icons` for `web: true` and `macos: true`, but the generator has not been run over the branded `assets/images/icon_app.png`, so those icon files were never replaced. Regenerate them with `dart run flutter_launcher_icons` before shipping a web build. The Windows `.ico` is stock for the same reason (`flutter_launcher_icons` does not list `windows: true`).
+
+## Known limitations / not yet implemented
+
+- **Streaming responses** — replies arrive as one completed message, not token-by-token.
+- **Conversation persistence / history** — the transcript lives in memory for the session; it is not stored, and there is no history list.
+- **i18n and RTL (Arabic)** — the UI strings are English-only; there is no `flutter_localizations` wiring and no RTL layout pass yet.
+- **Notifications** — not implemented (no local or push notifications).
+- **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
+- **CI** — `.github/workflows/` is being added separately; until it lands, the gates above are run locally.
 
 ## Contributing
 
-Contributions are welcome — open an issue or submit a PR.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, the gate commands and the code conventions of this repo.
 
 ## License
 
-All rights reserved. Demo/portfolio project.
+Proprietary — all rights reserved. See [LICENSE](LICENSE).
