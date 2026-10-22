@@ -39,6 +39,8 @@ flutter_launcher_icons:
   image_path: "assets/images/icon_app_1024.png"
   adaptive_icon_background: "#3369FF"
   adaptive_icon_foreground: "assets/images/icon_foreground_1024.png"
+  # Apple rejects an App Store icon that carries an alpha channel.
+  remove_alpha_ios: true
 
 flutter_native_splash:
   color: "#3369FF"
