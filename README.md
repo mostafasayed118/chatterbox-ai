@@ -14,7 +14,7 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
 - **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; open, create, and delete.
 - **Settings** — API key (secure storage), base URL, selected model, theme, language, clear-all.
-- **English + Arabic, with RTL** — every string comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale.
+- **English + Arabic, with RTL** — all in-app copy comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale. (The local-notification body is still English — see the limitations.)
 - **Opt-in daily reminder** — local notification, permission requested only when you enable it, inexact scheduling.
 - **Light & dark themes** — brand blue (`#3369FF`) palette with a readable composer in both themes.
 
@@ -130,8 +130,10 @@ flutter run --dart-define=RIVER_API_KEY=<your-key>
 Pointing at a local proxy instead of River AI:
 
 ```bash
-flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=http://localhost:8787/v1
+flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=https://localhost:8787/v1
 ```
+
+> **It must be `https://`.** The release build ships `android:usesCleartextTraffic="false"` and a network-security config that blocks cleartext, and iOS has no ATS exception. A plain `http://localhost` proxy will be rejected. Either terminate TLS on the proxy (a self-signed cert needs a debug-only `network_security_config.xml` trust anchor) or expose it through an HTTPS tunnel. Do not relax the release config to work around this.
 
 Or skip both: open **Settings** in the app and paste the key there.
 
@@ -181,7 +183,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 - **Stop generation** — a streaming reply cannot be cancelled from the UI yet. Cancelling the subscription is deferred by the HTTP layer (Dart's Stream cancellation only settles on the next event), so the request finishes in the background; its output is discarded, but the tokens are still billed.
 - **Conversation search / export** — the list supports open and delete, not search, rename or export.
-- **Truncated answers are not flagged** — a inish_reason of length is read from the provider but not surfaced, so a cut-off answer looks complete.
+- **Truncated answers are not flagged** — a `finish_reason` of `length` is read from the provider but not surfaced, so a cut-off answer looks complete.
 - **Notification copy is English** — the reminder title, body and Android channel name are not localized yet (the in-app reminder tile is).
 - **RTL code blocks** — a fenced code block inside an Arabic UI still resolves to RTL direction, so punctuation-heavy code can render awkwardly. Force it LTR if you ship Arabic to developers.
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
@@ -193,6 +195,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 - **Toolchain warnings** — Flutter 3.47.5 warns that Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20 are below its *warn* floors. They are on the *error* floors, so the build works; AGP 9 is not usable yet because Flutter's Gradle plugin requires the new DSL.
 - **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle`. Without a `flutter_timezone` dependency `tz.local` resolves to **UTC**, so the reminder repeats at a fixed UTC wall time and a DST change shifts it by the offset delta until it is rescheduled. The first scheduled instant is correct.
 - **Conversation storage** — history is JSON in local preferences, capped at 100 threads. Fine at this scale; move to SQLite if transcripts grow.
+- **CI builds Android only** — no iOS/macOS/web build runs in CI, so a platform-specific regression (such as the macOS sandbox entitlement) would not be caught automatically.
 
 ## Contributing
 

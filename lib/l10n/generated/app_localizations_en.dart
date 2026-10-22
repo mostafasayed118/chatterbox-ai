@@ -86,9 +86,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emptyPromptThree => 'Draft a polite follow-up email';
 
   @override
-  String get errorEmptyMessage => 'Please write your message';
-
-  @override
   String get errorUnknown =>
       'Something went wrong while talking to the model. Please try again.';
 
@@ -131,12 +128,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Add your River AI key in Settings to start chatting.';
 
   @override
-  String get selectModel => 'Select model';
-
-  @override
-  String get modelLoading => 'Loading models...';
-
-  @override
   String get modelUnavailable => 'Models unavailable';
 
   @override
@@ -147,10 +138,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsApiKey => 'River AI API key';
-
-  @override
-  String get settingsApiKeyHint =>
-      'Stored on this device only. Never commit it to the repository.';
 
   @override
   String get settingsApiKeyConfigured => 'A key is configured';

@@ -5,10 +5,7 @@ class FontSize {
   static const double extraSmall = 13;
   static const double small = 14;
   static const double medium = 16;
-  static const double standard = 18;
   static const double large = 20;
-  static const double extraLarge = 24;
-  static const double extraExtraLarge = 26;
 }
 
 // Shared theme properties used by both light and dark themes

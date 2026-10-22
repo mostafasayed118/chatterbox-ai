@@ -86,9 +86,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emptyPromptThree => 'اكتب إيميل متابعة مهذب';
 
   @override
-  String get errorEmptyMessage => 'من فضلك اكتب رسالة';
-
-  @override
   String get errorUnknown => 'حصل خطأ أثناء التواصل مع الموديل. جرّب تاني.';
 
   @override
@@ -126,12 +123,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'ضيف مفتاح River AI من الإعدادات عشان تبدأ المحادثة.';
 
   @override
-  String get selectModel => 'اختر الموديل';
-
-  @override
-  String get modelLoading => 'جارٍ تحميل الموديلات...';
-
-  @override
   String get modelUnavailable => 'الموديلات غير متاحة';
 
   @override
@@ -142,10 +133,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsApiKey => 'مفتاح River AI';
-
-  @override
-  String get settingsApiKeyHint =>
-      'محفوظ على الجهاز ده بس. متحطهوش في المستودع أبدًا.';
 
   @override
   String get settingsApiKeyConfigured => 'تم إعداد مفتاح';

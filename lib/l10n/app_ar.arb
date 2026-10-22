@@ -30,7 +30,6 @@
   "emptyPromptTwo": "اكتب هايكو عن الخريف",
   "emptyPromptThree": "اكتب إيميل متابعة مهذب",
 
-  "errorEmptyMessage": "من فضلك اكتب رسالة",
   "errorUnknown": "حصل خطأ أثناء التواصل مع الموديل. جرّب تاني.",
   "errorNotConfigured": "مفيش مفتاح API مضبوط. ضيف مفتاح River AI من الإعدادات.",
   "errorNetwork": "الطلب مفيش يوصل للموديل. اتأكد من الاتصال وجرّب تاني.",
@@ -44,14 +43,11 @@
   "apiKeyMissingTitle": "لا يوجد مفتاح API مضبوط",
   "apiKeyMissingBody": "ضيف مفتاح River AI من الإعدادات عشان تبدأ المحادثة.",
 
-  "selectModel": "اختر الموديل",
-  "modelLoading": "جارٍ تحميل الموديلات...",
   "modelUnavailable": "الموديلات غير متاحة",
   "openSettings": "افتح الإعدادات",
 
   "settingsTitle": "الإعدادات",
   "settingsApiKey": "مفتاح River AI",
-  "settingsApiKeyHint": "محفوظ على الجهاز ده بس. متحطهوش في المستودع أبدًا.",
   "settingsApiKeyConfigured": "تم إعداد مفتاح",
   "settingsApiKeyMissing": "لا يوجد مفتاح",
   "settingsSave": "حفظ",

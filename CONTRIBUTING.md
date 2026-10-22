@@ -23,11 +23,12 @@ flutter run --dart-define=RIVER_API_KEY=<your-key>
 To point the app at a local backend proxy instead of the provider:
 
 ```bash
-flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=http://localhost:8787/v1
+flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=https://localhost:8787/v1
 ```
 
 You can also paste the key into the app's **Settings** screen at runtime — it is
-stored in `SharedPreferences` on your own device.
+stored in platform **secure storage** (Android Keystore-backed / iOS Keychain)
+on your own device, never in plaintext preferences.
 
 ## Test
 
@@ -40,10 +41,13 @@ flutter test
 Run all three before you open a pull request. They are the same gates CI runs:
 
 ```bash
-flutter analyze
-flutter test
-dart format --output=none --set-exit-if-changed .
+flutter analyze --no-pub
+flutter test --no-pub
+dart format --output=none --set-exit-if-changed lib test
 ```
+
+`dart format .` is NOT the gate: the repo-wide form treats the dev-only scripts
+in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues** and the format gate must be clean
 (the check fails if any file would be reformatted).
@@ -69,7 +73,7 @@ dart format --output=none --set-exit-if-changed .
 - **No secrets in code.** API keys are runtime input or `--dart-define` values.
   Never commit a key, a `.env` file with real values, or a key in a
   `--dart-define` baked into a distributed build.
-- **Format before you commit.** `dart format .` — the gate enforces it.
+- **Format before you commit.** `dart format lib test` — the gate enforces it.
 - **Prefer `const`.** Widget constructors and local declarations that can be
   `const` should be, and `avoid_print` is on: use `debugPrint` for diagnostics.
 

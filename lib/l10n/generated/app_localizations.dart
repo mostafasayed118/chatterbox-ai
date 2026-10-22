@@ -248,12 +248,6 @@ abstract class AppLocalizations {
   /// **'Draft a polite follow-up email'**
   String get emptyPromptThree;
 
-  /// No description provided for @errorEmptyMessage.
-  ///
-  /// In en, this message translates to:
-  /// **'Please write your message'**
-  String get errorEmptyMessage;
-
   /// No description provided for @errorUnknown.
   ///
   /// In en, this message translates to:
@@ -320,18 +314,6 @@ abstract class AppLocalizations {
   /// **'Add your River AI key in Settings to start chatting.'**
   String get apiKeyMissingBody;
 
-  /// No description provided for @selectModel.
-  ///
-  /// In en, this message translates to:
-  /// **'Select model'**
-  String get selectModel;
-
-  /// No description provided for @modelLoading.
-  ///
-  /// In en, this message translates to:
-  /// **'Loading models...'**
-  String get modelLoading;
-
   /// No description provided for @modelUnavailable.
   ///
   /// In en, this message translates to:
@@ -355,12 +337,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'River AI API key'**
   String get settingsApiKey;
-
-  /// No description provided for @settingsApiKeyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Stored on this device only. Never commit it to the repository.'**
-  String get settingsApiKeyHint;
 
   /// No description provided for @settingsApiKeyConfigured.
   ///

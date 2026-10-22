@@ -30,7 +30,6 @@
   "emptyPromptTwo": "Write a haiku about autumn",
   "emptyPromptThree": "Draft a polite follow-up email",
 
-  "errorEmptyMessage": "Please write your message",
   "errorUnknown": "Something went wrong while talking to the model. Please try again.",
   "errorNotConfigured": "No API key is configured. Add your River AI key in Settings.",
   "errorNetwork": "The request could not reach the model. Check your connection and try again.",
@@ -44,14 +43,11 @@
   "apiKeyMissingTitle": "No API key configured",
   "apiKeyMissingBody": "Add your River AI key in Settings to start chatting.",
 
-  "selectModel": "Select model",
-  "modelLoading": "Loading models...",
   "modelUnavailable": "Models unavailable",
   "openSettings": "Open Settings",
 
   "settingsTitle": "Settings",
   "settingsApiKey": "River AI API key",
-  "settingsApiKeyHint": "Stored on this device only. Never commit it to the repository.",
   "settingsApiKeyConfigured": "A key is configured",
   "settingsApiKeyMissing": "No key configured",
   "settingsSave": "Save",

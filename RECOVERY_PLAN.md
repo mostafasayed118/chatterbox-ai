@@ -20,16 +20,17 @@ actually done — it is no longer a plan.
 | `android/`, `ios/`, `macos/` | Bundle ids + display names → `com.chatterboxai.app` / "ChatterBox AI" | Done |
 | `README.md`, `CHANGELOG.md`, `LICENSE`, `CONTRIBUTING.md` | Full documentation pass | Done |
 
-### Current State
+### Current State (measured at HEAD)
 
 | Check | Result |
 |---|---|
 | `flutter pub get` | Pass |
-| `flutter analyze` (`lib`) | **28 issues** — 6 are pre-existing compile errors from the in-flight `lib/` provider refactor (`river_ai_service.dart` not yet written; `Message.role` signature change); **22 are lint hits introduced by this wave's stricter `analysis_options.yaml`**: 19 × `prefer_const_constructors`, 2 × `inference_failure_on_instance_creation` (from `strict-inference`), 1 × `sort_child_properties_last` (from the `flutter_lints` include). Owned by the `lib/` pass. |
-| `flutter test` | Not re-run in this wave (out of scope for the branding/documentation pass). Last recorded baseline, Phase 2: **17/17**. |
-| `flutter build apk --debug` | Not re-run in this wave; the Android debug build passed in the platform-hardening wave (CB-04) before the Kotlin bump was verified. |
+| `flutter analyze --no-pub` | **0 issues** |
+| `flutter test --no-pub` | **205/205 pass** |
+| `dart format --output=none --set-exit-if-changed lib test` | Clean (60 files, 0 changed) |
+| `flutter build apk --debug --no-pub` | Pass (release is fail-closed until `android/key.properties` exists) |
 | Web build | `flutter build web` produces a static SPA; hosting shapes documented in `README.md` |
-| Security audit | Clean — no secrets committed, no debug prints, API key is runtime/build-define input only |
+| Security audit | Clean — no secrets in the tree or the git history, no debug prints, the API key lives in platform secure storage and is never compiled in |
 
 ### Findings Closure
 
@@ -37,19 +38,17 @@ actually done — it is no longer a plan.
 |---|---|---|---|---|
 | CB-01 | Bundle IDs | Medium | Change `com.example.*` to unique identifier | **Done** — `com.chatterboxai.app` on Android (`applicationId` + `namespace`), iOS (`PRODUCT_BUNDLE_IDENTIFIER`) and macOS (`PRODUCT_BUNDLE_IDENTIFIER`); the Windows resource strings and the Linux `APPLICATION_ID` were updated in the same wave. |
 | CB-02 | Dark mode | Low | "AI message bubble uses light color in dark mode" | **Done — re-scoped.** The original finding was mis-attributed. The real defect was the **input field's text contrast at 1.0:1** (unreadable in dark mode); that is the fix that was made. The AI bubble's light-on-dark text measures **9.7:1**, which passes WCAG AA — it is a *visual glare* issue, not a contrast failure, and is downgraded to cosmetic with no action required. |
-| CB-03 | Unused asset | Low | `gpt.png` not referenced in code | **Open (cosmetic) — not fixed in this wave.** Real status: `lib/core/utils/app_assets.dart` points at `gpt2.png` (exposed as `AppAssets.chatGemini`); `gpt.png` is referenced by **no** Dart constant and by **no** build-tool configuration (`icon_app.png` is used by `flutter_launcher_icons`). It is still shipped, because `pubspec.yaml` declares the whole `assets/images/` directory rather than individual files. Fix = delete `gpt.png` (and drop the directory-wide asset declaration) or point a constant at it; `assets/` was out of scope for the documentation wave, so this stays open. |
-| CB-04 | Kotlin migration | Low | Migrate to Built-in Kotlin | **Done** — Kotlin **2.1.0 → 2.2.20** (`id "org.jetbrains.kotlin.android" version "2.2.20"` in `android/settings.gradle`), built-in Kotlin plugin applied, JVM target 17. |
+| CB-03 | Unused asset | Low | `gpt.png` not referenced in code | **Done.** `gpt.png`, `gpt2.png` and the superseded `icon_app.png` were deleted, their dead constants removed from `AppAssets`, and `pubspec.yaml` now lists individual runtime assets instead of the whole `assets/images/` directory — so the 1024 px icon masters and the splash logo no longer ship inside the app. |
+| CB-04 | Kotlin migration | Low | Migrate to Built-in Kotlin | **Done (differently).** Kotlin **2.1.0 → 2.2.20**, which is Flutter 3.47.5's hard floor — before this the Android build failed outright. The **built-in Kotlin plugin was NOT adopted**: `android/gradle.properties` still sets `android.builtInKotlin=false` and `org.jetbrains.kotlin.android` 2.2.20 is applied externally. (An earlier revision of this line wrongly claimed built-in Kotlin was applied.) |
 
 ### Still not branded
 
 | Item | Why |
 |---|---|
-| Web PWA icons (`web/icons/Icon-*.png`, `favicon.png`) | `flutter_launcher_icons` is configured with `web: true`, but the generator was never run over the branded `assets/images/icon_app.png`, so the stock Flutter mark is still in place. |
-| macOS app icon | Same cause (`macos: true` configured, generator not run). |
-| Windows `app_icon.ico` | `flutter_launcher_icons` does not list `windows: true` at all. |
+| Windows `app_icon.ico` | `flutter_launcher_icons` does not list `windows: true`, so no generator produces it. Android, iOS, web (PWA + favicon) and macOS are all generated from `assets/images/icon_app_1024.png`. |
 
-Regenerate with `dart run flutter_launcher_icons` before shipping — it writes to
-`pubspec.lock`/`build/`, so it was deliberately not run in this wave.
+Regenerate everything with `dart run flutter_launcher_icons` after changing the
+icon master.
 
 ## Phase History
 
