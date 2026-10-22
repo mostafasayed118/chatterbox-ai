@@ -56,11 +56,14 @@ class ChatState {
 
   /// Any request is in flight. Used to refuse a second concurrent send, which
   /// would double-bill the provider.
-  bool get isSending => status == ChatStatus.sending;
+  /// ANY request is in flight. Derived from [sendingConversationId], not from
+  /// [status]: clearing or deleting a DIFFERENT thread must not make the app
+  /// believe it is idle and accept a second concurrent request.
+  bool get isSending => sendingConversationId != null;
 
   /// The ACTIVE thread has a request in flight. Drives the composer spinner:
   /// a request running in another thread must not disable this one.
-  bool get isActiveSending => isSending && sendingConversationId == activeId;
+  bool get isActiveSending => sendingConversationId == activeId;
 
   ChatState copyWith({
     List<Conversation>? conversations,
@@ -121,6 +124,8 @@ class ChatNotifier extends Notifier<ChatState> {
   /// belongs to a different thread.
   int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
 
+  /// Kept for clear(): a cleared thread keeps its id, so it needs a new
+  /// generation to abandon the request that was running in it.
   void _bumpGeneration(String conversationId) {
     _generations[conversationId] = _generationOf(conversationId) + 1;
   }
@@ -255,13 +260,19 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Deletes a thread. Deleting the active one activates the newest survivor.
   void deleteConversation(String id) {
-    _bumpGeneration(id);
+    // Forgetting the generation is enough to abandon an in-flight request for
+    // this id (abandoned() also checks _exists), and it bounds the map to live
+    // conversations instead of growing for the whole process.
+    _generations.remove(id);
     final remaining = state.conversations.where((c) => c.id != id).toList();
     if (remaining.isEmpty) {
       final fresh = _freshConversation();
       state = ChatState(
         conversations: <Conversation>[fresh],
         activeId: fresh.id,
+        // A request for a different thread must keep the send guard held.
+        sendingConversationId: state.sendingConversationId,
+        status: state.status,
       );
       _persist();
       return;
@@ -271,18 +282,22 @@ class ChatNotifier extends Notifier<ChatState> {
     state = ChatState(
       conversations: _sorted(remaining),
       activeId: nextActiveId,
-      status: ChatStatus.idle,
+      status: state.status,
+      sendingConversationId: state.sendingConversationId,
     );
     _persist();
   }
 
   /// Removes every saved thread and starts over.
   void deleteAllConversations() {
-    for (final conversation in state.conversations) {
-      _bumpGeneration(conversation.id);
-    }
+    _generations.clear();
     final fresh = _freshConversation();
-    state = ChatState(conversations: <Conversation>[fresh], activeId: fresh.id);
+    state = ChatState(
+      conversations: <Conversation>[fresh],
+      activeId: fresh.id,
+      status: state.status,
+      sendingConversationId: state.sendingConversationId,
+    );
     _persist();
   }
 
@@ -346,6 +361,7 @@ class ChatNotifier extends Notifier<ChatState> {
       if (abandoned()) return;
 
       if (content.toString().trim().isEmpty && reasoning.isNotEmpty) {
+        if (hasBubble) _dropTrailingAssistant(conversationId);
         // Reasoning models can burn the whole token budget on reasoning and
         // return an empty answer. That is a budget problem, not a crash.
         _appendErrorTo(
@@ -358,6 +374,7 @@ class ChatNotifier extends Notifier<ChatState> {
       }
 
       if (content.toString().trim().isEmpty) {
+        if (hasBubble) _dropTrailingAssistant(conversationId);
         _appendErrorTo(
           conversationId,
           AppStrings.unknownError,
@@ -420,8 +437,15 @@ class ChatNotifier extends Notifier<ChatState> {
       conversations: _sorted(conversations),
       activeId: state.activeId,
       status: nextStatus,
+      // Only the request that owns the in-flight slot may release it. A
+      // mutation on a DIFFERENT thread must not make the app believe it is
+      // idle, or a second concurrent send becomes possible.
       sendingConversationId:
-          nextStatus == ChatStatus.sending ? conversationId : null,
+          nextStatus == ChatStatus.sending
+              ? conversationId
+              : (state.sendingConversationId == conversationId
+                  ? null
+                  : state.sendingConversationId),
       errorMessage: clearError ? null : state.errorMessage,
     );
     if (persist) _persist();

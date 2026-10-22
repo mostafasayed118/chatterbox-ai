@@ -518,7 +518,12 @@ class _MessageBubble extends ConsumerWidget {
                 ),
               if (message.isError && isLast)
                 TextButton.icon(
-                  onPressed: () => ref.read(chatProvider.notifier).retry(),
+                  // Retry must not look enabled while another request holds
+                  // the single in-flight slot.
+                  onPressed:
+                      ref.watch(chatProvider).isSending
+                          ? null
+                          : () => ref.read(chatProvider.notifier).retry(),
                   icon: const Icon(Icons.refresh, size: 16),
                   label: Text(l10n.retry),
                   style: TextButton.styleFrom(foregroundColor: foreground),

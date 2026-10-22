@@ -21,11 +21,15 @@ import 'api_config.dart';
 /// `length`. Callers should treat an empty `content` with a non-null
 /// `reasoning` as "budget exhausted", not as a provider failure.
 class RiverAiService implements AiService {
-  RiverAiService({required ApiConfig config, http.Client? httpClient})
-    : _config = config,
-      _baseUrl = _normaliseBaseUrl(config.baseUrl),
-      _client = httpClient ?? http.Client(),
-      _ownsClient = httpClient == null;
+  RiverAiService({
+    required ApiConfig config,
+    http.Client? httpClient,
+    Duration? timeout,
+  }) : _config = config,
+       _baseUrl = _normaliseBaseUrl(config.baseUrl),
+       _client = httpClient ?? http.Client(),
+       _ownsClient = httpClient == null,
+       _timeout = timeout ?? const Duration(seconds: 60);
 
   final ApiConfig _config;
 
@@ -43,7 +47,9 @@ class RiverAiService implements AiService {
   /// change does not abort a call that is already on the wire.
   bool _disposeRequested = false;
 
-  static const Duration _timeout = Duration(seconds: 60);
+  /// Connect/read budget per request. Configurable so a test can prove the
+  /// idle timeout without waiting a real minute.
+  final Duration _timeout;
 
   static int? _asInt(Object? value) {
     if (value is int) return value;
@@ -254,13 +260,30 @@ class RiverAiService implements AiService {
 
       final response = await _client.send(request).timeout(_timeout);
       if (response.statusCode != 200) {
-        final body = await response.stream.bytesToString();
+        final body = await response.stream.bytesToString().timeout(_timeout);
         throw _errorForStatus(http.Response(body, response.statusCode));
       }
 
       // River streams server-sent events: lines of `data: {json}` terminated
       // by `data: [DONE]`.
+      //
+      // The timeout is a per-event IDLE timeout: `send()` succeeding says
+      // nothing about the body, so without it a provider that sends headers and
+      // then goes quiet hangs the request forever, leaving _inFlight at 1 and
+      // preventing dispose() from ever closing the client.
       final lines = response.stream
+          .timeout(
+            _timeout,
+            onTimeout: (sink) {
+              sink.addError(
+                const AiException(
+                  AiErrorType.network,
+                  'The provider stopped sending data.',
+                ),
+              );
+              sink.close();
+            },
+          )
           .transform(utf8.decoder)
           .transform(const LineSplitter());
       await for (final line in lines) {
