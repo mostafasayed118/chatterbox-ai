@@ -76,14 +76,23 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
 
     final bool granted = await service.requestPermission();
     if (!granted) {
+      // Do not leave a previously scheduled reminder running either.
+      await service.cancelReminder();
       await prefs.setBool(_enabledKey, false);
       state = state.copyWith(enabled: false, permissionDenied: true);
       return;
     }
 
+    final bool scheduled = await _schedule(service);
+    if (!scheduled) {
+      // Never report "on" when nothing was actually scheduled.
+      await prefs.setBool(_enabledKey, false);
+      state = state.copyWith(enabled: false, permissionDenied: false);
+      return;
+    }
+
     await prefs.setBool(_enabledKey, true);
     state = state.copyWith(enabled: true, permissionDenied: false);
-    await _schedule(service);
   }
 
   Future<void> setTime(int hour, int minute) async {
@@ -96,7 +105,7 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
     }
   }
 
-  Future<void> _schedule(NotificationService service) {
+  Future<bool> _schedule(NotificationService service) {
     return service.scheduleDailyReminder(
       hour: state.hour,
       minute: state.minute,

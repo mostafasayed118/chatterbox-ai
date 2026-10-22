@@ -46,13 +46,15 @@ class NotificationService {
     }
   }
 
-  Future<void> scheduleDailyReminder({
+  /// Returns false when nothing was scheduled, so the caller never claims the
+  /// reminder is on while no alarm exists.
+  Future<bool> scheduleDailyReminder({
     required int hour,
     required int minute,
     required String title,
     required String body,
   }) async {
-    if (!isSupported) return;
+    if (!isSupported) return false;
     try {
       await _platform.scheduleDaily(
         hour: hour,
@@ -60,8 +62,10 @@ class NotificationService {
         title: title,
         body: body,
       );
+      return _platform.isSupported;
     } catch (_) {
       // Scheduling is best effort; a failure must not break the UI.
+      return false;
     }
   }
 

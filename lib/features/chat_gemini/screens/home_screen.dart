@@ -221,9 +221,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       label: AppStrings.sendMessage,
                       child: IconButton(
                         tooltip: AppStrings.sendMessage,
-                        onPressed: chat.isSending ? null : () => _send(),
+                        onPressed: chat.isActiveSending ? null : () => _send(),
                         icon:
-                            chat.isSending
+                            chat.isActiveSending
                                 ? const SizedBox(
                                   width: 20,
                                   height: 20,
@@ -369,18 +369,23 @@ class _MessageBubble extends ConsumerWidget {
               ? AppStrings.youSaid
               : (message.isError ? AppStrings.errorLabel : AppStrings.aiSaid),
       child: Align(
-        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+        // Directional so the outgoing bubble sits on the trailing edge in both
+        // LTR and RTL, and the tail mirrors with the text direction.
+        alignment:
+            isUser
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
         child: Container(
           constraints: const BoxConstraints(maxWidth: 320),
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: background,
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(20),
-              topRight: const Radius.circular(20),
-              bottomLeft: Radius.circular(isUser ? 20 : 0),
-              bottomRight: Radius.circular(isUser ? 0 : 20),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: const Radius.circular(20),
+              topEnd: const Radius.circular(20),
+              bottomStart: Radius.circular(isUser ? 20 : 0),
+              bottomEnd: Radius.circular(isUser ? 0 : 20),
             ),
           ),
           child: Column(

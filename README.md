@@ -138,7 +138,7 @@ Or skip both: open **Settings** in the app and paste the key there.
 ```bash
 flutter analyze
 flutter test
-dart format --output=none --set-exit-if-changed .
+dart format --output=none --set-exit-if-changed lib test
 ```
 
 ## Project structure
@@ -173,7 +173,7 @@ The web build is a static SPA. Two hosting shapes work, and only these two are s
 
 Both need the same build output; only the "unknown path → app shell" behaviour differs.
 
-**Not yet branded:** the web PWA icons (`web/icons/Icon-*.png`, `favicon.png`) and the macOS app icon still show the **stock Flutter mark**. `pubspec.yaml` already configures `flutter_launcher_icons` for `web: true` and `macos: true`, but the generator has not been run over the branded `assets/images/icon_app.png`, so those icon files were never replaced. Regenerate them with `dart run flutter_launcher_icons` before shipping a web build. The Windows `.ico` is stock for the same reason (`flutter_launcher_icons` does not list `windows: true`).
+**Windows icon is stock:** the Android, iOS, web (PWA + favicon) and macOS icons are all generated from the branded 1024 px source by `dart run flutter_launcher_icons`. The Windows `.ico` still carries the scaffold mark because `flutter_launcher_icons` does not list `windows: true`.
 
 ## Known limitations / not yet implemented
 
@@ -188,7 +188,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 - **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive.
 - **App id** — `com.chatterboxai.app` is a placeholder. Change it to an id you own (Android `namespace` + `applicationId`, the Kotlin package directory, and the Apple bundle ids) before submitting to a store.
 - **Toolchain warnings** — Flutter 3.47.5 warns that Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20 are below its *warn* floors. They are on the *error* floors, so the build works; AGP 9 is not usable yet because Flutter's Gradle plugin requires the new DSL.
-- **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle` and the device's local zone without a `flutter_timezone` dependency, so a DST change can shift the repeat by the offset delta until the reminder is rescheduled.
+- **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle`. Without a `flutter_timezone` dependency `tz.local` resolves to **UTC**, so the reminder repeats at a fixed UTC wall time and a DST change shifts it by the offset delta until it is rescheduled. The first scheduled instant is correct.
 - **Conversation storage** — history is JSON in local preferences, capped at 100 threads. Fine at this scale; move to SQLite if transcripts grow.
 
 ## Contributing

@@ -29,10 +29,11 @@ class Conversation {
     String? title,
     List<Message>? messages,
     int? updatedAtMs,
+    bool clearTitle = false,
   }) {
     return Conversation(
       id: id ?? this.id,
-      title: title ?? this.title,
+      title: clearTitle ? null : (title ?? this.title),
       messages: messages ?? this.messages,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
     );
@@ -68,45 +69,56 @@ class Conversation {
   /// Returns null when [json] is not a usable conversation, so one corrupt
   /// record cannot lose the whole history.
   static Conversation? fromJson(Object? json) {
-    if (json is! Map) return null;
-    final id = json['id'];
-    if (id is! String || id.isEmpty) return null;
-    final rawMessages = json['messages'];
-    final messages = <Message>[];
-    if (rawMessages is List) {
-      for (final raw in rawMessages) {
-        if (raw is! Map) continue;
-        final text = raw['text'];
-        final role = raw['role'];
-        if (text is! String || role is! String) continue;
-        messages.add(
-          Message(
-            text: text,
-            role:
-                role == MessageRole.assistant.name
-                    ? MessageRole.assistant
-                    : MessageRole.user,
-            status:
-                raw['status'] == MessageStatus.error.name
-                    ? MessageStatus.error
-                    : MessageStatus.sent,
-            reasoning: raw['reasoning'] as String?,
-            error: raw['error'] as String?,
-          ),
-        );
+    try {
+      if (json is! Map) return null;
+      final id = json['id'];
+      if (id is! String || id.isEmpty) return null;
+
+      final messages = <Message>[];
+      final rawMessages = json['messages'];
+      if (rawMessages is List) {
+        for (final raw in rawMessages) {
+          if (raw is! Map) continue;
+          final text = raw['text'];
+          final role = raw['role'];
+          if (text is! String || role is! String) continue;
+          // Every optional field is type-checked. An int where a String was
+          // expected used to throw a TypeError and abort the whole load.
+          final rawReasoning = raw['reasoning'];
+          final rawError = raw['error'];
+          messages.add(
+            Message(
+              text: text,
+              role:
+                  role == MessageRole.assistant.name
+                      ? MessageRole.assistant
+                      : MessageRole.user,
+              status:
+                  raw['status'] == MessageStatus.error.name
+                      ? MessageStatus.error
+                      : MessageStatus.sent,
+              reasoning: rawReasoning is String ? rawReasoning : null,
+              error: rawError is String ? rawError : null,
+            ),
+          );
+        }
       }
+
+      final title = json['title'];
+      final updatedAtMs = json['updatedAtMs'];
+      return Conversation(
+        id: id,
+        title: title is String && title.trim().isNotEmpty ? title : null,
+        messages: List<Message>.unmodifiable(messages),
+        updatedAtMs:
+            updatedAtMs is int
+                ? updatedAtMs
+                : DateTime.now().millisecondsSinceEpoch,
+      );
+    } catch (_) {
+      // A structurally wrong record is skipped, never fatal.
+      return null;
     }
-    final title = json['title'];
-    final updatedAtMs = json['updatedAtMs'];
-    return Conversation(
-      id: id,
-      title: title is String && title.trim().isNotEmpty ? title : null,
-      messages: List<Message>.unmodifiable(messages),
-      updatedAtMs:
-          updatedAtMs is int
-              ? updatedAtMs
-              : DateTime.now().millisecondsSinceEpoch,
-    );
   }
 
   /// Encodes a list for storage.
@@ -123,7 +135,7 @@ class Conversation {
           if (Conversation.fromJson(entry) case final conversation?)
             conversation,
       ];
-    } on FormatException {
+    } catch (_) {
       return const <Conversation>[];
     }
   }

@@ -58,7 +58,7 @@ There is no sign-in, no account, and no server operated by the app.
   device.
 - **Settings → Remove key** deletes the API key from secure storage.
 - Turning the daily reminder off cancels the scheduled notification.
-- Uninstalling the app removes all locally stored data.
+- Uninstalling the app removes the local preferences (including the saved conversations). On iOS the **Keychain item holding the API key can survive an uninstall**; remove the key in Settings first if that matters to you.
 
 Messages you already sent to the AI provider are held by that provider and are
 subject to its own deletion policy.

@@ -4,3 +4,7 @@ output-localization-file: app_localizations.dart
 output-class: AppLocalizations
 output-dir: lib/l10n/generated
 nullable-getter: false
+# Without this, a locale the app does not support (fr, de, ...) falls back to
+# supportedLocales.first, which is Arabic. English is the safer default.
+preferred-supported-locales:
+  - en

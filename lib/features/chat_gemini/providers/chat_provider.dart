@@ -27,6 +27,7 @@ class ChatState {
     this.conversations = const <Conversation>[],
     this.activeId,
     this.status = ChatStatus.idle,
+    this.sendingConversationId,
     this.errorMessage,
   });
 
@@ -37,6 +38,10 @@ class ChatState {
   final String? activeId;
 
   final ChatStatus status;
+
+  /// Which thread the in-flight request belongs to, if any.
+  final String? sendingConversationId;
+
   final String? errorMessage;
 
   Conversation? get active {
@@ -49,20 +54,32 @@ class ChatState {
   /// Messages of the active thread.
   List<Message> get messages => active?.messages ?? const <Message>[];
 
+  /// Any request is in flight. Used to refuse a second concurrent send, which
+  /// would double-bill the provider.
   bool get isSending => status == ChatStatus.sending;
+
+  /// The ACTIVE thread has a request in flight. Drives the composer spinner:
+  /// a request running in another thread must not disable this one.
+  bool get isActiveSending => isSending && sendingConversationId == activeId;
 
   ChatState copyWith({
     List<Conversation>? conversations,
     String? activeId,
     ChatStatus? status,
+    String? sendingConversationId,
     String? errorMessage,
     bool clearError = false,
     bool clearActiveId = false,
+    bool clearSending = false,
   }) {
     return ChatState(
       conversations: conversations ?? this.conversations,
       activeId: clearActiveId ? null : (activeId ?? this.activeId),
       status: status ?? this.status,
+      sendingConversationId:
+          clearSending
+              ? null
+              : (sendingConversationId ?? this.sendingConversationId),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
@@ -73,6 +90,7 @@ class ChatState {
         (other is ChatState &&
             other.activeId == activeId &&
             other.status == status &&
+            other.sendingConversationId == sendingConversationId &&
             other.errorMessage == errorMessage &&
             listEquals(other.conversations, conversations));
   }
@@ -81,6 +99,7 @@ class ChatState {
   int get hashCode => Object.hash(
     activeId,
     status,
+    sendingConversationId,
     errorMessage,
     Object.hashAll(conversations),
   );
@@ -92,6 +111,23 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Monotonic suffix that keeps ids unique within a process.
   static int _idSequence = 0;
+
+  /// Bumped whenever a thread is cleared, removed or replaced, so an in-flight
+  /// reply that belongs to the old state is discarded instead of landing in a
+  /// thread the user has moved on from.
+  int _generation = 0;
+
+  /// Last timestamp handed out. DateTime.now() is millisecond-resolution (and
+  /// quantised to ~15 ms on Windows), so two updates would tie and the
+  /// newest-first ordering would flake. This clock is strictly increasing.
+  static int _lastUpdatedAtMs = 0;
+
+  static int _nowMs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final next = now > _lastUpdatedAtMs ? now : _lastUpdatedAtMs + 1;
+    _lastUpdatedAtMs = next;
+    return next;
+  }
 
   @override
   ChatState build() {
@@ -109,6 +145,12 @@ class ChatNotifier extends Notifier<ChatState> {
         saved.any((c) => c.id == savedActiveId)
             ? savedActiveId!
             : saved.first.id;
+    // Keep the monotonic clock ahead of anything already on disk.
+    for (final conversation in saved) {
+      if (conversation.updatedAtMs > _lastUpdatedAtMs) {
+        _lastUpdatedAtMs = conversation.updatedAtMs;
+      }
+    }
     return ChatState(conversations: saved, activeId: activeId);
   }
 
@@ -119,11 +161,20 @@ class ChatNotifier extends Notifier<ChatState> {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     if (state.status == ChatStatus.sending) return;
+    final conversationId = state.activeId;
+    if (conversationId == null) return;
 
-    final userMessage = Message(text: trimmed, role: MessageRole.user);
-    final messages = <Message>[...state.messages, userMessage];
-    _replaceActive(messages, status: ChatStatus.sending, clearError: true);
-    await _request(messages);
+    final messages = <Message>[
+      ...state.messages,
+      Message(text: trimmed, role: MessageRole.user),
+    ];
+    _updateConversation(
+      conversationId,
+      messages,
+      status: ChatStatus.sending,
+      clearError: true,
+    );
+    await _request(conversationId, messages, _generation);
   }
 
   /// Drops the last assistant answer and asks the model again.
@@ -132,50 +183,68 @@ class ChatNotifier extends Notifier<ChatState> {
   /// must not delete a newer answer.
   Future<void> retry() async {
     if (state.status == ChatStatus.sending) return;
+    final conversationId = state.activeId;
+    if (conversationId == null) return;
     final messages = <Message>[...state.messages];
     if (messages.isEmpty) return;
     if (messages.last.role == MessageRole.assistant) {
       messages.removeLast();
     }
-    _replaceActive(messages, status: ChatStatus.sending, clearError: true);
-    await _request(messages);
+    _updateConversation(
+      conversationId,
+      messages,
+      status: ChatStatus.sending,
+      clearError: true,
+    );
+    await _request(conversationId, messages, _generation);
   }
 
   /// Empties the active thread.
   void clear() {
-    _replaceActive(
+    final conversationId = state.activeId;
+    if (conversationId == null) return;
+    _generation++;
+    _updateConversation(
+      conversationId,
       const <Message>[],
       status: ChatStatus.idle,
       clearError: true,
+      clearTitle: true,
     );
   }
 
   /// Creates and activates a new empty thread.
+  ///
+  /// Does NOT bump the generation: an in-flight answer still belongs to the
+  /// thread that asked for it, and lands there (in the background) rather than
+  /// being thrown away.
   void newConversation() {
     final fresh = _freshConversation();
-    final conversations = <Conversation>[fresh, ...state.conversations];
+    final conversations = _sorted(<Conversation>[
+      fresh,
+      ...state.conversations,
+    ]);
     state = ChatState(
       conversations: _capped(conversations),
       activeId: fresh.id,
-      status: ChatStatus.idle,
+      status: state.status,
     );
     _persist();
   }
 
   /// Activates an existing thread.
+  ///
+  /// Allowed while a request is in flight: the reply is routed by id, so
+  /// switching threads cannot misplace it.
   void open(String id) {
-    if (state.status == ChatStatus.sending) return;
     if (!state.conversations.any((c) => c.id == id)) return;
-    state = state.copyWith(
-      activeId: id,
-      status: ChatStatus.idle,
-      clearError: true,
-    );
+    state = state.copyWith(activeId: id, clearError: true);
     _persist();
   }
 
   /// Deletes a thread. Deleting the active one activates the newest survivor.
   void deleteConversation(String id) {
+    _generation++;
     final remaining = state.conversations.where((c) => c.id != id).toList();
     if (remaining.isEmpty) {
       final fresh = _freshConversation();
@@ -187,9 +256,9 @@ class ChatNotifier extends Notifier<ChatState> {
       return;
     }
     final nextActiveId =
-        state.activeId == id ? remaining.first.id : state.activeId;
+        state.activeId == id ? _sorted(remaining).first.id : state.activeId;
     state = ChatState(
-      conversations: remaining,
+      conversations: _sorted(remaining),
       activeId: nextActiveId,
       status: ChatStatus.idle,
     );
@@ -198,13 +267,18 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Removes every saved thread and starts over.
   void deleteAllConversations() {
+    _generation++;
     final fresh = _freshConversation();
     state = ChatState(conversations: <Conversation>[fresh], activeId: fresh.id);
     _persist();
   }
 
-  Future<void> _request(List<Message> messages) async {
-    final history = _historyFor(messages);
+  Future<void> _request(
+    String conversationId,
+    List<Message> sent,
+    int generation,
+  ) async {
+    final history = _historyFor(sent);
     try {
       final reply = await ref
           .read(aiServiceProvider)
@@ -214,17 +288,21 @@ class ChatNotifier extends Notifier<ChatState> {
             maxTokens: 1024,
           );
 
+      // The user cleared or removed this thread while the request was in
+      // flight: the answer no longer belongs to anything on screen.
+      if (generation != _generation || !_exists(conversationId)) return;
+
       final content = reply.content.trim();
       final reasoning = (reply.reasoning ?? '').trim();
       if (content.isEmpty && reasoning.isNotEmpty) {
         // Reasoning models can burn the whole token budget on reasoning and
         // return an empty answer. That is a budget problem, not a crash.
-        _appendError(AppStrings.reasoningBudgetExhausted);
+        _appendErrorTo(conversationId, AppStrings.reasoningBudgetExhausted);
         return;
       }
 
-      _replaceActive(<Message>[
-        ...state.messages,
+      _updateConversation(conversationId, <Message>[
+        ..._messagesOf(conversationId, sent),
         Message(
           text: reply.content,
           role: MessageRole.assistant,
@@ -233,43 +311,53 @@ class ChatNotifier extends Notifier<ChatState> {
       ], status: ChatStatus.idle);
       await _persistAsync();
     } on AiException catch (error) {
-      _appendError(error.message);
+      if (generation != _generation || !_exists(conversationId)) return;
+      _appendErrorTo(conversationId, error.message);
       await _persistAsync();
     } catch (_) {
-      _appendError(AppStrings.unknownError);
+      if (generation != _generation || !_exists(conversationId)) return;
+      _appendErrorTo(conversationId, AppStrings.unknownError);
       await _persistAsync();
     }
   }
 
-  /// Applies [messages] to the active thread and derives its title.
-  void _replaceActive(
+  /// Applies [messages] to [conversationId], derives its title and re-sorts.
+  ///
+  /// Takes an explicit id rather than "the active thread": a reply must land in
+  /// the thread that asked for it even if the user has switched threads.
+  void _updateConversation(
+    String conversationId,
     List<Message> messages, {
     ChatStatus? status,
     bool clearError = false,
+    bool clearTitle = false,
   }) {
-    final activeId = state.activeId;
+    final nextStatus = status ?? state.status;
     final conversations = state.conversations
         .map((conversation) {
-          if (conversation.id != activeId) return conversation;
+          if (conversation.id != conversationId) return conversation;
           return conversation.copyWith(
             messages: List<Message>.unmodifiable(messages),
-            title: Conversation.titleFrom(messages),
-            updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+            title: clearTitle ? null : Conversation.titleFrom(messages),
+            clearTitle: clearTitle,
+            updatedAtMs: _nowMs(),
           );
         })
         .toList(growable: false);
     state = ChatState(
-      conversations: conversations,
-      activeId: activeId,
-      status: status ?? state.status,
+      conversations: _sorted(conversations),
+      activeId: state.activeId,
+      status: nextStatus,
+      sendingConversationId:
+          nextStatus == ChatStatus.sending ? conversationId : null,
       errorMessage: clearError ? null : state.errorMessage,
     );
     _persist();
   }
 
-  void _appendError(String message) {
-    _replaceActive(<Message>[
-      ...state.messages,
+  void _appendErrorTo(String conversationId, String message) {
+    _updateConversation(conversationId, <Message>[
+      ..._messagesOf(conversationId, const <Message>[]),
       Message(
         text: message,
         role: MessageRole.assistant,
@@ -279,6 +367,16 @@ class ChatNotifier extends Notifier<ChatState> {
     ], status: ChatStatus.error);
     state = state.copyWith(errorMessage: message);
   }
+
+  List<Message> _messagesOf(String conversationId, List<Message> fallback) {
+    for (final conversation in state.conversations) {
+      if (conversation.id == conversationId) return conversation.messages;
+    }
+    return fallback;
+  }
+
+  bool _exists(String conversationId) =>
+      state.conversations.any((c) => c.id == conversationId);
 
   List<AiTurn> _historyFor(List<Message> messages) {
     return messages
@@ -299,8 +397,15 @@ class ChatNotifier extends Notifier<ChatState> {
     return Conversation(
       id: '${DateTime.now().microsecondsSinceEpoch}-${_idSequence++}',
       messages: const <Message>[],
-      updatedAtMs: DateTime.now().millisecondsSinceEpoch,
+      updatedAtMs: _nowMs(),
     );
+  }
+
+  /// Newest first, so the list order matches what a reload would produce.
+  List<Conversation> _sorted(List<Conversation> conversations) {
+    final sorted = <Conversation>[...conversations];
+    sorted.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
+    return sorted;
   }
 
   List<Conversation> _capped(List<Conversation> conversations) {
