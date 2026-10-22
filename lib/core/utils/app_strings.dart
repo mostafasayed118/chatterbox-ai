@@ -71,6 +71,15 @@ class AppStrings {
   static const String cancel = "Cancel";
   static const String done = "Done";
 
+  //! Conversations
+  static const String conversationsTitle = "Chats";
+  static const String newChat = "New chat";
+  static const String noConversations = "No conversations yet";
+  static const String deleteConversation = "Delete chat";
+  static const String deleteConversationConfirm =
+      "Delete this chat? This cannot be undone.";
+  static const String conversationUntitled = "New chat";
+
   //! app name
   static const String appName = "ChatterBox AI";
 }

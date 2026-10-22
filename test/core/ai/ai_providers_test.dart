@@ -3,6 +3,7 @@ import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/river_ai_service.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -17,10 +18,12 @@ Future<SharedPreferences> _prefsWith(Map<String, Object> values) async {
 ProviderContainer _containerWith(
   SharedPreferences prefs, {
   AiService? service,
+  KeyStore? keyStore,
 }) {
   return ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(prefs),
+      if (keyStore != null) keyStoreProvider.overrideWithValue(keyStore),
       if (service != null) aiServiceProvider.overrideWithValue(service),
     ],
   );
@@ -37,14 +40,28 @@ void main() {
   });
 
   group('apiKeyProvider', () {
-    test('reads the key that was saved in SharedPreferences', () async {
+    test('persists the key through the key store, not preferences', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      container = _containerWith(prefs);
+      final MemoryKeyStore keyStore = MemoryKeyStore();
+      container = _containerWith(prefs, keyStore: keyStore);
 
       await container!.read(apiKeyProvider.notifier).save('stored-key');
       expect(container!.read(apiKeyProvider), 'stored-key');
+      expect(keyStore.value, 'stored-key');
+      expect(
+        prefs.getString('ai.api_key'),
+        isNull,
+        reason: 'the key must never be written to plaintext preferences',
+      );
 
-      final ProviderContainer second = _containerWith(prefs);
+      // A restart re-reads the key from secure storage via main()'s override.
+      final ProviderContainer second = ProviderContainer(
+        overrides: <Override>[
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          keyStoreProvider.overrideWithValue(keyStore),
+          initialApiKeyProvider.overrideWithValue(keyStore.value ?? ''),
+        ],
+      );
       addTearDown(second.dispose);
       expect(
         second.read(apiKeyProvider),

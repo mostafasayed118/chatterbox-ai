@@ -50,6 +50,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  void _openConversations() {
+    try {
+      Navigator.of(context).pushNamed('/conversations');
+    } catch (_) {
+      // Same reasoning as _openSettings.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final chat = ref.watch(chatProvider);
@@ -85,6 +93,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
         actions: <Widget>[
+          IconButton(
+            tooltip: AppStrings.conversationsTitle,
+            onPressed: _openConversations,
+            icon: const Icon(Icons.history),
+          ),
           Semantics(
             label: AppStrings.toggleDarkMode,
             child: IconButton(

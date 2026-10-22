@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../storage/conversation_store.dart';
+import '../storage/key_store.dart';
 import 'ai_model.dart';
 import 'ai_service.dart';
 import 'api_config.dart';
@@ -17,7 +19,17 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
       ),
 );
 
-const String _apiKeyKey = 'ai.api_key';
+/// Persists the chat threads. Built from [sharedPreferencesProvider].
+final conversationStoreProvider = Provider<ConversationStore>(
+  (ref) => ConversationStore(ref.watch(sharedPreferencesProvider)),
+);
+
+/// The API key read from secure storage during startup.
+///
+/// The platform keychain is async, so `main()` reads it once and hands the
+/// value in; this keeps [apiKeyProvider] synchronous for every consumer.
+final initialApiKeyProvider = Provider<String>((ref) => '');
+
 const String _baseUrlKey = 'ai.base_url';
 const String _selectedModelKey = 'ai.selected_model';
 
@@ -25,19 +37,19 @@ const String _selectedModelKey = 'ai.selected_model';
 class ApiKeyNotifier extends Notifier<String> {
   @override
   String build() {
-    final stored = ref.read(sharedPreferencesProvider).getString(_apiKeyKey);
-    if (stored != null && stored.trim().isNotEmpty) return stored;
+    final initial = ref.read(initialApiKeyProvider).trim();
+    if (initial.isNotEmpty) return initial;
     return ApiConfig.environmentApiKey;
   }
 
   Future<void> save(String key) async {
     final trimmed = key.trim();
     state = trimmed;
-    await ref.read(sharedPreferencesProvider).setString(_apiKeyKey, trimmed);
+    await ref.read(keyStoreProvider).write(trimmed);
   }
 
   Future<void> clear() async {
-    await ref.read(sharedPreferencesProvider).remove(_apiKeyKey);
+    await ref.read(keyStoreProvider).delete();
     state = ApiConfig.environmentApiKey;
   }
 }
