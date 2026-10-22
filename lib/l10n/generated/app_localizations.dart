@@ -182,6 +182,18 @@ abstract class AppLocalizations {
   /// **'Thinking'**
   String get thinking;
 
+  /// No description provided for @copyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get copyMessage;
+
+  /// No description provided for @copiedToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to clipboard'**
+  String get copiedToClipboard;
+
   /// No description provided for @sendMessage.
   ///
   /// In en, this message translates to:

@@ -17,6 +17,8 @@
   "aiSaid": "المساعد الذكي قال",
   "errorLabel": "خطأ",
   "thinking": "بفكّر",
+  "copyMessage": "نسخ الرسالة",
+  "copiedToClipboard": "تم النسخ",
   "sendMessage": "إرسال الرسالة",
   "clearConversation": "مسح المحادثة",
   "toggleDarkMode": "تبديل الوضع الليلي",

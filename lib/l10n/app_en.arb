@@ -17,6 +17,8 @@
   "aiSaid": "AI said",
   "errorLabel": "Error",
   "thinking": "Thinking",
+  "copyMessage": "Copy message",
+  "copiedToClipboard": "Copied to clipboard",
   "sendMessage": "Send message",
   "clearConversation": "Clear conversation",
   "toggleDarkMode": "Toggle dark mode",

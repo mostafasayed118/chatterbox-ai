@@ -5,6 +5,8 @@ import 'package:chat_ai_app/core/utils/app_colors.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat_gemini/widgets/model_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -416,21 +418,71 @@ class _MessageBubble extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
               ],
-              Text(
-                // App-generated failures are tagged with a code because the
-                // chat layer has no BuildContext; provider text is passed
-                // through as-is.
-                switch (message.errorCode) {
-                  ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
-                  ChatErrorCode.unknown => l10n.errorUnknown,
-                  null => message.text,
-                },
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
-                  color: foreground,
+              if (isUser || message.isError)
+                Text(
+                  // App-generated failures are tagged with a code because the
+                  // chat layer has no BuildContext; provider text is passed
+                  // through as-is.
+                  switch (message.errorCode) {
+                    ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
+                    ChatErrorCode.unknown => l10n.errorUnknown,
+                    null => message.text,
+                  },
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
+                    color: foreground,
+                  ),
+                )
+              else
+                MarkdownBody(
+                  data: message.text,
+                  selectable: true,
+                  styleSheet: MarkdownStyleSheet.fromTheme(
+                    Theme.of(context),
+                  ).copyWith(
+                    p: TextStyle(fontSize: 14, color: foreground),
+                    code: TextStyle(
+                      fontSize: 13,
+                      backgroundColor: foreground.withValues(alpha: 0.12),
+                      color: foreground,
+                    ),
+                    codeblockDecoration: BoxDecoration(
+                      color: foreground.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    blockquoteDecoration: BoxDecoration(
+                      border: Border(
+                        left: BorderSide(
+                          color: foreground.withValues(alpha: 0.4),
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              if (!isUser && message.text.trim().isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: IconButton(
+                    tooltip: l10n.copyMessage,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: message.text),
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(l10n.copiedToClipboard)),
+                      );
+                    },
+                    icon: Icon(
+                      Icons.copy_rounded,
+                      size: 16,
+                      color: foreground.withValues(alpha: 0.6),
+                    ),
+                  ),
+                ),
               if (message.isError && isLast)
                 TextButton.icon(
                   onPressed: () => ref.read(chatProvider.notifier).retry(),

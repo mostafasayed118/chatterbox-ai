@@ -52,6 +52,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get thinking => 'بفكّر';
 
   @override
+  String get copyMessage => 'نسخ الرسالة';
+
+  @override
+  String get copiedToClipboard => 'تم النسخ';
+
+  @override
   String get sendMessage => 'إرسال الرسالة';
 
   @override

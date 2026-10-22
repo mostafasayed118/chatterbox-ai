@@ -52,6 +52,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thinking => 'Thinking';
 
   @override
+  String get copyMessage => 'Copy message';
+
+  @override
+  String get copiedToClipboard => 'Copied to clipboard';
+
+  @override
   String get sendMessage => 'Send message';
 
   @override

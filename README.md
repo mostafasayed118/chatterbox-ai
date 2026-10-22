@@ -7,12 +7,14 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 ## Features
 
 - **Onboarding flow** — shown once, then the app opens straight into the chat.
-- **Chat UI** — message bubbles, an empty state with example prompts, a retryable error bubble, a collapsible reasoning block, and accessible labels.
-- **River AI provider** — model listing and chat completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
+- **Streaming replies** — the answer grows token-by-token over server-sent events, in a single bubble, with per-chunk persistence deliberately skipped so a token stream does not hammer the disk.
+- **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks. Each assistant bubble has a copy button.
+- **Chat UI** — message bubbles that mirror under RTL, an empty state with example prompts, a retryable error bubble, a reasoning block for chain-of-thought, and accessible labels.
+- **River AI provider** — model listing, streaming and non-streaming completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
 - **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; open, create, and delete.
 - **Settings** — API key (secure storage), base URL, selected model, theme, language, clear-all.
-- **English + Arabic, with RTL** — full `gen_l10n` wiring, a language switcher, and Arabic-Indic date formatting via `intl`.
+- **English + Arabic, with RTL** — every string comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale.
 - **Opt-in daily reminder** — local notification, permission requested only when you enable it, inexact scheduling.
 - **Light & dark themes** — brand blue (`#3369FF`) palette with a readable composer in both themes.
 
@@ -177,9 +179,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 ## Known limitations / not yet implemented
 
-- **Streaming responses** — replies arrive as one completed message, not token-by-token; there is no stop-generation control.
-- **Markdown** — assistant replies render as plain text: no code blocks, no syntax highlighting, no per-message copy button.
-- **Partial i18n coverage** — the localizations layer, the switch and the RTL plumbing are in place, but the chat and settings screens still read most of their copy from the legacy `AppStrings` constants (English). Arabic currently covers the reminder tile and the language switcher. Migrating the remaining call sites is the next step.
+- **Stop generation** — a streaming reply cannot be cancelled from the UI yet; switching or clearing the thread discards the rest of the stream.
 - **Conversation search / export** — the list supports open and delete, not search, rename or export.
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
 - **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
