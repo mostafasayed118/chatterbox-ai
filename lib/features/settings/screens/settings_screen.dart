@@ -2,6 +2,9 @@ import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/notifications/reminder_settings.dart';
+import 'package:chat_ai_app/features/settings/locale_provider.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -149,11 +152,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             },
           ),
           const SizedBox(height: 16),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              AppLocalizations.of(context).settingsLanguage,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            trailing: DropdownButton<Locale?>(
+              value: ref.watch(localeProvider),
+              items: <DropdownMenuItem<Locale?>>[
+                DropdownMenuItem<Locale?>(
+                  child: Text(AppLocalizations.of(context).languageSystem),
+                ),
+                DropdownMenuItem<Locale?>(
+                  value: const Locale('en'),
+                  child: Text(AppLocalizations.of(context).languageEnglish),
+                ),
+                DropdownMenuItem<Locale?>(
+                  value: const Locale('ar'),
+                  child: Text(AppLocalizations.of(context).languageArabic),
+                ),
+              ],
+              onChanged:
+                  (locale) => ref.read(localeProvider.notifier).select(locale),
+            ),
+          ),
+          const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: () => ref.read(chatProvider.notifier).clear(),
+            onPressed:
+                () => ref.read(chatProvider.notifier).deleteAllConversations(),
             icon: const Icon(Icons.delete_outline),
             label: const Text(AppStrings.settingsClearChat),
           ),
+          const SizedBox(height: 24),
+          const ReminderSettingsTile(),
           const SizedBox(height: 24),
           Text(
             AppStrings.settingsSecurityNote,

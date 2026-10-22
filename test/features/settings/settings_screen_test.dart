@@ -1,20 +1,25 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_strings.dart';
+import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const String _apiKeyStorageKey = 'ai.api_key';
+import '../../features/notifications/fake_notification_platform.dart';
 
 void main() {
   late SharedPreferences prefs;
+  late MemoryKeyStore keyStore;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     prefs = await SharedPreferences.getInstance();
+    keyStore = MemoryKeyStore();
   });
 
   Future<ProviderContainer> pumpSettings(WidgetTester tester) async {
@@ -26,14 +31,24 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final ProviderContainer container = ProviderContainer(
-      overrides: <Override>[sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        keyStoreProvider.overrideWithValue(keyStore),
+        notificationPlatformProvider.overrideWithValue(
+          FakeNotificationPlatform(),
+        ),
+      ],
     );
     addTearDown(container.dispose);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(home: SettingsScreen()),
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: SettingsScreen(),
+        ),
       ),
     );
     return container;
@@ -46,7 +61,7 @@ void main() {
   }
 
   group('SettingsScreen', () {
-    testWidgets('saving the key updates the provider and persists it', (
+    testWidgets('saving the key updates the provider and the key store', (
       tester,
     ) async {
       final ProviderContainer container = await pumpSettings(tester);
@@ -57,7 +72,12 @@ void main() {
       await tester.pump();
 
       expect(container.read(apiKeyProvider), 'rv_secret');
-      expect(prefs.getString(_apiKeyStorageKey), 'rv_secret');
+      expect(keyStore.value, 'rv_secret');
+      expect(
+        prefs.getString('ai.api_key'),
+        isNull,
+        reason: 'the key must never be written to plaintext preferences',
+      );
 
       await drainSnackBar(tester);
     });
@@ -69,12 +89,12 @@ void main() {
       await tester.pump();
       await tester.tap(find.text(AppStrings.settingsSave));
       await tester.pump();
-      expect(prefs.getString(_apiKeyStorageKey), 'rv_secret');
+      expect(keyStore.value, 'rv_secret');
 
       await tester.tap(find.text(AppStrings.settingsClearKey));
       await tester.pump();
 
-      expect(prefs.getString(_apiKeyStorageKey), isNull);
+      expect(keyStore.value, isNull);
       expect(container.read(apiKeyProvider), isEmpty);
 
       await drainSnackBar(tester);

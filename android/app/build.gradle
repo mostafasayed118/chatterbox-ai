@@ -38,6 +38,11 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Required by flutter_local_notifications: it uses java.time APIs
+        // that need desugaring below API 26.
+        // NOTE: this is the Groovy DSL, so it is `coreLibraryDesugaringEnabled`
+        // and NOT the Kotlin-DSL `isCoreLibraryDesugaringEnabled`.
+        coreLibraryDesugaringEnabled true
     }
 
     kotlinOptions {
@@ -86,4 +91,11 @@ tasks.matching { it.name ==~ /(?i)validatesigning.*release.*/ }.configureEach {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Required by flutter_local_notifications for java.time support below
+    // API 26. In the Groovy DSL this belongs here, not in an
+    // android { coreLibraryDesugaringDependencies { } } block.
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
 }

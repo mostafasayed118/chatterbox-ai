@@ -1,0 +1,81 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'platform_notifications.dart';
+
+/// Schedules the optional daily chat reminder.
+///
+/// Every public method is a hard no-op when the platform is unsupported
+/// (web, desktop, widget tests without a plugin) and swallows platform
+/// failures, so a missing plugin implementation can never fail the app or the
+/// test suite.
+class NotificationService {
+  NotificationService({NotificationPlatform? platform})
+    : _platform = platform ?? FlutterLocalNotificationsPlatform();
+
+  /// Why a parameter: the channel name should be localised, but
+  /// `AppLocalizations` needs a `BuildContext` and [init] is called from
+  /// `main()` before any screen exists. Callers may pass a localised name;
+  /// the English default is the safe fallback.
+  static const String defaultChannelName = 'Chat reminders';
+
+  final NotificationPlatform _platform;
+  bool _initialised = false;
+
+  bool get isSupported => !kIsWeb && _platform.isSupported;
+
+  /// Initialises the plugin once. Safe (and cheap) to call repeatedly.
+  Future<void> init({String channelName = defaultChannelName}) async {
+    if (!isSupported || _initialised) return;
+    try {
+      await _platform.init(channelName: channelName);
+      _initialised = true;
+    } catch (_) {
+      // Missing plugin on an unsupported host: stay a no-op.
+    }
+  }
+
+  /// Asks for the OS notification permission. Never requests at app launch;
+  /// the reminder tile calls this only when the user turns the reminder on.
+  Future<bool> requestPermission() async {
+    if (!isSupported) return false;
+    try {
+      return await _platform.requestPermission();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> scheduleDailyReminder({
+    required int hour,
+    required int minute,
+    required String title,
+    required String body,
+  }) async {
+    if (!isSupported) return;
+    try {
+      await _platform.scheduleDaily(
+        hour: hour,
+        minute: minute,
+        title: title,
+        body: body,
+      );
+    } catch (_) {
+      // Scheduling is best effort; a failure must not break the UI.
+    }
+  }
+
+  Future<void> cancelReminder() async {
+    if (!isSupported) return;
+    try {
+      await _platform.cancel();
+    } catch (_) {
+      // Cancelling is best effort; a failure must not break the UI.
+    }
+  }
+}
+
+final notificationServiceProvider = Provider<NotificationService>(
+  (ref) =>
+      NotificationService(platform: ref.watch(notificationPlatformProvider)),
+);
