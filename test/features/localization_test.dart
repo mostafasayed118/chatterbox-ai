@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -89,6 +90,50 @@ void main() {
       tester.element(find.byType(HomeScreen)),
     );
     expect(direction, TextDirection.ltr);
+  });
+
+  testWidgets('a provider failure is shown in Arabic', (tester) async {
+    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final fake = FakeAiService(
+      models: FakeAiService.widgetModels,
+      error: const AiException(AiErrorType.server, 'the model exploded'),
+    );
+    final container = ProviderContainer(
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        aiServiceProvider.overrideWithValue(fake),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(
+          locale: Locale('ar'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: HomeScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.enterText(find.byType(TextField), 'مرحبا');
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    await tester.pump();
+
+    // The localized Arabic error, never the raw English provider text.
+    expect(find.text(AppLocalizationsAr().errorServer), findsOneWidget);
+    expect(find.text('the model exploded'), findsNothing);
   });
 
   testWidgets('a saved Arabic locale is restored on the next launch', (

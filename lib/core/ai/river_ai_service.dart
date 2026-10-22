@@ -279,6 +279,19 @@ class RiverAiService implements AiService {
           continue; // Ignore a keep-alive or a partial frame.
         }
         if (decoded is! Map<String, dynamic>) continue;
+        // The provider can report a failure inside the event stream. Ignoring
+        // it would make a truncated answer look complete.
+        final error = decoded['error'];
+        if (error != null) {
+          final message =
+              error is Map
+                  ? (error['message'] as String? ?? '')
+                  : error.toString();
+          throw AiException(
+            AiErrorType.server,
+            message.isEmpty ? 'The provider reported an error.' : message,
+          );
+        }
         final choices = decoded['choices'];
         if (choices is! List || choices.isEmpty) continue;
         final choice = choices.first;

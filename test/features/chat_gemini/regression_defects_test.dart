@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_ai_service.dart';
 import '../../helpers/home_harness.dart';
+import '../../helpers/l10n.dart';
 
 /// Regression tests for defects found by the independent review.
 Future<ProviderContainer> _containerWith(FakeAiService fake) async {
@@ -78,7 +79,7 @@ void main() {
 
       await sendMessage(tester, 'first');
       await settle(tester);
-      expect(find.text('boom'), findsOneWidget);
+      expect(find.text(enL10n.errorServer), findsOneWidget);
       expect(find.byIcon(Icons.refresh), findsOneWidget);
 
       // A later turn succeeds, so the error bubble is no longer the last
@@ -87,7 +88,7 @@ void main() {
       await sendMessage(tester, 'second');
       await settle(tester);
 
-      expect(find.text('boom'), findsOneWidget);
+      expect(find.text(enL10n.errorServer), findsOneWidget);
       expect(find.byIcon(Icons.refresh), findsNothing);
     });
 

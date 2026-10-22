@@ -92,6 +92,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorUnknown => 'حصل خطأ أثناء التواصل مع الموديل. جرّب تاني.';
 
   @override
+  String get errorNotConfigured =>
+      'مفيش مفتاح API مضبوط. ضيف مفتاح River AI من الإعدادات.';
+
+  @override
+  String get errorNetwork =>
+      'الطلب مفيش يوصل للموديل. اتأكد من الاتصال وجرّب تاني.';
+
+  @override
+  String get errorUnauthorized => 'المفتاح مرفوض. راجعه من الإعدادات.';
+
+  @override
+  String get errorRateLimited => 'طلبات كتير أوي. استنى شوية وجرّب تاني.';
+
+  @override
+  String get errorInvalidRequest => 'الموديل رفض الطلب ده. جرّب صياغة تانية.';
+
+  @override
+  String get errorServer => 'مزوّد الموديل عنده مشكلة. جرّب تاني بعد شوية.';
+
+  @override
   String get errorReasoningBudget =>
       'الموديل استهلك كل ميزانية التوكنز في التفكير ومجعش إجابة. جرّب تاني أو اختار موديل تاني.';
 

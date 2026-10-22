@@ -93,6 +93,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Something went wrong while talking to the model. Please try again.';
 
   @override
+  String get errorNotConfigured =>
+      'No API key is configured. Add your River AI key in Settings.';
+
+  @override
+  String get errorNetwork =>
+      'The request could not reach the model. Check your connection and try again.';
+
+  @override
+  String get errorUnauthorized =>
+      'The API key was rejected. Check it in Settings.';
+
+  @override
+  String get errorRateLimited =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get errorInvalidRequest =>
+      'The model rejected that request. Try rephrasing it.';
+
+  @override
+  String get errorServer =>
+      'The model provider is having trouble. Try again shortly.';
+
+  @override
   String get errorReasoningBudget =>
       'The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.';
 

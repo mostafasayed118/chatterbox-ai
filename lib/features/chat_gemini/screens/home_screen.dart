@@ -152,6 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         return _MessageBubble(
                           message: message,
                           isLast: index == 0,
+                          streaming: index == 0 && chat.isActiveSending,
                         );
                       },
                     ),
@@ -224,7 +225,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       label: l10n.sendMessage,
                       child: IconButton(
                         tooltip: l10n.sendMessage,
-                        onPressed: chat.isActiveSending ? null : () => _send(),
+                        onPressed: chat.isSending ? null : () => _send(),
                         icon:
                             chat.isActiveSending
                                 ? const SizedBox(
@@ -337,12 +338,20 @@ class _EmptyState extends StatelessWidget {
 }
 
 class _MessageBubble extends ConsumerWidget {
-  const _MessageBubble({required this.message, required this.isLast});
+  const _MessageBubble({
+    required this.message,
+    required this.isLast,
+    required this.streaming,
+  });
 
   final Message message;
 
   /// Whether this is the newest turn - only the newest turn may be retried.
   final bool isLast;
+
+  /// The answer is still arriving. Rendered as plain text: re-parsing markdown
+  /// on every token exceeds a frame budget and resets the selection.
+  final bool streaming;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -418,13 +427,19 @@ class _MessageBubble extends ConsumerWidget {
                 ),
                 const SizedBox(height: 6),
               ],
-              if (isUser || message.isError)
+              if (isUser || message.isError || streaming)
                 Text(
                   // App-generated failures are tagged with a code because the
                   // chat layer has no BuildContext; provider text is passed
                   // through as-is.
                   switch (message.errorCode) {
                     ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
+                    ChatErrorCode.notConfigured => l10n.errorNotConfigured,
+                    ChatErrorCode.network => l10n.errorNetwork,
+                    ChatErrorCode.unauthorized => l10n.errorUnauthorized,
+                    ChatErrorCode.rateLimited => l10n.errorRateLimited,
+                    ChatErrorCode.invalidRequest => l10n.errorInvalidRequest,
+                    ChatErrorCode.server => l10n.errorServer,
                     ChatErrorCode.unknown => l10n.errorUnknown,
                     null => message.text,
                   },
@@ -438,6 +453,20 @@ class _MessageBubble extends ConsumerWidget {
                 MarkdownBody(
                   data: message.text,
                   selectable: true,
+                  // None of the provider's content is trusted enough to fetch
+                  // an arbitrary URL or read a local file from a markdown image.
+                  imageBuilder:
+                      (uri, title, alt) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Text(
+                          '[]',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                            color: foreground.withValues(alpha: 0.7),
+                          ),
+                        ),
+                      ),
                   styleSheet: MarkdownStyleSheet.fromTheme(
                     Theme.of(context),
                   ).copyWith(
@@ -466,7 +495,11 @@ class _MessageBubble extends ConsumerWidget {
                   alignment: AlignmentDirectional.centerEnd,
                   child: IconButton(
                     tooltip: l10n.copyMessage,
-                    visualDensity: VisualDensity.compact,
+                    // 48x48 minimum tap target (house rule).
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
                     onPressed: () async {
                       await Clipboard.setData(
                         ClipboardData(text: message.text),

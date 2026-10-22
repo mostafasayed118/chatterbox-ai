@@ -260,6 +260,42 @@ abstract class AppLocalizations {
   /// **'Something went wrong while talking to the model. Please try again.'**
   String get errorUnknown;
 
+  /// No description provided for @errorNotConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'No API key is configured. Add your River AI key in Settings.'**
+  String get errorNotConfigured;
+
+  /// No description provided for @errorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'The request could not reach the model. Check your connection and try again.'**
+  String get errorNetwork;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key was rejected. Check it in Settings.'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get errorRateLimited;
+
+  /// No description provided for @errorInvalidRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'The model rejected that request. Try rephrasing it.'**
+  String get errorInvalidRequest;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In en, this message translates to:
+  /// **'The model provider is having trouble. Try again shortly.'**
+  String get errorServer;
+
   /// No description provided for @errorReasoningBudget.
   ///
   /// In en, this message translates to:

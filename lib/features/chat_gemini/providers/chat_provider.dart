@@ -115,7 +115,15 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Bumped whenever a thread is cleared, removed or replaced, so an in-flight
   /// reply that belongs to the old state is discarded instead of landing in a
   /// thread the user has moved on from.
-  int _generation = 0;
+  final Map<String, int> _generations = <String, int>{};
+
+  /// Per-thread generation. Bumping one thread must NOT abandon a request that
+  /// belongs to a different thread.
+  int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
+
+  void _bumpGeneration(String conversationId) {
+    _generations[conversationId] = _generationOf(conversationId) + 1;
+  }
 
   /// Last timestamp handed out. DateTime.now() is millisecond-resolution (and
   /// quantised to ~15 ms on Windows), so two updates would tie and the
@@ -174,7 +182,7 @@ class ChatNotifier extends Notifier<ChatState> {
       status: ChatStatus.sending,
       clearError: true,
     );
-    await _request(conversationId, messages, _generation);
+    await _request(conversationId, messages, _generationOf(conversationId));
   }
 
   /// Drops the last assistant answer and asks the model again.
@@ -196,14 +204,14 @@ class ChatNotifier extends Notifier<ChatState> {
       status: ChatStatus.sending,
       clearError: true,
     );
-    await _request(conversationId, messages, _generation);
+    await _request(conversationId, messages, _generationOf(conversationId));
   }
 
   /// Empties the active thread.
   void clear() {
     final conversationId = state.activeId;
     if (conversationId == null) return;
-    _generation++;
+    _bumpGeneration(conversationId);
     _updateConversation(
       conversationId,
       const <Message>[],
@@ -228,6 +236,9 @@ class ChatNotifier extends Notifier<ChatState> {
       conversations: _capped(conversations),
       activeId: fresh.id,
       status: state.status,
+      // Kept so a request running in the old thread still reports as "sending"
+      // globally and cannot be double-submitted.
+      sendingConversationId: state.sendingConversationId,
     );
     _persist();
   }
@@ -244,7 +255,7 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Deletes a thread. Deleting the active one activates the newest survivor.
   void deleteConversation(String id) {
-    _generation++;
+    _bumpGeneration(id);
     final remaining = state.conversations.where((c) => c.id != id).toList();
     if (remaining.isEmpty) {
       final fresh = _freshConversation();
@@ -267,7 +278,9 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Removes every saved thread and starts over.
   void deleteAllConversations() {
-    _generation++;
+    for (final conversation in state.conversations) {
+      _bumpGeneration(conversation.id);
+    }
     final fresh = _freshConversation();
     state = ChatState(conversations: <Conversation>[fresh], activeId: fresh.id);
     _persist();
@@ -283,10 +296,11 @@ class ChatNotifier extends Notifier<ChatState> {
     final reasoning = StringBuffer();
     var hasBubble = false;
 
-    bool abandoned() => generation != _generation || !_exists(conversationId);
+    bool abandoned() =>
+        generation != _generationOf(conversationId) || !_exists(conversationId);
 
-    // Replaces the growing assistant bubble. Persistence is skipped per chunk:
-    // a token stream would otherwise write to disk a hundred times a second.
+    // Replaces the growing assistant bubble. Persistence is skipped per chunk: a
+    // token stream would otherwise write to disk a hundred times a second.
     void render({required bool done}) {
       final current = _messagesOf(conversationId, sent);
       final bubble = Message(
@@ -317,6 +331,8 @@ class ChatNotifier extends Notifier<ChatState> {
           );
       await for (final event in events) {
         if (abandoned()) return;
+        // Accumulate BEFORE the done check: the terminal event can carry the
+        // last deltas, and dropping them truncates the answer by a word.
         if (event.reasoningDelta.isNotEmpty) {
           reasoning.write(event.reasoningDelta);
         }
@@ -341,30 +357,32 @@ class ChatNotifier extends Notifier<ChatState> {
         return;
       }
 
-      if (!hasBubble) {
-        if (content.toString().trim().isEmpty) {
-          _appendErrorTo(
-            conversationId,
-            AppStrings.unknownError,
-            code: ChatErrorCode.unknown,
-          );
-        } else {
-          render(done: true);
-        }
-      } else {
-        _updateConversation(
+      if (content.toString().trim().isEmpty) {
+        _appendErrorTo(
           conversationId,
-          _messagesOf(conversationId, sent),
-          status: ChatStatus.idle,
+          AppStrings.unknownError,
+          code: ChatErrorCode.unknown,
         );
+        await _persistAsync();
+        return;
       }
+
+      // Always write the final, complete text: the last render may have been
+      // skipped, and the terminal event's deltas were only just accumulated.
+      render(done: true);
       await _persistAsync();
     } on AiException catch (error) {
       if (abandoned()) return;
-      _appendErrorTo(conversationId, error.message);
+      if (hasBubble) {
+        // A partially streamed answer must not stay in the transcript as if it
+        // were complete - retry would send the truncated text to the model.
+        _dropTrailingAssistant(conversationId);
+      }
+      _appendErrorTo(conversationId, error.message, code: _codeFor(error.type));
       await _persistAsync();
     } catch (_) {
       if (abandoned()) return;
+      if (hasBubble) _dropTrailingAssistant(conversationId);
       _appendErrorTo(
         conversationId,
         AppStrings.unknownError,
@@ -407,6 +425,27 @@ class ChatNotifier extends Notifier<ChatState> {
       errorMessage: clearError ? null : state.errorMessage,
     );
     if (persist) _persist();
+  }
+
+  /// Maps a provider failure onto the code the UI localizes.
+  ChatErrorCode _codeFor(AiErrorType type) => switch (type) {
+    AiErrorType.notConfigured => ChatErrorCode.notConfigured,
+    AiErrorType.network => ChatErrorCode.network,
+    AiErrorType.unauthorized => ChatErrorCode.unauthorized,
+    AiErrorType.rateLimited => ChatErrorCode.rateLimited,
+    AiErrorType.invalidRequest => ChatErrorCode.invalidRequest,
+    AiErrorType.server => ChatErrorCode.server,
+    AiErrorType.unknown => ChatErrorCode.unknown,
+  };
+
+  /// Removes a partially streamed answer so it is never mistaken for a complete
+  /// one - retry would otherwise send the truncated text back to the model.
+  void _dropTrailingAssistant(String conversationId) {
+    final messages = <Message>[..._messagesOf(conversationId, const [])];
+    if (messages.isEmpty) return;
+    if (messages.last.role != MessageRole.assistant) return;
+    messages.removeLast();
+    _updateConversation(conversationId, messages, persist: false);
   }
 
   void _appendErrorTo(

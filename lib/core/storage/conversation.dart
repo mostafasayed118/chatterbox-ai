@@ -62,6 +62,7 @@ class Conversation {
           'status': message.status.name,
           if (message.reasoning != null) 'reasoning': message.reasoning,
           if (message.error != null) 'error': message.error,
+          if (message.errorCode != null) 'errorCode': message.errorCode!.name,
         },
     ],
   };
@@ -86,6 +87,7 @@ class Conversation {
           // expected used to throw a TypeError and abort the whole load.
           final rawReasoning = raw['reasoning'];
           final rawError = raw['error'];
+          final rawCode = raw['errorCode'];
           messages.add(
             Message(
               text: text,
@@ -99,6 +101,8 @@ class Conversation {
                       : MessageStatus.sent,
               reasoning: rawReasoning is String ? rawReasoning : null,
               error: rawError is String ? rawError : null,
+
+              errorCode: rawCode is String ? _codeFromName(rawCode) : null,
             ),
           );
         }
@@ -119,6 +123,13 @@ class Conversation {
       // A structurally wrong record is skipped, never fatal.
       return null;
     }
+  }
+
+  static ChatErrorCode? _codeFromName(String name) {
+    for (final code in ChatErrorCode.values) {
+      if (code.name == name) return code;
+    }
+    return null;
   }
 
   /// Encodes a list for storage.

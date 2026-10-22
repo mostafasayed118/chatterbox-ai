@@ -5,6 +5,24 @@ enum MessageRole { user, assistant }
 /// back from the provider. The chat layer has no `BuildContext`, so it tags the
 /// failure and the UI renders the localized copy.
 enum ChatErrorCode {
+  /// No API key is configured.
+  notConfigured,
+
+  /// The request never reached the provider.
+  network,
+
+  /// The key is missing, wrong or revoked.
+  unauthorized,
+
+  /// Too many requests.
+  rateLimited,
+
+  /// The request was rejected as malformed.
+  invalidRequest,
+
+  /// The provider failed.
+  server,
+
   /// A reasoning model burned its whole token budget and returned no answer.
   reasoningBudget,
 

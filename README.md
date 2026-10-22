@@ -179,8 +179,11 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 ## Known limitations / not yet implemented
 
-- **Stop generation** — a streaming reply cannot be cancelled from the UI yet; switching or clearing the thread discards the rest of the stream.
+- **Stop generation** — a streaming reply cannot be cancelled from the UI yet. Cancelling the subscription is deferred by the HTTP layer (Dart's Stream cancellation only settles on the next event), so the request finishes in the background; its output is discarded, but the tokens are still billed.
 - **Conversation search / export** — the list supports open and delete, not search, rename or export.
+- **Truncated answers are not flagged** — a inish_reason of length is read from the provider but not surfaced, so a cut-off answer looks complete.
+- **Notification copy is English** — the reminder title, body and Android channel name are not localized yet (the in-app reminder tile is).
+- **RTL code blocks** — a fenced code block inside an Arabic UI still resolves to RTL direction, so punctuation-heavy code can render awkwardly. Force it LTR if you ship Arabic to developers.
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
 - **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
 - **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.

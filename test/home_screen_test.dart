@@ -96,7 +96,9 @@ void main() {
       await sendMessage(tester, 'hello there');
       await settle(tester);
 
-      expect(find.text('the model exploded'), findsOneWidget);
+      // A provider failure is now rendered from its error CODE, in the user's
+      // language, not from the raw English text the backend returned.
+      expect(find.text(enL10n.errorServer), findsOneWidget);
     });
 
     testWidgets('clearing the conversation shows the empty state again', (

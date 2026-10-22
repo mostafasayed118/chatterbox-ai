@@ -32,6 +32,12 @@
 
   "errorEmptyMessage": "Please write your message",
   "errorUnknown": "Something went wrong while talking to the model. Please try again.",
+  "errorNotConfigured": "No API key is configured. Add your River AI key in Settings.",
+  "errorNetwork": "The request could not reach the model. Check your connection and try again.",
+  "errorUnauthorized": "The API key was rejected. Check it in Settings.",
+  "errorRateLimited": "Too many requests. Wait a moment and try again.",
+  "errorInvalidRequest": "The model rejected that request. Try rephrasing it.",
+  "errorServer": "The model provider is having trouble. Try again shortly.",
   "errorReasoningBudget": "The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.",
   "retry": "Retry",
 
