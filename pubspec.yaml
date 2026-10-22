@@ -10,8 +10,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   flutter_riverpod: ^2.6.1
+  flutter_local_notifications: ^18.0.1
+  flutter_secure_storage: ^9.2.4
   http: ^1.2.2
+  intl: any
   shared_preferences: ^2.3.2
 
 dev_dependencies:
@@ -21,13 +26,19 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
   flutter_native_splash: ^2.4.8
+  image: ^4.3.0
 
 flutter_launcher_icons:
   android: true
   ios: true
-  web: true
-  macos: true
-  image_path: "assets/images/icon_app.png"
+  # This generator (0.14.4) requires web:/macos: to be maps, not booleans.
+  web:
+    generate: true
+  macos:
+    generate: true
+  image_path: "assets/images/icon_app_1024.png"
+  adaptive_icon_background: "#3369FF"
+  adaptive_icon_foreground: "assets/images/icon_foreground_1024.png"
 
 flutter_native_splash:
   color: "#3369FF"
@@ -37,5 +48,6 @@ flutter_native_splash:
 
 flutter:
   uses-material-design: true
+  generate: true
   assets:
     - assets/images/
