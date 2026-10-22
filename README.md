@@ -6,22 +6,25 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 
 ## Features
 
-- **Onboarding flow** — splash → onboarding → chat.
-- **Chat UI** — message bubbles, input with send/clear, reversed list, accessible labels.
-- **River AI provider** — model listing and chat completions against an OpenAI-compatible API.
+- **Onboarding flow** — shown once, then the app opens straight into the chat.
+- **Chat UI** — message bubbles, an empty state with example prompts, a retryable error bubble, a collapsible reasoning block, and accessible labels.
+- **River AI provider** — model listing and chat completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
-- **Settings** — API key, base URL and selected model, persisted on the device.
-- **Light & dark themes** — brand blue (`#3369FF`) palette, theme choice persisted.
+- **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; open, create, and delete.
+- **Settings** — API key (secure storage), base URL, selected model, theme, language, clear-all.
+- **English + Arabic, with RTL** — full `gen_l10n` wiring, a language switcher, and Arabic-Indic date formatting via `intl`.
+- **Opt-in daily reminder** — local notification, permission requested only when you enable it, inexact scheduling.
+- **Light & dark themes** — brand blue (`#3369FF`) palette with a readable composer in both themes.
 
 ## Security
 
 **The API key is not compiled into the app.** It is resolved at runtime, in this order:
 
-1. the key the user saved in **Settings**, stored in `SharedPreferences` on that user's own device; or
+1. the key the user saved in **Settings**, stored in **platform secure storage** (Android Keystore–backed encryption via `flutter_secure_storage`, iOS Keychain); or
 2. `String.fromEnvironment('RIVER_API_KEY')`, i.e. injected at build time for local development runs:
    `flutter run --dart-define=RIVER_API_KEY=<your-key>`
 
-> **The Settings key is stored in plaintext.** `SharedPreferences` is not encrypted. The Android build sets `android:allowBackup="false"`, so the key is not exfiltrated through cloud backup or ADB backup, but it *is* readable on a rooted device or from a filesystem dump. Treat a Settings-entered key as a **personal / development** key only.
+> **Secure storage protects the key at rest, not from the device owner.** It is not readable from a filesystem dump of an unrooted device, but on a rooted or jailbroken device with the app unlocked it can still be extracted. Treat a Settings-entered key as a **personal / development** key, not as a secret you can safely ship to strangers.
 
 That is the *only* honest way to run a key client-side, and it still has a hard limit:
 
@@ -174,17 +177,19 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 ## Known limitations / not yet implemented
 
-- **Streaming responses** — replies arrive as one completed message, not token-by-token.
-- **Conversation persistence / history** — the transcript lives in memory for the session; it is not stored, and there is no history list.
-- **i18n and RTL (Arabic)** — the UI strings are English-only; there is no `flutter_localizations` wiring and no RTL layout pass yet.
-- **Notifications** — not implemented (no local or push notifications).
+- **Streaming responses** — replies arrive as one completed message, not token-by-token; there is no stop-generation control.
+- **Markdown** — assistant replies render as plain text: no code blocks, no syntax highlighting, no per-message copy button.
+- **Partial i18n coverage** — the localizations layer, the switch and the RTL plumbing are in place, but the chat and settings screens still read most of their copy from the legacy `AppStrings` constants (English). Arabic currently covers the reminder tile and the language switcher. Migrating the remaining call sites is the next step.
+- **Conversation search / export** — the list supports open and delete, not search, rename or export.
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
-- **CI** — there is no `.github/` workflow yet; until one lands, the gates above are run locally.
+- **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
 - **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.
 - **Release signing** — `flutter build apk --release` intentionally **fails** until you supply `android/key.properties` pointing at your own upload keystore. It will never silently fall back to the debug key.
 - **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive.
 - **App id** — `com.chatterboxai.app` is a placeholder. Change it to an id you own (Android `namespace` + `applicationId`, the Kotlin package directory, and the Apple bundle ids) before submitting to a store.
-- **Key storage** — the Settings API key is stored in plaintext `SharedPreferences` (see [Security](#security)).
+- **Toolchain warnings** — Flutter 3.47.5 warns that Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20 are below its *warn* floors. They are on the *error* floors, so the build works; AGP 9 is not usable yet because Flutter's Gradle plugin requires the new DSL.
+- **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle` and the device's local zone without a `flutter_timezone` dependency, so a DST change can shift the repeat by the offset delta until the reminder is rescheduled.
+- **Conversation storage** — history is JSON in local preferences, capped at 100 threads. Fine at this scale; move to SQLite if transcripts grow.
 
 ## Contributing
 

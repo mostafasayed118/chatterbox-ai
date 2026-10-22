@@ -19,16 +19,29 @@ your messages anywhere else.
 
 ## What stays on your device
 
-The app stores these values in its private local preferences (Android
-SharedPreferences / iOS NSUserDefaults), and does not separately encrypt them:
+Two different stores are used, and they are not equally protected:
+
+**Platform secure storage** (Android Keystore–backed encryption via
+`flutter_secure_storage`, iOS Keychain):
 
 - your API key
+
+**Private local preferences** (Android SharedPreferences / iOS NSUserDefaults),
+which are not separately encrypted:
+
 - the provider base URL
 - the selected model
+- your saved conversations (titles and message text)
 - whether onboarding was completed
+- your language choice
+- whether the daily reminder is on, and at what time
 
-The current conversation and your theme choice are kept in memory only for the
-current session. They are not written to disk.
+Your theme choice is kept in memory only for the current session.
+
+Because the conversation history lives in preferences rather than in secure
+storage, anyone with filesystem access to an unlocked, rooted or jailbroken
+device can read it. The app sets `android:allowBackup="false"`, so the history
+is not copied off the device by Android cloud or ADB backup.
 
 ## No tracking
 
@@ -40,9 +53,11 @@ There is no sign-in, no account, and no server operated by the app.
 
 ## Deleting your data
 
-- **Settings → Clear conversation** discards the current conversation
-  immediately.
-- **Settings → Remove key** deletes the saved API key from the device.
+- **Chats screen → delete icon** removes a single saved conversation.
+- **Settings → Clear conversation** deletes every saved conversation on the
+  device.
+- **Settings → Remove key** deletes the API key from secure storage.
+- Turning the daily reminder off cancels the scheduled notification.
 - Uninstalling the app removes all locally stored data.
 
 Messages you already sent to the AI provider are held by that provider and are

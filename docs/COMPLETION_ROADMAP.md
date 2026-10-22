@@ -12,9 +12,9 @@
 > |---|---|---|
 > | **Wave 0** — foundation | **DONE** | `git init` + baseline (`f98db7b`); Kotlin 2.1.0 → 2.2.20 unblocked `flutter build apk`; bundle ids → `com.chatterboxai.app`; iOS 15.0 / macOS 12.0; release signing now **hard-fails** instead of debug-signing; README/CHANGELOG/LICENSE/CONTRIBUTING written; strict lints |
 > | **Wave 1** — make the chat work | **DONE** | Message-order bug fixed (`messages[length-1-index]`, proven `first=903.0 second=1019.0`); River AI provider with an injectable `AiService` seam; model picker; Settings; onboarding shown once; dark-mode input contrast fixed; send/clear split into two real buttons; double-send blocked |
-> | **Wave 2** — shippability | Pending | conversation persistence, i18n + RTL (Arabic), privacy policy + consent, notifications, `flutter_secure_storage` for the key, CI workflow, 1024 px store icon |
-> | **Wave 3** — quality net | Partially done | 134 tests (was 17), strict lints, format gate, regression tests for every defect found in review — but **no `.github/` CI yet** |
-> | **Wave 4** — polish | Pending | streaming responses, markdown + code blocks, empty-state polish, analytics |
+> | **Wave 2** — shippability | **DONE** | Conversation history persisted (JSON, capped at 100, corrupt record dropped not fatal); API key moved to platform secure storage with a plaintext→keychain migration; English + Arabic ARB with `gen_l10n`, a language switcher and RTL; opt-in daily reminder (inexact, permission on first use); CI workflow + Dependabot + PR template; `PRIVACY.md`; sharp 1024px store icon with the iOS alpha channel stripped via config. **Found and fixed an id collision** — `DateTime.now()` is millisecond-resolution on Windows, so two threads created quickly shared an id. |
+> | **Wave 3** — quality net | Partially done | **165 tests** (was 17), strict lints, format gate, CI, regression tests for every defect found in review — but the i18n migration of the remaining `AppStrings` call sites is not finished |
+> | **Wave 4** — polish | Pending | streaming responses, markdown + code blocks, conversation search/export, analytics |
 >
 > **Live-verified against the real River API** (`https://api.river.ai/v1`):
 > 4 models listed; `DeepSeek V4.1 Flash` → `PONG`; `GLM 5.3 Flash` → `PONG`
