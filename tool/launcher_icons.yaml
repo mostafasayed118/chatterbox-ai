@@ -1,0 +1,17 @@
+# Config for `dart run flutter_launcher_icons -f tool/launcher_icons.yaml`.
+#
+# pubspec.yaml also carries a flutter_launcher_icons block, but it cannot be
+# used by this generator version: 0.14.4 requires `web:` and `macos:` to be
+# maps ({"generate": true}), while pubspec.yaml passes booleans. That file is
+# out of scope for this task, so the runnable copy lives here. Keep both in
+# sync when pubspec.yaml is fixed.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  web:
+    generate: true
+  macos:
+    generate: true
+  image_path: "assets/images/icon_app_1024.png"
+  adaptive_icon_background: "#3369FF"
+  adaptive_icon_foreground: "assets/images/icon_foreground_1024.png"
