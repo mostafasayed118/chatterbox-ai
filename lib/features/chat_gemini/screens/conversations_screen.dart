@@ -1,9 +1,9 @@
 import 'package:chat_ai_app/core/utils/app_colors.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 /// The saved chat threads.
 class ConversationsScreen extends ConsumerWidget {
@@ -16,20 +16,22 @@ class ConversationsScreen extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder:
-          (dialogContext) => AlertDialog(
-            content: const Text(AppStrings.deleteConversationConfirm),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: const Text(AppStrings.cancel),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: const Text(AppStrings.deleteConversation),
-              ),
-            ],
-          ),
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext);
+        return AlertDialog(
+          content: Text(l10n.deleteConversationConfirm),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l10n.deleteConversation),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed ?? false) {
       ref.read(chatProvider.notifier).deleteConversation(id);
@@ -38,16 +40,17 @@ class ConversationsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final state = ref.watch(chatProvider);
     final locale = Localizations.localeOf(context).toString();
     final dateFormat = DateFormat.MMMd(locale).add_Hm();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppStrings.conversationsTitle),
+        title: Text(l10n.conversationsTitle),
         actions: <Widget>[
           IconButton(
-            tooltip: AppStrings.newChat,
+            tooltip: l10n.newChat,
             onPressed: () {
               ref.read(chatProvider.notifier).newConversation();
               Navigator.of(context).pop();
@@ -58,7 +61,7 @@ class ConversationsScreen extends ConsumerWidget {
       ),
       body:
           state.conversations.isEmpty
-              ? const Center(child: Text(AppStrings.noConversations))
+              ? Center(child: Text(l10n.noConversations))
               : ListView.separated(
                 itemCount: state.conversations.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
@@ -75,7 +78,7 @@ class ConversationsScreen extends ConsumerWidget {
                               : AppColors.greyLightColor,
                     ),
                     title: Text(
-                      conversation.title ?? AppStrings.conversationUntitled,
+                      conversation.title ?? l10n.conversationUntitled,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -87,7 +90,7 @@ class ConversationsScreen extends ConsumerWidget {
                       ),
                     ),
                     trailing: IconButton(
-                      tooltip: AppStrings.deleteConversation,
+                      tooltip: l10n.deleteConversation,
                       onPressed:
                           () => _confirmDelete(context, ref, conversation.id),
                       icon: const Icon(

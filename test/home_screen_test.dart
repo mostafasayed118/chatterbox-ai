@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'helpers/fake_ai_service.dart';
 import 'helpers/home_harness.dart';
+import 'helpers/l10n.dart';
 
 void main() {
   group('HomeScreen', () {
@@ -114,7 +114,7 @@ void main() {
       await tester.tap(clearButton());
       await settle(tester);
 
-      expect(find.text(AppStrings.chatEmptyTitle), findsOneWidget);
+      expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(find.text('hello there'), findsNothing);
     });
 
@@ -126,16 +126,16 @@ void main() {
         FakeAiService(models: FakeAiService.widgetModels),
       );
 
-      expect(find.text(AppStrings.chatEmptyTitle), findsOneWidget);
-      expect(find.text(AppStrings.chatEmptyPrompt), findsOneWidget);
-      expect(find.text(AppStrings.chatEmptyPromptTwo), findsOneWidget);
-      expect(find.text(AppStrings.chatEmptyPromptThree), findsOneWidget);
+      expect(find.text(enL10n.emptyTitle), findsOneWidget);
+      expect(find.text(enL10n.emptyPromptOne), findsOneWidget);
+      expect(find.text(enL10n.emptyPromptTwo), findsOneWidget);
+      expect(find.text(enL10n.emptyPromptThree), findsOneWidget);
 
-      await tester.tap(find.text(AppStrings.chatEmptyPrompt));
+      await tester.tap(find.text(enL10n.emptyPromptOne));
       await tester.pump();
 
       final TextField field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text, AppStrings.chatEmptyPrompt);
+      expect(field.controller!.text, enL10n.emptyPromptOne);
     });
 
     testWidgets('shows the theme toggle', (tester) async {
@@ -145,7 +145,7 @@ void main() {
       );
 
       expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
-      expect(find.byTooltip(AppStrings.toggleDarkMode), findsOneWidget);
+      expect(find.byTooltip(enL10n.toggleDarkMode), findsOneWidget);
     });
   });
 }

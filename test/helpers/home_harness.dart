@@ -1,5 +1,4 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_ai_service.dart';
+import 'l10n.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 /// Pumps the real [HomeScreen] with in-memory preferences and a fake backend.
 ///
@@ -31,7 +32,11 @@ Future<SharedPreferences> pumpHomeScreen(
         sharedPreferencesProvider.overrideWithValue(prefs),
         aiServiceProvider.overrideWithValue(fake),
       ],
-      child: const MaterialApp(home: HomeScreen()),
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: HomeScreen(),
+      ),
     ),
   );
   return prefs;
@@ -40,13 +45,13 @@ Future<SharedPreferences> pumpHomeScreen(
 /// The send button of the composer.
 Finder sendButton() => find.byWidgetPredicate(
   (Widget widget) =>
-      widget is IconButton && widget.tooltip == AppStrings.sendMessage,
+      widget is IconButton && widget.tooltip == enL10n.sendMessage,
 );
 
 /// The clear button of the composer.
 Finder clearButton() => find.byWidgetPredicate(
   (Widget widget) =>
-      widget is IconButton && widget.tooltip == AppStrings.clearConversation,
+      widget is IconButton && widget.tooltip == enL10n.clearConversation,
 );
 
 /// Types [text] into the composer and taps the send button.

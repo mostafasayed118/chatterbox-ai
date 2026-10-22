@@ -29,13 +29,14 @@ class AiCall {
 ///
 /// Records every call so a test can assert on the model id, the conversation
 /// history and the token budget that reached the backend.
-class FakeAiService implements AiService {
+class FakeAiService extends AiService {
   FakeAiService({
     List<AiModel>? models,
     this.reply = const AiReply(content: defaultReplyContent),
     this.error,
     this.replyGate,
     this.modelsGate,
+    this.streamChunks,
   }) : models = models ?? defaultModels;
 
   /// Content of the default successful reply.
@@ -77,6 +78,10 @@ class FakeAiService implements AiService {
   /// When set, [listModels] waits for this future before it answers.
   Completer<List<AiModel>>? modelsGate;
 
+  /// When set, [stream] emits exactly these events instead of one terminal
+  /// chunk built from [reply].
+  List<AiStreamEvent>? streamChunks;
+
   /// Every [complete] call, in the order they were made.
   final List<AiCall> calls = <AiCall>[];
 
@@ -114,6 +119,47 @@ class FakeAiService implements AiService {
     final AiException? failure = error;
     if (failure != null) throw failure;
     return reply;
+  }
+
+  @override
+  Stream<AiStreamEvent> stream({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async* {
+    calls.add(
+      AiCall(
+        modelId: modelId,
+        history: List<AiTurn>.unmodifiable(history),
+        maxTokens: maxTokens,
+      ),
+    );
+    final Completer<AiReply>? gate = replyGate;
+    if (gate != null) {
+      final AiReply gated = await gate.future;
+      yield AiStreamEvent(
+        contentDelta: gated.content,
+        reasoningDelta: gated.reasoning ?? '',
+        done: true,
+        finishReason: gated.finishReason,
+      );
+      return;
+    }
+    final AiException? failure = error;
+    if (failure != null) throw failure;
+    final List<AiStreamEvent>? chunks = streamChunks;
+    if (chunks != null) {
+      for (final AiStreamEvent chunk in chunks) {
+        yield chunk;
+      }
+      return;
+    }
+    yield AiStreamEvent(
+      contentDelta: reply.content,
+      reasoningDelta: reply.reasoning ?? '',
+      done: true,
+      finishReason: reply.finishReason,
+    );
   }
 
   @override

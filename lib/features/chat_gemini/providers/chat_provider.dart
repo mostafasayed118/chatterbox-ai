@@ -279,44 +279,97 @@ class ChatNotifier extends Notifier<ChatState> {
     int generation,
   ) async {
     final history = _historyFor(sent);
+    final content = StringBuffer();
+    final reasoning = StringBuffer();
+    var hasBubble = false;
+
+    bool abandoned() => generation != _generation || !_exists(conversationId);
+
+    // Replaces the growing assistant bubble. Persistence is skipped per chunk:
+    // a token stream would otherwise write to disk a hundred times a second.
+    void render({required bool done}) {
+      final current = _messagesOf(conversationId, sent);
+      final bubble = Message(
+        text: content.toString(),
+        role: MessageRole.assistant,
+        reasoning: reasoning.isEmpty ? null : reasoning.toString(),
+      );
+      final next =
+          hasBubble
+              ? <Message>[...current.sublist(0, current.length - 1), bubble]
+              : <Message>[...current, bubble];
+      hasBubble = true;
+      _updateConversation(
+        conversationId,
+        next,
+        status: done ? ChatStatus.idle : ChatStatus.sending,
+        persist: done,
+      );
+    }
+
     try {
-      final reply = await ref
+      final events = ref
           .read(aiServiceProvider)
-          .complete(
+          .stream(
             modelId: ref.read(selectedModelProvider),
             history: history,
             maxTokens: 1024,
           );
+      await for (final event in events) {
+        if (abandoned()) return;
+        if (event.reasoningDelta.isNotEmpty) {
+          reasoning.write(event.reasoningDelta);
+        }
+        if (event.contentDelta.isNotEmpty) {
+          content.write(event.contentDelta);
+        }
+        if (event.done) break;
+        if (event.contentDelta.isNotEmpty) render(done: false);
+      }
 
-      // The user cleared or removed this thread while the request was in
-      // flight: the answer no longer belongs to anything on screen.
-      if (generation != _generation || !_exists(conversationId)) return;
+      if (abandoned()) return;
 
-      final content = reply.content.trim();
-      final reasoning = (reply.reasoning ?? '').trim();
-      if (content.isEmpty && reasoning.isNotEmpty) {
+      if (content.toString().trim().isEmpty && reasoning.isNotEmpty) {
         // Reasoning models can burn the whole token budget on reasoning and
         // return an empty answer. That is a budget problem, not a crash.
-        _appendErrorTo(conversationId, AppStrings.reasoningBudgetExhausted);
+        _appendErrorTo(
+          conversationId,
+          AppStrings.reasoningBudgetExhausted,
+          code: ChatErrorCode.reasoningBudget,
+        );
+        await _persistAsync();
         return;
       }
 
-      _updateConversation(conversationId, <Message>[
-        ..._messagesOf(conversationId, sent),
-        Message(
-          text: reply.content,
-          role: MessageRole.assistant,
-          reasoning: reply.reasoning,
-        ),
-      ], status: ChatStatus.idle);
+      if (!hasBubble) {
+        if (content.toString().trim().isEmpty) {
+          _appendErrorTo(
+            conversationId,
+            AppStrings.unknownError,
+            code: ChatErrorCode.unknown,
+          );
+        } else {
+          render(done: true);
+        }
+      } else {
+        _updateConversation(
+          conversationId,
+          _messagesOf(conversationId, sent),
+          status: ChatStatus.idle,
+        );
+      }
       await _persistAsync();
     } on AiException catch (error) {
-      if (generation != _generation || !_exists(conversationId)) return;
+      if (abandoned()) return;
       _appendErrorTo(conversationId, error.message);
       await _persistAsync();
     } catch (_) {
-      if (generation != _generation || !_exists(conversationId)) return;
-      _appendErrorTo(conversationId, AppStrings.unknownError);
+      if (abandoned()) return;
+      _appendErrorTo(
+        conversationId,
+        AppStrings.unknownError,
+        code: ChatErrorCode.unknown,
+      );
       await _persistAsync();
     }
   }
@@ -331,6 +384,7 @@ class ChatNotifier extends Notifier<ChatState> {
     ChatStatus? status,
     bool clearError = false,
     bool clearTitle = false,
+    bool persist = true,
   }) {
     final nextStatus = status ?? state.status;
     final conversations = state.conversations
@@ -352,10 +406,14 @@ class ChatNotifier extends Notifier<ChatState> {
           nextStatus == ChatStatus.sending ? conversationId : null,
       errorMessage: clearError ? null : state.errorMessage,
     );
-    _persist();
+    if (persist) _persist();
   }
 
-  void _appendErrorTo(String conversationId, String message) {
+  void _appendErrorTo(
+    String conversationId,
+    String message, {
+    ChatErrorCode? code,
+  }) {
     _updateConversation(conversationId, <Message>[
       ..._messagesOf(conversationId, const <Message>[]),
       Message(
@@ -363,6 +421,7 @@ class ChatNotifier extends Notifier<ChatState> {
         role: MessageRole.assistant,
         status: MessageStatus.error,
         error: message,
+        errorCode: code,
       ),
     ], status: ChatStatus.error);
     state = state.copyWith(errorMessage: message);

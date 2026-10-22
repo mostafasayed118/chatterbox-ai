@@ -1,9 +1,9 @@
 import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 /// App-bar control that lets the user pick which model answers the chat.
 class ModelPicker extends ConsumerWidget {
@@ -11,6 +11,7 @@ class ModelPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final models = ref.watch(aiModelsProvider);
     final selectedId = ref.watch(selectedModelProvider);
 
@@ -26,10 +27,9 @@ class ModelPicker extends ConsumerWidget {
             error is AiException && error.type == AiErrorType.notConfigured;
         if (missingKey) {
           return Tooltip(
-            message:
-                '${AppStrings.apiKeyMissingTitle}. ${AppStrings.apiKeyMissingBody}',
+            message: '${l10n.apiKeyMissingTitle}. ${l10n.apiKeyMissingBody}',
             child: IconButton(
-              tooltip: AppStrings.openSettings,
+              tooltip: l10n.openSettings,
               onPressed: () {
                 try {
                   Navigator.of(context).pushNamed('/settings');
@@ -42,9 +42,9 @@ class ModelPicker extends ConsumerWidget {
           );
         }
         return Tooltip(
-          message: AppStrings.modelUnavailable,
+          message: l10n.modelUnavailable,
           child: IconButton(
-            tooltip: AppStrings.retry,
+            tooltip: l10n.retry,
             onPressed: () => ref.invalidate(aiModelsProvider),
             icon: const Icon(Icons.cloud_off_outlined, size: 20),
           ),
@@ -52,9 +52,9 @@ class ModelPicker extends ConsumerWidget {
       },
       data: (list) {
         if (list.isEmpty) {
-          return const Tooltip(
-            message: AppStrings.modelUnavailable,
-            child: Icon(Icons.cloud_off_outlined, size: 20),
+          return Tooltip(
+            message: l10n.modelUnavailable,
+            child: const Icon(Icons.cloud_off_outlined, size: 20),
           );
         }
 

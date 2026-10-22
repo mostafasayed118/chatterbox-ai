@@ -89,6 +89,33 @@ class AiReply {
   String toString() => 'AiReply(content: ${content.length} chars)';
 }
 
+/// One incremental piece of a streamed completion.
+class AiStreamEvent {
+  const AiStreamEvent({
+    this.contentDelta = '',
+    this.reasoningDelta = '',
+    this.done = false,
+    this.finishReason,
+  });
+
+  /// Text appended to the visible answer.
+  final String contentDelta;
+
+  /// Text appended to the chain-of-thought.
+  final String reasoningDelta;
+
+  /// True for the terminal event.
+  final bool done;
+
+  /// Provider `finish_reason`, when the provider reported one.
+  final String? finishReason;
+
+  bool get isEmpty => contentDelta.isEmpty && reasoningDelta.isEmpty && !done;
+
+  @override
+  String toString() => 'AiStreamEvent(+${contentDelta.length}, done: $done)';
+}
+
 /// Provider-agnostic AI backend.
 abstract class AiService {
   /// Lists the models the current credentials can access.
@@ -104,6 +131,29 @@ abstract class AiService {
     required List<AiTurn> history,
     int maxTokens = 1024,
   });
+
+  /// Streams a completion over [history].
+  ///
+  /// The default implementation wraps [complete] in a single terminal event, so
+  /// a provider (or a test fake) only has to override this when it really
+  /// supports incremental output.
+  Stream<AiStreamEvent> stream({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async* {
+    final reply = await complete(
+      modelId: modelId,
+      history: history,
+      maxTokens: maxTokens,
+    );
+    yield AiStreamEvent(
+      contentDelta: reply.content,
+      reasoningDelta: reply.reasoning ?? '',
+      done: true,
+      finishReason: reply.finishReason,
+    );
+  }
 
   /// Releases any resource held by the service.
   ///

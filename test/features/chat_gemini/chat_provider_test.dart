@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_ai_service.dart';
+import '../../helpers/l10n.dart';
 
 Future<ProviderContainer> _containerWith(FakeAiService fake) async {
   SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -148,7 +148,7 @@ void main() {
 
         final ChatState state = container.read(chatProvider);
         expect(state.messages.last.isError, isTrue);
-        expect(state.messages.last.text, AppStrings.reasoningBudgetExhausted);
+        expect(state.messages.last.text, enL10n.errorReasoningBudget);
         expect(state.status, ChatStatus.error);
       },
     );

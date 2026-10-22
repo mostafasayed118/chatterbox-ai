@@ -1,7 +1,6 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../features/notifications/fake_notification_platform.dart';
+import '../../helpers/l10n.dart';
 
 void main() {
   late SharedPreferences prefs;
@@ -68,7 +68,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'rv_secret');
       await tester.pump();
-      await tester.tap(find.text(AppStrings.settingsSave));
+      await tester.tap(find.text(enL10n.settingsSave));
       await tester.pump();
 
       expect(container.read(apiKeyProvider), 'rv_secret');
@@ -87,11 +87,11 @@ void main() {
 
       await tester.enterText(find.byType(TextField).first, 'rv_secret');
       await tester.pump();
-      await tester.tap(find.text(AppStrings.settingsSave));
+      await tester.tap(find.text(enL10n.settingsSave));
       await tester.pump();
       expect(keyStore.value, 'rv_secret');
 
-      await tester.tap(find.text(AppStrings.settingsClearKey));
+      await tester.tap(find.text(enL10n.settingsClearKey));
       await tester.pump();
 
       expect(keyStore.value, isNull);
@@ -105,11 +105,11 @@ void main() {
 
       expect(container.read(themeProvider), ThemeMode.light);
 
-      await tester.tap(find.text(AppStrings.settingsThemeDark));
+      await tester.tap(find.text(enL10n.settingsThemeDark));
       await tester.pump();
       expect(container.read(themeProvider), ThemeMode.dark);
 
-      await tester.tap(find.text(AppStrings.settingsThemeLight));
+      await tester.tap(find.text(enL10n.settingsThemeLight));
       await tester.pump();
       expect(container.read(themeProvider), ThemeMode.light);
     });
@@ -117,7 +117,7 @@ void main() {
     testWidgets('shows the security note', (tester) async {
       await pumpSettings(tester);
 
-      expect(find.text(AppStrings.settingsSecurityNote), findsOneWidget);
+      expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
     });
   });
 }

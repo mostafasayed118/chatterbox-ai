@@ -1,7 +1,6 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat_gemini/screens/conversations_screen.dart';
@@ -12,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_ai_service.dart';
+import '../../helpers/l10n.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -309,7 +309,7 @@ void main() {
       // deleteAll always leaves one fresh thread, so the list is never empty;
       // the guard exists so a future change cannot render a blank screen.
       expect(
-        find.text(AppStrings.noConversations).evaluate().length +
+        find.text(enL10n.noConversations).evaluate().length +
             find.byType(ListTile).evaluate().length,
         greaterThan(0),
       );

@@ -226,6 +226,94 @@ class RiverAiService implements AiService {
     _client.close();
   }
 
+  @override
+  Stream<AiStreamEvent> stream({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async* {
+    _requireKey();
+    _beginRequest();
+    try {
+      final request =
+          http.Request('POST', _uri('/chat/completions'))
+            ..headers.addAll(_headers)
+            ..body = jsonEncode(<String, Object?>{
+              'model': modelId,
+              'messages': history
+                  .map(
+                    (turn) => <String, String>{
+                      'role': turn.role,
+                      'content': turn.content,
+                    },
+                  )
+                  .toList(growable: false),
+              'max_tokens': maxTokens,
+              'stream': true,
+            });
+
+      final response = await _client.send(request).timeout(_timeout);
+      if (response.statusCode != 200) {
+        final body = await response.stream.bytesToString();
+        throw _errorForStatus(http.Response(body, response.statusCode));
+      }
+
+      // River streams server-sent events: lines of `data: {json}` terminated
+      // by `data: [DONE]`.
+      final lines = response.stream
+          .transform(utf8.decoder)
+          .transform(const LineSplitter());
+      await for (final line in lines) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty || !trimmed.startsWith('data:')) continue;
+        final payload = trimmed.substring(5).trim();
+        if (payload.isEmpty) continue;
+        if (payload == '[DONE]') {
+          yield const AiStreamEvent(done: true);
+          return;
+        }
+        final Object? decoded;
+        try {
+          decoded = jsonDecode(payload);
+        } on FormatException {
+          continue; // Ignore a keep-alive or a partial frame.
+        }
+        if (decoded is! Map<String, dynamic>) continue;
+        final choices = decoded['choices'];
+        if (choices is! List || choices.isEmpty) continue;
+        final choice = choices.first;
+        if (choice is! Map<String, dynamic>) continue;
+        final delta = choice['delta'];
+        if (delta is! Map<String, dynamic>) continue;
+        final content = delta['content'];
+        final reasoning = delta['reasoning_content'];
+        yield AiStreamEvent(
+          contentDelta: content is String ? content : '',
+          reasoningDelta: reasoning is String ? reasoning : '',
+          finishReason: choice['finish_reason'] as String?,
+        );
+      }
+      // A provider that closes the stream without [DONE] still counts as done.
+      yield const AiStreamEvent(done: true);
+    } on AiException {
+      rethrow;
+    } on TimeoutException {
+      throw const AiException(
+        AiErrorType.network,
+        'The request timed out. Check your connection and try again.',
+      );
+    } on http.ClientException catch (error) {
+      throw AiException(AiErrorType.network, error.message);
+    } on FormatException {
+      throw const AiException(
+        AiErrorType.unknown,
+        'Provider returned a malformed response',
+      );
+    } finally {
+      _endRequest();
+    }
+  }
+
   void _beginRequest() => _inFlight++;
 
   void _endRequest() {

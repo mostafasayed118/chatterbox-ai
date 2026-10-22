@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_ai_service.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 Future<ProviderContainer> _pumpPicker(
   WidgetTester tester,
@@ -28,7 +29,11 @@ Future<ProviderContainer> _pumpPicker(
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
-      child: const MaterialApp(home: Scaffold(body: ModelPicker())),
+      child: const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: ModelPicker()),
+      ),
     ),
   );
   return container;

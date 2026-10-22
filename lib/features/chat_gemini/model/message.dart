@@ -1,6 +1,17 @@
 /// Who produced a chat message.
 enum MessageRole { user, assistant }
 
+/// Synthetic errors the app itself produces, as opposed to free text that came
+/// back from the provider. The chat layer has no `BuildContext`, so it tags the
+/// failure and the UI renders the localized copy.
+enum ChatErrorCode {
+  /// A reasoning model burned its whole token budget and returned no answer.
+  reasoningBudget,
+
+  /// Anything the app could not classify.
+  unknown,
+}
+
 /// Delivery state of a chat message.
 enum MessageStatus {
   /// Delivered normally.
@@ -21,6 +32,7 @@ class Message {
     this.status = MessageStatus.sent,
     this.reasoning,
     this.error,
+    this.errorCode,
   });
 
   final String text;
@@ -33,6 +45,9 @@ class Message {
   /// Human readable failure description for [MessageStatus.error].
   final String? error;
 
+  /// Set when the failure was produced by the app rather than the provider.
+  final ChatErrorCode? errorCode;
+
   bool get isUser => role == MessageRole.user;
 
   bool get isError => status == MessageStatus.error;
@@ -43,6 +58,7 @@ class Message {
     MessageStatus? status,
     String? reasoning,
     String? error,
+    ChatErrorCode? errorCode,
     bool clearReasoning = false,
     bool clearError = false,
   }) {
@@ -52,6 +68,7 @@ class Message {
       status: status ?? this.status,
       reasoning: clearReasoning ? null : (reasoning ?? this.reasoning),
       error: clearError ? null : (error ?? this.error),
+      errorCode: clearError ? null : (errorCode ?? this.errorCode),
     );
   }
 
@@ -63,10 +80,12 @@ class Message {
           other.role == role &&
           other.status == status &&
           other.reasoning == reasoning &&
-          other.error == error);
+          other.error == error &&
+          other.errorCode == errorCode);
 
   @override
-  int get hashCode => Object.hash(text, role, status, reasoning, error);
+  int get hashCode =>
+      Object.hash(text, role, status, reasoning, error, errorCode);
 
   @override
   String toString() =>

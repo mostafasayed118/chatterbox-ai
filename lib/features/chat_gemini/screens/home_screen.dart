@@ -2,12 +2,12 @@ import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/core/utils/app_colors.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat_gemini/widgets/model_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -60,6 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final chat = ref.watch(chatProvider);
     final themeMode = ref.watch(themeProvider);
     final isDark = switch (themeMode) {
@@ -82,7 +83,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                AppStrings.homeScreenTitle,
+                l10n.homeTitle,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                   fontSize: 20,
@@ -94,14 +95,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         actions: <Widget>[
           IconButton(
-            tooltip: AppStrings.conversationsTitle,
+            tooltip: l10n.conversationsTitle,
             onPressed: _openConversations,
             icon: const Icon(Icons.history),
           ),
           Semantics(
-            label: AppStrings.toggleDarkMode,
+            label: l10n.toggleDarkMode,
             child: IconButton(
-              tooltip: AppStrings.toggleDarkMode,
+              tooltip: l10n.toggleDarkMode,
               onPressed: () => ref.read(themeProvider.notifier).toggleTheme(),
               icon: Icon(
                 isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -109,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
           IconButton(
-            tooltip: AppStrings.settingsTitle,
+            tooltip: l10n.settingsTitle,
             onPressed: _openSettings,
             icon: const Icon(Icons.settings_outlined),
           ),
@@ -175,7 +176,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   children: <Widget>[
                     Expanded(
                       child: Semantics(
-                        label: AppStrings.messageInput,
+                        label: l10n.messageInput,
                         child: TextField(
                           controller: _controller,
                           minLines: 1,
@@ -184,7 +185,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           onSubmitted: (_) => _send(),
                           style: TextStyle(color: onSurface, fontSize: 15),
                           decoration: InputDecoration(
-                            hintText: AppStrings.searchHint,
+                            hintText: l10n.messageHint,
                             hintStyle: TextStyle(
                               color:
                                   isDark
@@ -204,9 +205,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     Semantics(
-                      label: AppStrings.clearConversation,
+                      label: l10n.clearConversation,
                       child: IconButton(
-                        tooltip: AppStrings.clearConversation,
+                        tooltip: l10n.clearConversation,
                         onPressed:
                             chat.messages.isEmpty
                                 ? null
@@ -218,9 +219,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ),
                     ),
                     Semantics(
-                      label: AppStrings.sendMessage,
+                      label: l10n.sendMessage,
                       child: IconButton(
-                        tooltip: AppStrings.sendMessage,
+                        tooltip: l10n.sendMessage,
                         onPressed: chat.isActiveSending ? null : () => _send(),
                         icon:
                             chat.isActiveSending
@@ -258,6 +259,7 @@ class _StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -268,7 +270,7 @@ class _StatusChip extends StatelessWidget {
         ),
         const SizedBox(width: 6),
         Text(
-          connected ? AppStrings.online : AppStrings.offline,
+          connected ? l10n.online : l10n.offline,
           style: Theme.of(context).textTheme.bodySmall!.copyWith(
             color: connected ? AppColors.greenColor : AppColors.greyLightColor,
           ),
@@ -285,10 +287,11 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final prompts = <String>[
-      AppStrings.chatEmptyPrompt,
-      AppStrings.chatEmptyPromptTwo,
-      AppStrings.chatEmptyPromptThree,
+      l10n.emptyPromptOne,
+      l10n.emptyPromptTwo,
+      l10n.emptyPromptThree,
     ];
     return SingleChildScrollView(
       child: Center(
@@ -300,13 +303,13 @@ class _EmptyState extends StatelessWidget {
               Image.asset(AppAssets.onboarding, height: 140),
               const SizedBox(height: 12),
               Text(
-                AppStrings.chatEmptyTitle,
+                l10n.emptyTitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 6),
               Text(
-                AppStrings.chatEmptySubtitle,
+                l10n.emptySubtitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
@@ -341,6 +344,7 @@ class _MessageBubble extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isUser = message.isUser;
 
@@ -366,8 +370,8 @@ class _MessageBubble extends ConsumerWidget {
     return Semantics(
       label:
           isUser
-              ? AppStrings.youSaid
-              : (message.isError ? AppStrings.errorLabel : AppStrings.aiSaid),
+              ? l10n.youSaid
+              : (message.isError ? l10n.errorLabel : l10n.aiSaid),
       child: Align(
         // Directional so the outgoing bubble sits on the trailing edge in both
         // LTR and RTL, and the tail mirrors with the text direction.
@@ -394,7 +398,7 @@ class _MessageBubble extends ConsumerWidget {
             children: <Widget>[
               if (!isUser && (message.reasoning ?? '').trim().isNotEmpty) ...[
                 Text(
-                  AppStrings.thinking,
+                  l10n.thinking,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -413,7 +417,14 @@ class _MessageBubble extends ConsumerWidget {
                 const SizedBox(height: 6),
               ],
               Text(
-                message.text,
+                // App-generated failures are tagged with a code because the
+                // chat layer has no BuildContext; provider text is passed
+                // through as-is.
+                switch (message.errorCode) {
+                  ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
+                  ChatErrorCode.unknown => l10n.errorUnknown,
+                  null => message.text,
+                },
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
@@ -424,7 +435,7 @@ class _MessageBubble extends ConsumerWidget {
                 TextButton.icon(
                   onPressed: () => ref.read(chatProvider.notifier).retry(),
                   icon: const Icon(Icons.refresh, size: 16),
-                  label: const Text(AppStrings.retry),
+                  label: Text(l10n.retry),
                   style: TextButton.styleFrom(foregroundColor: foreground),
                 ),
             ],

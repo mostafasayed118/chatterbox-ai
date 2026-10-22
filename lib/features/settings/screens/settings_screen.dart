@@ -1,6 +1,5 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
@@ -39,9 +38,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     await ref.read(apiKeyProvider.notifier).save(_apiKeyController.text);
     await ref.read(baseUrlProvider.notifier).save(_baseUrlController.text);
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text(AppStrings.settingsSave)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).settingsSave)),
+    );
   }
 
   Future<void> _removeKey() async {
@@ -53,24 +52,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final hasKey = ref.watch(apiKeyProvider).trim().isNotEmpty;
     final selectedModel = ref.watch(selectedModelProvider);
     final themeMode = ref.watch(themeProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.settingsTitle)),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
           Text(
-            AppStrings.settingsApiKey,
+            l10n.settingsApiKey,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 4),
           Text(
-            hasKey
-                ? AppStrings.settingsApiKeyConfigured
-                : AppStrings.settingsApiKeyMissing,
+            hasKey ? l10n.settingsApiKeyConfigured : l10n.settingsApiKeyMissing,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -82,7 +80,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             decoration: InputDecoration(
               hintText: 'rv_...',
               suffixIcon: IconButton(
-                tooltip: AppStrings.settingsApiKey,
+                tooltip: l10n.settingsApiKey,
                 onPressed: () => setState(() => _obscureKey = !_obscureKey),
                 icon: Icon(
                   _obscureKey ? Icons.visibility_off : Icons.visibility,
@@ -93,24 +91,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 8),
           Row(
             children: <Widget>[
-              TextButton(
-                onPressed: _save,
-                child: const Text(AppStrings.settingsSave),
-              ),
+              TextButton(onPressed: _save, child: Text(l10n.settingsSave)),
               TextButton(
                 onPressed: hasKey ? _removeKey : null,
-                child: const Text(AppStrings.settingsClearKey),
+                child: Text(l10n.settingsClearKey),
               ),
             ],
           ),
           const SizedBox(height: 16),
           Text(
-            AppStrings.settingsBaseUrl,
+            l10n.settingsBaseUrl,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 4),
           Text(
-            AppStrings.settingsBaseUrlHint,
+            l10n.settingsBaseUrlHint,
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
@@ -124,26 +119,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            AppStrings.settingsModel,
+            l10n.settingsModel,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 4),
           Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
           Text(
-            AppStrings.settingsTheme,
+            l10n.settingsTheme,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 8),
           SegmentedButton<ThemeMode>(
             segments: <ButtonSegment<ThemeMode>>[
-              const ButtonSegment<ThemeMode>(
+              ButtonSegment<ThemeMode>(
                 value: ThemeMode.light,
-                label: Text(AppStrings.settingsThemeLight),
+                label: Text(l10n.settingsThemeLight),
               ),
-              const ButtonSegment<ThemeMode>(
+              ButtonSegment<ThemeMode>(
                 value: ThemeMode.dark,
-                label: Text(AppStrings.settingsThemeDark),
+                label: Text(l10n.settingsThemeDark),
               ),
             ],
             selected: <ThemeMode>{themeMode},
@@ -182,13 +177,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             onPressed:
                 () => ref.read(chatProvider.notifier).deleteAllConversations(),
             icon: const Icon(Icons.delete_outline),
-            label: const Text(AppStrings.settingsClearChat),
+            label: Text(l10n.settingsClearChat),
           ),
           const SizedBox(height: 24),
           const ReminderSettingsTile(),
           const SizedBox(height: 24),
           Text(
-            AppStrings.settingsSecurityNote,
+            l10n.settingsSecurityNote,
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

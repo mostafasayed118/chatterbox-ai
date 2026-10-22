@@ -1,6 +1,5 @@
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
-import 'package:chat_ai_app/core/utils/app_strings.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
 import 'package:chat_ai_app/features/chat_gemini/screens/conversations_screen.dart';
@@ -21,7 +20,11 @@ class MyApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: AppStrings.appName,
+      // NOTE: this build runs ABOVE the MaterialApp, so AppLocalizations is not
+      // in scope here - `onGenerateTitle` is the hook that runs below the
+      // delegates with a context that can resolve them.
+      onGenerateTitle:
+          (titleContext) => AppLocalizations.of(titleContext).appName,
       theme: lightModeTheme,
       darkTheme: darkModeTheme,
       themeMode: themeMode,

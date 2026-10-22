@@ -15,7 +15,7 @@ class ServiceCallCounter {
 ///
 /// Records how often it was called so the tests can assert on the caching
 /// behaviour of the Riverpod providers without touching the network.
-class FakeAiService implements AiService {
+class FakeAiService extends AiService {
   FakeAiService({
     ServiceCallCounter? counter,
     List<AiModel> models = const <AiModel>[],
