@@ -54,6 +54,10 @@ void main() {
       await pumpOnboarding(tester);
       expect(prefs.getBool(_onboardingCompletedKey), isNull);
 
+      // Consent is required before the app will send anything to a provider.
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+
       await tester.tap(find.text(enL10n.continueButton));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
@@ -61,6 +65,42 @@ void main() {
 
       expect(prefs.getBool(_onboardingCompletedKey), isTrue);
       expect(find.text('chat screen'), findsOneWidget);
+    });
+
+    testWidgets('continue is blocked until the privacy notice is accepted', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+
+      final button = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, enL10n.continueButton),
+      );
+      expect(button.onPressed, isNull, reason: 'disabled while unchecked');
+
+      await tester.tap(find.text(enL10n.continueButton));
+      await tester.pump();
+      expect(prefs.getBool(_onboardingCompletedKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+
+      final enabled = tester.widget<ElevatedButton>(
+        find.widgetWithText(ElevatedButton, enL10n.continueButton),
+      );
+      expect(enabled.onPressed, isNotNull);
+    });
+
+    testWidgets('the privacy policy opens from the onboarding card', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester);
+
+      await tester.tap(find.text(enL10n.privacyPolicyLink));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining(enL10n.privacyConsentBody), findsOneWidget);
     });
   });
 }
