@@ -39,6 +39,12 @@
   "errorServer": "مزوّد الموديل عنده مشكلة. جرّب تاني بعد شوية.",
   "errorReasoningBudget": "الموديل استهلك كل ميزانية التوكنز في التفكير ومجعش إجابة. جرّب تاني أو اختار موديل تاني.",
   "retry": "إعادة المحاولة",
+  "stopGenerating": "إيقاف التوليد",
+  "answerTruncated": "الإجابة اتقطعت عند حد التوكنز.",
+  "searchConversations": "ابحث في المحادثات",
+  "noSearchResults": "مفيش محادثات مطابقة",
+  "reminderNotificationTitle": "ChatterBox AI",
+  "reminderNotificationBody": "تذكيرك اليومي بالمحادثة.",
 
   "apiKeyMissingTitle": "لا يوجد مفتاح API مضبوط",
   "apiKeyMissingBody": "ضيف مفتاح River AI من الإعدادات عشان تبدأ المحادثة.",

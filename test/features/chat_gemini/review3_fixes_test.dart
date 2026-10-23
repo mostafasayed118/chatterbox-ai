@@ -58,7 +58,7 @@ void main() {
       );
 
       // Therefore a second concurrent send is refused.
-      unawaited(notifier.send('should be ignored'));
+      await notifier.send('should be ignored');
       expect(fake.calls, hasLength(1), reason: 'no second provider call');
 
       gate.complete(const AiReply(content: 'answer for B'));
@@ -87,7 +87,7 @@ void main() {
       notifier.deleteConversation(aId);
 
       expect(container.read(chatProvider).isSending, isTrue);
-      unawaited(notifier.send('ignored'));
+      await notifier.send('ignored');
       expect(fake.calls, hasLength(1));
 
       gate.complete(const AiReply(content: 'ok'));

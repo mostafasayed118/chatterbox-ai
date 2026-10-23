@@ -121,6 +121,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get stopGenerating => 'Stop generating';
+
+  @override
+  String get answerTruncated => 'The answer was cut off at the token limit.';
+
+  @override
+  String get searchConversations => 'Search chats';
+
+  @override
+  String get noSearchResults => 'No matching chats';
+
+  @override
+  String get reminderNotificationTitle => 'ChatterBox AI';
+
+  @override
+  String get reminderNotificationBody => 'Your daily nudge to chat.';
+
+  @override
   String get apiKeyMissingTitle => 'No API key configured';
 
   @override

@@ -4,6 +4,7 @@ import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/core/utils/app_colors.dart';
 import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
 import 'package:chat_ai_app/features/chat_gemini/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat_gemini/widgets/code_block.dart';
 import 'package:chat_ai_app/features/chat_gemini/widgets/model_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
@@ -221,6 +222,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
+                    if (chat.isActiveSending)
+                      Semantics(
+                        label: l10n.stopGenerating,
+                        child: IconButton(
+                          tooltip: l10n.stopGenerating,
+                          // 48x48 minimum tap target (house rule).
+                          constraints: const BoxConstraints(
+                            minWidth: 48,
+                            minHeight: 48,
+                          ),
+                          onPressed:
+                              () => ref.read(chatProvider.notifier).stop(),
+                          icon: const Icon(
+                            Icons.stop_circle_outlined,
+                            color: AppColors.primaryColor,
+                          ),
+                        ),
+                      ),
                     Semantics(
                       label: l10n.sendMessage,
                       child: IconButton(
@@ -453,6 +472,11 @@ class _MessageBubble extends ConsumerWidget {
                 MarkdownBody(
                   data: message.text,
                   selectable: true,
+                  // Fenced blocks are forced LTR: an RTL layout would
+                  // otherwise reorder operators and punctuation.
+                  builders: <String, MarkdownElementBuilder>{
+                    'pre': LtrCodeBlockBuilder(foreground: foreground),
+                  },
                   // None of the provider's content is trusted enough to fetch
                   // an arbitrary URL or read a local file from a markdown image.
                   imageBuilder:
@@ -487,6 +511,18 @@ class _MessageBubble extends ConsumerWidget {
                           width: 3,
                         ),
                       ),
+                    ),
+                  ),
+                ),
+              if (!isUser && !message.isError && message.truncated)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    l10n.answerTruncated,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontStyle: FontStyle.italic,
+                      color: foreground.withValues(alpha: 0.7),
                     ),
                   ),
                 ),

@@ -116,6 +116,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
+  String get stopGenerating => 'إيقاف التوليد';
+
+  @override
+  String get answerTruncated => 'الإجابة اتقطعت عند حد التوكنز.';
+
+  @override
+  String get searchConversations => 'ابحث في المحادثات';
+
+  @override
+  String get noSearchResults => 'مفيش محادثات مطابقة';
+
+  @override
+  String get reminderNotificationTitle => 'ChatterBox AI';
+
+  @override
+  String get reminderNotificationBody => 'تذكيرك اليومي بالمحادثة.';
+
+  @override
   String get apiKeyMissingTitle => 'لا يوجد مفتاح API مضبوط';
 
   @override

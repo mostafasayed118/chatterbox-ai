@@ -63,6 +63,7 @@ class Conversation {
           if (message.reasoning != null) 'reasoning': message.reasoning,
           if (message.error != null) 'error': message.error,
           if (message.errorCode != null) 'errorCode': message.errorCode!.name,
+          if (message.truncated) 'truncated': true,
         },
     ],
   };
@@ -103,6 +104,9 @@ class Conversation {
               error: rawError is String ? rawError : null,
 
               errorCode: rawCode is String ? _codeFromName(rawCode) : null,
+              // An int, a string, or a missing key all mean "not truncated";
+              // only a literal true sets the flag.
+              truncated: raw['truncated'] == true,
             ),
           );
         }

@@ -120,6 +120,14 @@ class ChatNotifier extends Notifier<ChatState> {
   /// thread the user has moved on from.
   final Map<String, int> _generations = <String, int>{};
 
+  /// The stream of the request currently in flight, if any.
+  StreamSubscription<AiStreamEvent>? _activeStream;
+
+  /// Completed when the active stream ends, fails or is stopped. It sits
+  /// beside [_activeStream] because `Stream.listen` has no cancel callback
+  /// in Dart 3.13, so [stop] needs a way to release the awaiting request.
+  Completer<void>? _activeStreamDone;
+
   /// Per-thread generation. Bumping one thread must NOT abandon a request that
   /// belongs to a different thread.
   int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
@@ -173,7 +181,9 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> send(String text) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    if (state.status == ChatStatus.sending) return;
+    // Must consult the global slot, not status: clearing another thread sets
+    // status to idle while a request is still on the wire.
+    if (state.isSending) return;
     final conversationId = state.activeId;
     if (conversationId == null) return;
 
@@ -195,7 +205,9 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Only the last turn is dropped - a Retry button on a stale error bubble
   /// must not delete a newer answer.
   Future<void> retry() async {
-    if (state.status == ChatStatus.sending) return;
+    // Must consult the global slot, not status: clearing another thread sets
+    // status to idle while a request is still on the wire.
+    if (state.isSending) return;
     final conversationId = state.activeId;
     if (conversationId == null) return;
     final messages = <Message>[...state.messages];
@@ -224,6 +236,35 @@ class ChatNotifier extends Notifier<ChatState> {
       clearError: true,
       clearTitle: true,
     );
+  }
+
+  /// Cancels the in-flight answer, keeping the text received so far.
+  ///
+  /// This is a deliberate end, not a failure: the partial answer stays in the
+  /// transcript, no error bubble appears, the in-flight slot is released so
+  /// the user can send again, and the thread is written to disk once.
+  ///
+  /// Does not bump the generation: the request legitimately ended here.
+  void stop() {
+    final StreamSubscription<AiStreamEvent>? subscription = _activeStream;
+    final Completer<void>? finished = _activeStreamDone;
+    if (subscription == null && finished == null) return;
+    _activeStream = null;
+    _activeStreamDone = null;
+    if (subscription != null) unawaited(subscription.cancel());
+
+    final String? conversationId = state.sendingConversationId;
+    if (conversationId != null) {
+      _updateConversation(
+        conversationId,
+        _messagesOf(conversationId, const <Message>[]),
+        status: ChatStatus.idle,
+      );
+    } else if (state.status == ChatStatus.sending) {
+      state = state.copyWith(status: ChatStatus.idle, clearSending: true);
+    }
+
+    if (finished != null && !finished.isCompleted) finished.complete();
   }
 
   /// Creates and activates a new empty thread.
@@ -310,6 +351,10 @@ class ChatNotifier extends Notifier<ChatState> {
     final content = StringBuffer();
     final reasoning = StringBuffer();
     var hasBubble = false;
+    String? finishReason;
+    AiException? aiFailure;
+    Object? otherFailure;
+    final finished = Completer<void>();
 
     bool abandoned() =>
         generation != _generationOf(conversationId) || !_exists(conversationId);
@@ -322,6 +367,8 @@ class ChatNotifier extends Notifier<ChatState> {
         text: content.toString(),
         role: MessageRole.assistant,
         reasoning: reasoning.isEmpty ? null : reasoning.toString(),
+        // The provider cut the answer off at the token budget.
+        truncated: done && finishReason == 'length',
       );
       final next =
           hasBubble
@@ -344,18 +391,85 @@ class ChatNotifier extends Notifier<ChatState> {
             history: history,
             maxTokens: 1024,
           );
-      await for (final event in events) {
+      // The subscription is stored so stop() can cancel it; completion is
+      // signalled through `finished` because Stream.listen has no cancel
+      // callback. `subscription` is a local so a newer request that replaced
+      // _activeStream can never be cancelled by this one.
+      StreamSubscription<AiStreamEvent>? subscription;
+      subscription = events.listen(
+        (event) {
+          if (abandoned()) {
+            unawaited(subscription?.cancel());
+            if (!finished.isCompleted) finished.complete();
+            return;
+          }
+          // Accumulate BEFORE the done check: the terminal event can carry the
+          // last deltas, and dropping them truncates the answer by a word.
+          if (event.reasoningDelta.isNotEmpty) {
+            reasoning.write(event.reasoningDelta);
+          }
+          if (event.contentDelta.isNotEmpty) {
+            content.write(event.contentDelta);
+          }
+          final String? reason = event.finishReason;
+          if (reason != null && reason.isNotEmpty) finishReason = reason;
+          if (event.done) {
+            // A provider may keep the socket open after its terminal event;
+            // the old `await for` broke out and cancelled it, so do the same.
+            unawaited(subscription?.cancel());
+            if (!finished.isCompleted) finished.complete();
+            return;
+          }
+          if (event.contentDelta.isNotEmpty) render(done: false);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (error is AiException) {
+            aiFailure = error;
+          } else {
+            otherFailure = error;
+          }
+          if (!finished.isCompleted) finished.complete();
+        },
+        onDone: () {
+          if (!finished.isCompleted) finished.complete();
+        },
+        cancelOnError: true,
+      );
+      _activeStream = subscription;
+      _activeStreamDone = finished;
+      await finished.future;
+
+      if (!identical(_activeStream, subscription)) {
+        // stop() already finalized this turn and released the slot.
+        return;
+      }
+      _activeStream = null;
+      _activeStreamDone = null;
+
+      if (aiFailure != null) {
         if (abandoned()) return;
-        // Accumulate BEFORE the done check: the terminal event can carry the
-        // last deltas, and dropping them truncates the answer by a word.
-        if (event.reasoningDelta.isNotEmpty) {
-          reasoning.write(event.reasoningDelta);
-        }
-        if (event.contentDelta.isNotEmpty) {
-          content.write(event.contentDelta);
-        }
-        if (event.done) break;
-        if (event.contentDelta.isNotEmpty) render(done: false);
+        // A partially streamed answer must not stay in the transcript as if it
+        // were complete - retry would send the truncated text to the model.
+        if (hasBubble) _dropTrailingAssistant(conversationId);
+        _appendErrorTo(
+          conversationId,
+          aiFailure!.message,
+          code: _codeFor(aiFailure!.type),
+        );
+        await _persistAsync();
+        return;
+      }
+
+      if (otherFailure != null) {
+        if (abandoned()) return;
+        if (hasBubble) _dropTrailingAssistant(conversationId);
+        _appendErrorTo(
+          conversationId,
+          AppStrings.unknownError,
+          code: ChatErrorCode.unknown,
+        );
+        await _persistAsync();
+        return;
       }
 
       if (abandoned()) return;
@@ -391,8 +505,6 @@ class ChatNotifier extends Notifier<ChatState> {
     } on AiException catch (error) {
       if (abandoned()) return;
       if (hasBubble) {
-        // A partially streamed answer must not stay in the transcript as if it
-        // were complete - retry would send the truncated text to the model.
         _dropTrailingAssistant(conversationId);
       }
       _appendErrorTo(conversationId, error.message, code: _codeFor(error.type));

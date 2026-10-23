@@ -51,6 +51,7 @@ class Message {
     this.reasoning,
     this.error,
     this.errorCode,
+    this.truncated = false,
   });
 
   final String text;
@@ -66,6 +67,10 @@ class Message {
   /// Set when the failure was produced by the app rather than the provider.
   final ChatErrorCode? errorCode;
 
+  /// True when the provider stopped at its token budget (`finish_reason:
+  /// length`), so the answer is visibly incomplete.
+  final bool truncated;
+
   bool get isUser => role == MessageRole.user;
 
   bool get isError => status == MessageStatus.error;
@@ -77,6 +82,7 @@ class Message {
     String? reasoning,
     String? error,
     ChatErrorCode? errorCode,
+    bool? truncated,
     bool clearReasoning = false,
     bool clearError = false,
   }) {
@@ -87,6 +93,7 @@ class Message {
       reasoning: clearReasoning ? null : (reasoning ?? this.reasoning),
       error: clearError ? null : (error ?? this.error),
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
+      truncated: truncated ?? this.truncated,
     );
   }
 
@@ -99,13 +106,15 @@ class Message {
           other.status == status &&
           other.reasoning == reasoning &&
           other.error == error &&
-          other.errorCode == errorCode);
+          other.errorCode == errorCode &&
+          other.truncated == truncated);
 
   @override
   int get hashCode =>
-      Object.hash(text, role, status, reasoning, error, errorCode);
+      Object.hash(text, role, status, reasoning, error, errorCode, truncated);
 
   @override
   String toString() =>
-      'Message(${role.name}, ${status.name}, ${text.length} chars)';
+      'Message(${role.name}, ${status.name}, ${text.length} chars'
+      '${truncated ? ', truncated' : ''})';
 }

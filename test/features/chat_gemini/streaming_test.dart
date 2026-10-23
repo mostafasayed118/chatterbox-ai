@@ -205,6 +205,49 @@ void main() {
 
       expect(events.map((e) => e.contentDelta).join(), 'ok');
     });
+
+    test('cancelling the subscription cancels the HTTP body read', () async {
+      final body = StreamController<List<int>>();
+      addTearDown(body.close);
+      final service = serviceWith((request, bodyStream) async {
+        return http.StreamedResponse(body.stream, 200);
+      });
+      addTearDown(service.dispose);
+
+      final events = <AiStreamEvent>[];
+      final subscription = service
+          .stream(
+            modelId: 'deepseek-ai/DeepSeek-V4.1-Flash',
+            history: const <AiTurn>[AiTurn(role: 'user', content: 'hi')],
+          )
+          .listen(events.add);
+
+      // Wait until the response body has a listener: `send()` is async.
+      for (var i = 0; i < 100 && !body.hasListener; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(body.hasListener, isTrue, reason: 'the body must be streaming');
+
+      body.add(
+        utf8.encode(
+          'data: {"choices":[{"index":0,"delta":{"content":"Hi"}}]}\n\n',
+        ),
+      );
+      for (var i = 0; i < 100 && events.isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(events.single.contentDelta, 'Hi');
+
+      // The cancel future only completes after onCancel, which decrements
+      // _inFlight and cancels the body subscription.
+      await subscription.cancel();
+
+      expect(
+        body.hasListener,
+        isFalse,
+        reason: 'cancelling the chat stream must close the HTTP body',
+      );
+    });
   });
 
   group('ChatNotifier streaming', () {

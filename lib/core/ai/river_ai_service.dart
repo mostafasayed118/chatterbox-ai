@@ -237,117 +237,244 @@ class RiverAiService implements AiService {
     required String modelId,
     required List<AiTurn> history,
     int maxTokens = 1024,
-  }) async* {
-    _requireKey();
-    _beginRequest();
-    try {
-      final request =
-          http.Request('POST', _uri('/chat/completions'))
-            ..headers.addAll(_headers)
-            ..body = jsonEncode(<String, Object?>{
-              'model': modelId,
-              'messages': history
-                  .map(
-                    (turn) => <String, String>{
-                      'role': turn.role,
-                      'content': turn.content,
-                    },
-                  )
-                  .toList(growable: false),
-              'max_tokens': maxTokens,
-              'stream': true,
-            });
+  }) {
+    // Cancellation MUST reach the HTTP body. An `async*` generator cannot do
+    // that promptly: when it is suspended in `await for` waiting for the next
+    // SSE line, cancelling the outer subscription only takes effect once that
+    // line arrives. A controller with an onCancel callback can cancel the body
+    // subscription immediately instead.
+    late final StreamController<AiStreamEvent> controller;
+    // Cancelled through stopReading() and the controller's onCancel below;
+    // the analyzer cannot follow the indirect cancel, so suppress the lint.
+    // ignore: cancel_subscriptions
+    StreamSubscription<String>? lineSubscription;
+    var cancelled = false;
+    var requestBegun = false;
+    var requestEnded = false;
 
-      final response = await _client.send(request).timeout(_timeout);
-      if (response.statusCode != 200) {
-        final body = await response.stream.bytesToString().timeout(_timeout);
-        throw _errorForStatus(http.Response(body, response.statusCode));
+    void endRequestOnce() {
+      if (!requestBegun || requestEnded) return;
+      requestEnded = true;
+      _endRequest();
+    }
+
+    void closeIfOpen() {
+      if (!controller.isClosed) controller.close();
+    }
+
+    void addEvent(AiStreamEvent event) {
+      if (cancelled || controller.isClosed) return;
+      controller.add(event);
+    }
+
+    void addFailure(Object error, StackTrace stackTrace) {
+      if (cancelled || controller.isClosed) return;
+      controller.addError(error, stackTrace);
+    }
+
+    void stopReading() {
+      final StreamSubscription<String>? subscription = lineSubscription;
+      lineSubscription = null;
+      if (subscription != null) unawaited(subscription.cancel());
+    }
+
+    Future<void> run() async {
+      try {
+        _requireKey();
+      } on AiException catch (error, stackTrace) {
+        addFailure(error, stackTrace);
+        if (!cancelled) closeIfOpen();
+        return;
       }
+      requestBegun = true;
+      _beginRequest();
+      try {
+        final request =
+            http.Request('POST', _uri('/chat/completions'))
+              ..headers.addAll(_headers)
+              ..body = jsonEncode(<String, Object?>{
+                'model': modelId,
+                'messages': history
+                    .map(
+                      (turn) => <String, String>{
+                        'role': turn.role,
+                        'content': turn.content,
+                      },
+                    )
+                    .toList(growable: false),
+                'max_tokens': maxTokens,
+                'stream': true,
+              });
 
-      // River streams server-sent events: lines of `data: {json}` terminated
-      // by `data: [DONE]`.
-      //
-      // The timeout is a per-event IDLE timeout: `send()` succeeding says
-      // nothing about the body, so without it a provider that sends headers and
-      // then goes quiet hangs the request forever, leaving _inFlight at 1 and
-      // preventing dispose() from ever closing the client.
-      final lines = response.stream
-          .timeout(
-            _timeout,
-            onTimeout: (sink) {
-              sink.addError(
-                const AiException(
-                  AiErrorType.network,
-                  'The provider stopped sending data.',
-                ),
-              );
-              sink.close();
-            },
-          )
-          .transform(utf8.decoder)
-          .transform(const LineSplitter());
-      await for (final line in lines) {
-        final trimmed = line.trim();
-        if (trimmed.isEmpty || !trimmed.startsWith('data:')) continue;
-        final payload = trimmed.substring(5).trim();
-        if (payload.isEmpty) continue;
-        if (payload == '[DONE]') {
-          yield const AiStreamEvent(done: true);
+        final response = await _client.send(request).timeout(_timeout);
+        if (cancelled) {
+          // The listener went away while the headers were in flight; do not
+          // read the body at all.
+          unawaited(response.stream.listen(null).cancel());
+          endRequestOnce();
           return;
         }
-        final Object? decoded;
-        try {
-          decoded = jsonDecode(payload);
-        } on FormatException {
-          continue; // Ignore a keep-alive or a partial frame.
+        if (response.statusCode != 200) {
+          final body = await response.stream.bytesToString().timeout(_timeout);
+          throw _errorForStatus(http.Response(body, response.statusCode));
         }
-        if (decoded is! Map<String, dynamic>) continue;
-        // The provider can report a failure inside the event stream. Ignoring
-        // it would make a truncated answer look complete.
-        final error = decoded['error'];
-        if (error != null) {
-          final message =
-              error is Map
-                  ? (error['message'] as String? ?? '')
-                  : error.toString();
-          throw AiException(
-            AiErrorType.server,
-            message.isEmpty ? 'The provider reported an error.' : message,
-          );
-        }
-        final choices = decoded['choices'];
-        if (choices is! List || choices.isEmpty) continue;
-        final choice = choices.first;
-        if (choice is! Map<String, dynamic>) continue;
-        final delta = choice['delta'];
-        if (delta is! Map<String, dynamic>) continue;
-        final content = delta['content'];
-        final reasoning = delta['reasoning_content'];
-        yield AiStreamEvent(
-          contentDelta: content is String ? content : '',
-          reasoningDelta: reasoning is String ? reasoning : '',
-          finishReason: choice['finish_reason'] as String?,
+
+        // River streams server-sent events: lines of `data: {json}` terminated
+        // by `data: [DONE]`.
+        //
+        // The timeout is a per-event IDLE timeout: `send()` succeeding says
+        // nothing about the body, so without it a provider that sends headers
+        // and then goes quiet hangs the request forever, leaving _inFlight at
+        // 1 and preventing dispose() from ever closing the client.
+        final lines = response.stream
+            .timeout(
+              _timeout,
+              onTimeout: (sink) {
+                sink.addError(
+                  const AiException(
+                    AiErrorType.network,
+                    'The provider stopped sending data.',
+                  ),
+                );
+                sink.close();
+              },
+            )
+            .transform(utf8.decoder)
+            .transform(const LineSplitter());
+
+        lineSubscription = lines.listen(
+          (line) {
+            if (cancelled) return;
+            final AiStreamEvent? event;
+            try {
+              event = _decodeLine(line);
+            } on AiException catch (error, stackTrace) {
+              addFailure(error, stackTrace);
+              stopReading();
+              closeIfOpen();
+              endRequestOnce();
+              return;
+            }
+            if (event == null) return;
+            addEvent(event);
+            if (event.done) {
+              stopReading();
+              closeIfOpen();
+              endRequestOnce();
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            addFailure(_classifyStreamError(error), stackTrace);
+            stopReading();
+            closeIfOpen();
+            endRequestOnce();
+          },
+          onDone: () {
+            // A provider that closes the stream without [DONE] still counts
+            // as done.
+            addEvent(const AiStreamEvent(done: true));
+            closeIfOpen();
+            endRequestOnce();
+          },
+          cancelOnError: true,
         );
+      } on AiException catch (error, stackTrace) {
+        addFailure(error, stackTrace);
+        closeIfOpen();
+        endRequestOnce();
+      } on TimeoutException catch (error, stackTrace) {
+        addFailure(_classifyStreamError(error), stackTrace);
+        closeIfOpen();
+        endRequestOnce();
+      } on http.ClientException catch (error, stackTrace) {
+        addFailure(_classifyStreamError(error), stackTrace);
+        closeIfOpen();
+        endRequestOnce();
+      } on FormatException catch (error, stackTrace) {
+        addFailure(_classifyStreamError(error), stackTrace);
+        closeIfOpen();
+        endRequestOnce();
+      } catch (error, stackTrace) {
+        addFailure(error, stackTrace);
+        closeIfOpen();
+        endRequestOnce();
       }
-      // A provider that closes the stream without [DONE] still counts as done.
-      yield const AiStreamEvent(done: true);
-    } on AiException {
-      rethrow;
-    } on TimeoutException {
-      throw const AiException(
+    }
+
+    controller = StreamController<AiStreamEvent>(
+      onListen: () => unawaited(run()),
+      onCancel: () {
+        cancelled = true;
+        endRequestOnce();
+        final StreamSubscription<String>? subscription = lineSubscription;
+        lineSubscription = null;
+        if (subscription != null) return subscription.cancel();
+        return null;
+      },
+    );
+    return controller.stream;
+  }
+
+  /// Parses one SSE line. Returns null for keep-alives and partial frames.
+  ///
+  /// Throws [AiException] when the provider reports an error inside the
+  /// stream, which must not look like a complete answer.
+  AiStreamEvent? _decodeLine(String line) {
+    final trimmed = line.trim();
+    if (trimmed.isEmpty || !trimmed.startsWith('data:')) return null;
+    final payload = trimmed.substring(5).trim();
+    if (payload.isEmpty) return null;
+    if (payload == '[DONE]') return const AiStreamEvent(done: true);
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(payload);
+    } on FormatException {
+      return null; // Ignore a keep-alive or a partial frame.
+    }
+    if (decoded is! Map<String, dynamic>) return null;
+    final error = decoded['error'];
+    if (error != null) {
+      final message =
+          error is Map ? (error['message'] as String? ?? '') : error.toString();
+      throw AiException(
+        AiErrorType.server,
+        message.isEmpty ? 'The provider reported an error.' : message,
+      );
+    }
+    final choices = decoded['choices'];
+    if (choices is! List || choices.isEmpty) return null;
+    final choice = choices.first;
+    if (choice is! Map<String, dynamic>) return null;
+    final delta = choice['delta'];
+    if (delta is! Map<String, dynamic>) return null;
+    final content = delta['content'];
+    final reasoning = delta['reasoning_content'];
+    return AiStreamEvent(
+      contentDelta: content is String ? content : '',
+      reasoningDelta: reasoning is String ? reasoning : '',
+      finishReason: choice['finish_reason'] as String?,
+    );
+  }
+
+  /// Maps an error from the body subscription onto the transport categories.
+  Object _classifyStreamError(Object error) {
+    if (error is AiException) return error;
+    if (error is TimeoutException) {
+      return const AiException(
         AiErrorType.network,
         'The request timed out. Check your connection and try again.',
       );
-    } on http.ClientException catch (error) {
-      throw AiException(AiErrorType.network, error.message);
-    } on FormatException {
-      throw const AiException(
+    }
+    if (error is http.ClientException) {
+      return AiException(AiErrorType.network, error.message);
+    }
+    if (error is FormatException) {
+      return const AiException(
         AiErrorType.unknown,
         'Provider returned a malformed response',
       );
-    } finally {
-      _endRequest();
     }
+    return error;
   }
 
   void _beginRequest() => _inFlight++;

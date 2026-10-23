@@ -37,6 +37,8 @@ class FakeAiService extends AiService {
     this.replyGate,
     this.modelsGate,
     this.streamChunks,
+    this.streamDelay,
+    this.streamController,
   }) : models = models ?? defaultModels;
 
   /// Content of the default successful reply.
@@ -82,6 +84,15 @@ class FakeAiService extends AiService {
   /// chunk built from [reply].
   List<AiStreamEvent>? streamChunks;
 
+  /// Delay before every entry in [streamChunks], so a test can stop the
+  /// request while the answer is still growing.
+  Duration? streamDelay;
+
+  /// When set, [stream] forwards this controller's events instead of using
+  /// [streamChunks]. The test decides exactly when each chunk lands, and can
+  /// observe whether the chat layer cancelled its subscription.
+  StreamController<AiStreamEvent>? streamController;
+
   /// Every [complete] call, in the order they were made.
   final List<AiCall> calls = <AiCall>[];
 
@@ -126,7 +137,7 @@ class FakeAiService extends AiService {
     required String modelId,
     required List<AiTurn> history,
     int maxTokens = 1024,
-  }) async* {
+  }) {
     calls.add(
       AiCall(
         modelId: modelId,
@@ -134,6 +145,15 @@ class FakeAiService extends AiService {
         maxTokens: maxTokens,
       ),
     );
+    // Pass the controller through directly so cancelling the listener is
+    // visible on the controller (an async* wrapper would swallow it until the
+    // next event).
+    final StreamController<AiStreamEvent>? controller = streamController;
+    if (controller != null) return controller.stream;
+    return _streamFrom();
+  }
+
+  Stream<AiStreamEvent> _streamFrom() async* {
     final Completer<AiReply>? gate = replyGate;
     if (gate != null) {
       final AiReply gated = await gate.future;
@@ -150,6 +170,8 @@ class FakeAiService extends AiService {
     final List<AiStreamEvent>? chunks = streamChunks;
     if (chunks != null) {
       for (final AiStreamEvent chunk in chunks) {
+        final Duration? delay = streamDelay;
+        if (delay != null) await Future<void>.delayed(delay);
         yield chunk;
       }
       return;

@@ -302,6 +302,42 @@ abstract class AppLocalizations {
   /// **'Retry'**
   String get retry;
 
+  /// No description provided for @stopGenerating.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop generating'**
+  String get stopGenerating;
+
+  /// No description provided for @answerTruncated.
+  ///
+  /// In en, this message translates to:
+  /// **'The answer was cut off at the token limit.'**
+  String get answerTruncated;
+
+  /// No description provided for @searchConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchConversations;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching chats'**
+  String get noSearchResults;
+
+  /// No description provided for @reminderNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatterBox AI'**
+  String get reminderNotificationTitle;
+
+  /// No description provided for @reminderNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your daily nudge to chat.'**
+  String get reminderNotificationBody;
+
   /// No description provided for @apiKeyMissingTitle.
   ///
   /// In en, this message translates to:
