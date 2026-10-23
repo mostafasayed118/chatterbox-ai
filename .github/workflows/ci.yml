@@ -1,9 +1,12 @@
 # CI for ChatterBox AI (Flutter stable channel, Dart 3.13.4).
 #
 # There is deliberately NO release build in this workflow. Release signing is
-# fail-closed: building the APK in release mode requires android/key.properties,
-# which is not committed and is not available to CI, so that build would fail
-# by design. CI verifies the debug Android build instead.
+# fail-closed: building the APK or AAB in release mode requires
+# android/key.properties, which is not committed and is not available to CI, so
+# that build would fail by design. CI verifies debug/packaging targets instead:
+# a debug APK, a debug App Bundle (same Gradle/Play artifact pipeline, debug
+# signing), a web bundle, and a macOS debug build that exercises the sandbox
+# entitlements in macos/Runner/*.entitlements.
 
 name: CI
 
@@ -21,10 +24,14 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  FLUTTER_VERSION: 3.47.5
+
 jobs:
   build:
     name: Format, analyze, test, build
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -39,7 +46,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
-          flutter-version: 3.47.5
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Install dependencies
@@ -69,3 +76,94 @@ jobs:
         with:
           name: debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
+
+  # The Play artifact target is an App Bundle, which the APK job above does not
+  # exercise. It is built as a DEBUG bundle on purpose: a release bundle would
+  # need android/key.properties + a keystore, which CI does not have.
+  build-appbundle:
+    name: Debug App Bundle
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build debug App Bundle
+        run: flutter build appbundle --debug --no-pub
+
+      - name: Upload debug AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-aab
+          path: build/app/outputs/bundle/debug/app-debug.aab
+          if-no-files-found: error
+
+  build-web:
+    name: Web build
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build web
+        run: flutter build web --no-pub
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-build
+          path: build/web
+          if-no-files-found: error
+
+  # macOS minutes are billed at a higher rate than Linux/Windows runners, so
+  # this job is capped and only runs after the fast Linux gates pass. Its real
+  # job is to fail when the App Sandbox entitlements (network client, etc.) are
+  # wrong, which no other job catches.
+  build-macos:
+    name: macOS debug build
+    needs: build
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build macOS
+        run: flutter build macos --debug --no-pub
