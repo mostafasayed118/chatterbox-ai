@@ -1,77 +1,206 @@
-# Privacy Policy
+# Privacy Policy — ChatterBox AI
 
-**Last updated:** 2026-10-21
+**Last updated:** 21 October 2026
+**Applies to:** the ChatterBox AI mobile, desktop and web application (the "app").
 
-ChatterBox AI is a Flutter chat client that talks directly to an AI provider
-you configure. This policy describes what the app does with your data.
+> **Before you publish this policy**, replace the single contact line in
+> [§1](#1-who-is-responsible-and-how-to-contact-us) and host this file at a public
+> URL (see [§14](#14-publishing-checklist)). Both app stores require a reachable
+> URL, not just a file in a repository.
 
-## What leaves your device
+---
 
-When you send a message, the app sends it — together with the earlier messages
-in the current conversation and your API key — to the AI provider you
-configured. By default that is River AI at `https://api.river.ai/v1`; you can
-change the base URL in Settings. The app also requests that provider's model
-list when it needs to show available models. The provider's own privacy policy
-and terms govern how it handles that data.
+## The short version
 
-The app has no backend server of its own. It does not proxy, relay, or store
-your messages anywhere else.
+- The app has **no account, no server of ours, no analytics and no advertising**.
+- The messages you type are sent **directly to the AI provider you configure**
+  (River AI by default, or your own proxy). That provider processes them under
+  its own terms.
+- Everything else — your API key, your saved chats, your settings — stays **on
+  your device**.
+- You can delete everything from the app's Settings, or by uninstalling.
 
-## What stays on your device
+---
 
-Two different stores are used, and they are not equally protected:
+## 1. Who is responsible, and how to contact us
 
-**Platform secure storage** (Android Keystore–backed encryption via
-`flutter_secure_storage`, iOS Keychain):
+The app is published by an independent developer ("we"). There is no company
+and no data-processing agreement: you are the only party that decides which AI
+provider the app talks to.
 
-- your API key
+**Privacy contact:** `privacy@YOUR-DOMAIN` — replace with the address you will
+actually monitor.
 
-**Private local preferences** (Android SharedPreferences / iOS NSUserDefaults),
-which are not separately encrypted:
+If you do not own a domain yet (common, and not required), a dedicated mailbox
+such as `chatterboxai.privacy@gmail.com` is perfectly acceptable and is what
+most independent apps use. Use a **dedicated** address, not your personal one:
+this address will be published on the store listing and will receive spam.
 
-- the provider base URL
-- the selected model
-- your saved conversations (titles and message text)
-- whether onboarding was completed
-- your language choice
-- whether the daily reminder is on, and at what time
+We answer privacy requests within 30 days.
 
-Your theme choice is kept in memory only for the current session.
+## 2. What leaves your device
 
-Because the conversation history lives in preferences rather than in secure
-storage, anyone with filesystem access to an unlocked, rooted or jailbroken
-device can read it. The app sets `android:allowBackup="false"`, so the history
-is not copied off the device by Android cloud or ADB backup.
+| Data | Where it goes | Why |
+|---|---|---|
+| The text of each message you send | The AI provider whose **base URL** is configured in Settings | To generate an answer |
+| The conversation history included in the request (previous turns) | Same | The model needs context to answer a follow-up |
+| The selected model id | Same | So the provider routes to the right model |
+| Your API key | Same, as an `Authorization` header | To authenticate you |
 
-## No tracking
+That is the complete list. The app sends nothing to any server we operate,
+because we do not operate one.
 
-The app contains no analytics, no advertising, and no tracking SDK.
+**Default provider:** River AI (`https://api.river.ai/v1`). Its handling of your
+messages is governed by River's own privacy policy and terms, which you should
+read before using the app. If you change the base URL to your own backend
+proxy, that proxy's policy applies instead — and, if you use a proxy, the
+provider never sees your key.
 
-## No account
+## 3. What stays on your device
 
-There is no sign-in, no account, and no server operated by the app.
+| Data | Where it is stored | Encrypted at rest? |
+|---|---|---|
+| API key | Platform secure storage — Android Keystore-backed, iOS Keychain | **Yes**, by the OS |
+| Saved conversations (titles, message text, model reasoning text, error text) | Private app preferences (Android SharedPreferences / iOS NSUserDefaults) | **No** |
+| Selected model, base URL | Private app preferences | No |
+| Theme choice | Private app preferences | No |
+| Language choice | Private app preferences | No |
+| Onboarding completed, privacy notice accepted | Private app preferences | No |
+| Daily-reminder switch and time | Private app preferences | No |
 
-## Deleting your data
+Two consequences worth stating plainly:
 
-- **Chats screen → delete icon** removes a single saved conversation.
-- **Settings → Clear conversation** deletes every saved conversation on the
-  device.
-- **Settings → Remove key** deletes the API key from secure storage.
-- Turning the daily reminder off cancels the scheduled notification.
-- Uninstalling the app removes the local preferences (including the saved conversations). On iOS the **Keychain item holding the API key can survive an uninstall**; remove the key in Settings first if that matters to you.
+- **The conversation history is not encrypted.** The app sets
+  `android:allowBackup="false"`, so it is not copied off the device by Android
+  cloud or ADB backup, and iOS does not back it up beyond the normal device
+  backup. But anyone with file-system access to an unlocked, rooted or
+  jailbroken device can read it.
+- **The API key survives an iOS uninstall.** Keychain items are not removed when
+  an app is deleted. Use **Settings → Remove key** before uninstalling if that
+  matters to you.
 
-Messages you already sent to the AI provider are held by that provider and are
-subject to its own deletion policy.
+## 4. What we do not collect
 
-## Children
+No analytics SDK. No advertising SDK. No crash-reporting SDK. No account, email
+address or phone number. No location, contacts, calendar, photos, microphone or
+camera access. No advertising identifier, no device fingerprint, no
+cross-app tracking. The app requests only these Android permissions:
 
-The app is not directed at children under 13.
+| Permission | Why |
+|---|---|
+| `INTERNET` | To reach the AI provider |
+| `POST_NOTIFICATIONS` | To show the optional daily reminder (Android 13+) |
+| `VIBRATE` | The reminder's notification vibration |
+| `RECEIVE_BOOT_COMPLETED` | To reschedule the reminder after a reboot |
 
-## Changes
+The app is not built with `SCHEDULE_EXACT_ALARM` and uses inexact scheduling, so
+it never asks to bypass battery optimisations.
 
-This policy is dated. If it changes, the new version is published in this file
-with an updated "Last updated" date.
+## 5. Third parties
 
-## Contact
+The only third party involved is **the AI provider you configure**. There is no
+data broker, no sub-processor and no shared analytics. If you use a model
+provider other than River by entering a different base URL, that provider
+becomes the third party.
 
-Questions about this policy: `REPLACE_WITH_YOUR_CONTACT_EMAIL`
+## 6. Retention
+
+- **On your device:** until you delete it (see §7). Nothing expires on its own.
+- **At the provider:** determined by that provider's policy and your account
+  with them. We cannot delete data held by a provider on your behalf.
+
+## 7. Deleting your data
+
+| What | How |
+|---|---|
+| One conversation | Chats screen → the delete icon on that row |
+| All conversations | Settings → Clear conversation |
+| The API key | Settings → Remove key |
+| The daily reminder | Settings → turn the reminder off (cancels the scheduled notification) |
+| Everything | Uninstall the app, after removing the key on iOS |
+
+All deletion is immediate and local. There is no server-side copy to request.
+
+## 8. Your rights
+
+Because the app holds your data only on your device, you exercise every right —
+access, correction, deletion, portability — directly through the app, without
+contacting anyone. Under the GDPR and similar regimes you also have the right
+to lodge a complaint with your supervisory authority.
+
+## 9. Children
+
+The app is not directed at children under 13 (or the minimum age in your
+country), and we do not knowingly process their data. If a child has used the
+app, delete the conversations and the key as described in §7.
+
+## 10. Security measures — and their limits
+
+What the app does:
+
+- Keeps the API key in platform secure storage, never in the source code and
+  never in plaintext preferences.
+- Blocks cleartext HTTP: Android ships `usesCleartextTraffic="false"` plus a
+  network-security config, and iOS has no App Transport Security exception. All
+  provider traffic is HTTPS.
+- Disables Android backup, so local data cannot be extracted through ADB or
+  cloud backup.
+- Disables Android debugging in release builds, enables R8 shrinking/obfuscation,
+  and declares no exported components other than the launcher activity.
+- Writes no message content to the system log.
+
+What it does **not** do: it does not encrypt the local conversation history, and
+it does not protect data on a compromised device.
+
+## 11. International transfers
+
+The AI provider may process your messages in a country other than yours. That
+transfer is governed by the provider's own terms and safeguards, not by this
+policy.
+
+## 12. Changes to this policy
+
+Material changes will be published at the URL in §14 with a new "last updated"
+date. Continuing to use the app after a change means you accept the updated
+policy.
+
+## 13. Store declarations — how to answer the questionnaires
+
+Your answers must match §2–§4. This is the mapping:
+
+**Google Play → Data safety**
+
+| Question | Answer |
+|---|---|
+| Does your app collect or share any required user data types? | **Yes** — "Messages / in-app messages" |
+| Is it collected or shared? | **Shared** (sent to the provider); not collected by us |
+| Is it processed ephemerally? | **No** — the provider may retain it |
+| Is it required or optional? | **Required** (the app cannot answer without it) |
+| Is it encrypted in transit? | **Yes** |
+| Can users request deletion? | **Yes** — in-app (§7); provider-side per their policy |
+| Location, personal info, financial, health, contacts, photos, files, calendar, app activity, device ids | **None** |
+| App is a "news" or "COVID" app? | No |
+
+**Apple App Store → App Privacy**
+
+| Category | Answer |
+|---|---|
+| Data used to track you | **None** |
+| Data linked to you | **None** |
+| Data not linked to you | **User content → Other user content** (messages sent to the provider), purpose: *App Functionality* |
+| Analytics / Advertising / Diagnostics | **Not collected** |
+
+Both stores also require the privacy-policy **URL** — §14.
+
+## 14. Publishing checklist
+
+1. Replace the contact line in §1 with an address you monitor.
+2. Host this file so it has a public URL. With no domain, the free option is
+   GitHub Pages: put this file in `docs/privacy.md` of the repository, enable
+   *Settings → Pages → Deploy from branch → /docs*, and the URL becomes
+   `https://<username>.github.io/<repo>/privacy.html`.
+3. Paste that URL into the Play Console listing and App Store Connect.
+4. Answer the store questionnaires using §13 verbatim.
+5. If you add analytics, crash reporting, an in-app purchase or a backend proxy
+   that logs requests, **update §2, §4 and §13 in the same release** — an
+   out-of-date Data Safety declaration is itself a policy violation.

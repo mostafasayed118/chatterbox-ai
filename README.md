@@ -7,12 +7,12 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 ## Features
 
 - **Onboarding flow** — shown once, then the app opens straight into the chat.
-- **Streaming replies** — the answer grows token-by-token over server-sent events, in a single bubble, with per-chunk persistence deliberately skipped so a token stream does not hammer the disk.
-- **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks. Each assistant bubble has a copy button.
+- **Streaming replies** — the answer grows token-by-token over server-sent events, in a single bubble, with per-chunk persistence deliberately skipped so a token stream does not hammer the disk, and a **Stop** control that cancels the request mid-answer.
+- **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks (forced LTR so they stay readable in Arabic). A truncated answer is labelled, and each assistant bubble has a copy button.
 - **Chat UI** — message bubbles that mirror under RTL, an empty state with example prompts, a retryable error bubble, a reasoning block for chain-of-thought, and accessible labels.
 - **River AI provider** — model listing, streaming and non-streaming completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
-- **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; open, create, and delete.
+- **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; search across titles and message text, open, create, and delete.
 - **Settings** — API key (secure storage), base URL, selected model, theme, language, clear-all.
 - **English + Arabic, with RTL** — all in-app copy comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale. (The local-notification body is still English — see the limitations.)
 - **Opt-in daily reminder** — local notification, permission requested only when you enable it, inexact scheduling.
@@ -181,21 +181,17 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 ## Known limitations / not yet implemented
 
-- **Stop generation** — a streaming reply cannot be cancelled from the UI yet. Cancelling the subscription is deferred by the HTTP layer (Dart's Stream cancellation only settles on the next event), so the request finishes in the background; its output is discarded, but the tokens are still billed.
-- **Conversation search / export** — the list supports open and delete, not search, rename or export.
-- **Truncated answers are not flagged** — a `finish_reason` of `length` is read from the provider but not surfaced, so a cut-off answer looks complete.
-- **Notification copy is English** — the reminder title, body and Android channel name are not localized yet (the in-app reminder tile is).
-- **RTL code blocks** — a fenced code block inside an Arabic UI still resolves to RTL direction, so punctuation-heavy code can render awkwardly. Force it LTR if you ship Arabic to developers.
+- **Export a conversation** — the list supports search, open and delete, but there is no share/export (Markdown, PDF, clipboard dump).
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
 - **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
 - **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.
-- **Release signing** — `flutter build apk --release` intentionally **fails** until you supply `android/key.properties` pointing at your own upload keystore. It will never silently fall back to the debug key.
-- **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive.
-- **App id** — `com.chatterboxai.app` is a placeholder. Change it to an id you own (Android `namespace` + `applicationId`, the Kotlin package directory, and the Apple bundle ids) before submitting to a store.
+- **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive. If you have no Apple Developer account, iOS is simply not shippable yet — Android is unaffected.
+- **App id** — `com.chatterboxai.app` is a placeholder. You do **not** need to own the domain: neither store verifies domain ownership, they only require a unique, non-`com.example` id. It is still a one-time decision — if someone else registers that id first you cannot use it — so prefer a reverse-DNS id tied to an identity you control (see the note in the repository history). Changing it touches the Android `namespace` + `applicationId`, the Kotlin package directory, and the iOS/macOS/Linux bundle ids.
 - **Toolchain warnings** — Flutter 3.47.5 warns that Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20 are below its *warn* floors. They are on the *error* floors, so the build works; AGP 9 is not usable yet because Flutter's Gradle plugin requires the new DSL.
 - **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle`. Without a `flutter_timezone` dependency `tz.local` resolves to **UTC**, so the reminder repeats at a fixed UTC wall time and a DST change shifts it by the offset delta until it is rescheduled. The first scheduled instant is correct.
 - **Conversation storage** — history is JSON in local preferences, capped at 100 threads. Fine at this scale; move to SQLite if transcripts grow.
-- **CI builds Android only** — no iOS/macOS/web build runs in CI, so a platform-specific regression (such as the macOS sandbox entitlement) would not be caught automatically.
+- **Release builds are not run in CI** — signing is fail-closed and the keystore is not in the repo, so CI builds debug artifacts only. `flutter build apk --release` / `appbundle` are local, keystore-holder steps.
+
 
 ## Contributing
 
