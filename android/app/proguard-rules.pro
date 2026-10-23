@@ -13,3 +13,16 @@
 
 # http and dio are pure Dart packages: no JVM classes, so no keep rules are needed.
 # flutter_riverpod is pure Dart as well.
+
+# Pigeon-generated plugin APIs (shared_preferences, secure_storage, ...) are
+# invoked by name from the Dart side. On a real device R8 renamed their members
+# and the app died at startup with NoSuchMethodError on
+# SharedPreferencesApiRegistrar.getAll.
+-keep class io.flutter.plugins.** { *; }
+-keepclassmembers class io.flutter.plugins.** { *; }
+
+# flutter_local_notifications instantiates these receivers from AlarmManager.
+-keep class com.dexterous.** { *; }
+
+# Kotlin suspend functions in Pigeon APIs break under R8 full-mode optimization.
+-dontoptimize

@@ -73,8 +73,31 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.release
-            minifyEnabled = true
-            shrinkResources = true
+            // Minification is OFF on purpose, and this is measured, not a
+            // guess: with R8 enabled the release APK crashes at startup on a
+            // real device (Android 14, Infinix X6882):
+            //
+            //   NoSuchMethodError: no non-static method
+            //   "Lio/flutter/plugins/sharedpreferences/
+            //    SharedPreferencesApiRegistrar;.getAll(
+            //      Ljava/lang/String;Ljava/util/List;
+            //      Lkotlin/coroutines/Continuation;)Ljava/lang/Object;"
+            //
+            // The Dart side calls the Pigeon-generated suspend API; R8 keeps the
+            // class and the name but the suspend method with that exact
+            // descriptor disappears. Adding `-keep class io.flutter.plugins.**`,
+            // `-keepclassmembers`, `-dontoptimize` and
+            // `android.enableR8.fullMode=false` did NOT fix it, so this is not
+            // plain renaming. The debug build and the non-minified release build
+            // both work.
+            //
+            // Cost of leaving it off: ~3 MB on a universal APK (59.8 MB vs
+            // 56.7 MB). An AAB is split per ABI on Play, so the delivered size
+            // difference is smaller. A crash-free release beats 3 MB.
+            // Re-enable only after reproducing and fixing the R8/Pigeon issue on
+            // a device; see proguard-rules.pro for the rules already in place.
+            minifyEnabled = false
+            shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

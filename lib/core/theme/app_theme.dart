@@ -9,15 +9,29 @@ class FontSize {
 }
 
 // Shared theme properties used by both light and dark themes
-const _elevatedButtonTheme = ElevatedButtonThemeData(
+final _elevatedButtonTheme = ElevatedButtonThemeData(
   style: ButtonStyle(
-    backgroundColor: WidgetStatePropertyAll<Color>(AppColors.primaryColor),
-    shape: WidgetStatePropertyAll<OutlinedBorder>(
+    // resolveWith, not All: WidgetStatePropertyAll would paint the disabled
+    // state with the brand colour too, so a disabled Continue button looked
+    // enabled and taps appeared to do nothing.
+    backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return AppColors.greyLightColor;
+      }
+      return AppColors.primaryColor;
+    }),
+    foregroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+      if (states.contains(WidgetState.disabled)) {
+        return AppColors.whiteColor;
+      }
+      return AppColors.whiteColor;
+    }),
+    shape: const WidgetStatePropertyAll<OutlinedBorder>(
       RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(30)),
       ),
     ),
-    textStyle: WidgetStatePropertyAll<TextStyle>(
+    textStyle: const WidgetStatePropertyAll<TextStyle>(
       TextStyle(
         color: AppColors.whiteColor,
         fontWeight: FontWeight.w600,

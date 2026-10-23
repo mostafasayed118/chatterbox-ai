@@ -75,18 +75,45 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 16),
               Card(
                 margin: EdgeInsets.zero,
-                child: CheckboxListTile(
-                  value: _accepted,
-                  onChanged:
-                      (value) => setState(() => _accepted = value ?? false),
-                  controlAffinity: ListTileControlAffinity.leading,
-                  title: Text(
-                    l10n.privacyAccept,
-                    style: Theme.of(context).textTheme.bodySmall,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                  subtitle: TextButton(
-                    onPressed: _showPolicy,
-                    child: Text(l10n.privacyPolicyLink),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // The whole row toggles the box. The policy link used to
+                      // live inside the tile, so tapping the middle of the row
+                      // opened the dialog instead of ticking the box.
+                      InkWell(
+                        onTap: () => setState(() => _accepted = !_accepted),
+                        child: Row(
+                          children: <Widget>[
+                            Checkbox(
+                              value: _accepted,
+                              onChanged:
+                                  (value) => setState(
+                                    () => _accepted = value ?? false,
+                                  ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                l10n.privacyAccept,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          onPressed: _showPolicy,
+                          child: Text(l10n.privacyPolicyLink),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
