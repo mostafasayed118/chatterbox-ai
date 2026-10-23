@@ -1,8 +1,13 @@
+import 'dart:ui' show Tristate;
+
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,17 +26,18 @@ void main() {
     l10n = await AppLocalizations.delegate.load(const Locale('en'));
   });
 
-  Future<void> pumpTile(WidgetTester tester) {
+  Future<void> pumpTile(WidgetTester tester, {Locale? locale}) {
     return tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           notificationPlatformProvider.overrideWithValue(platform),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ReminderSettingsTile()),
+          home: const Scaffold(body: ReminderSettingsTile()),
         ),
       ),
     );
@@ -79,5 +85,93 @@ void main() {
       );
       expect(tile.value, isFalse);
     });
+
+    testWidgets('schedules the English localized copy', (
+      WidgetTester tester,
+    ) async {
+      final AppLocalizationsEn en = AppLocalizationsEn();
+      await pumpTile(tester);
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(platform.scheduled.single.title, en.reminderNotificationTitle);
+      expect(platform.scheduled.single.body, en.reminderNotificationBody);
+      expect(platform.initialisedChannelName, en.reminderToggle);
+    });
+
+    testWidgets('schedules the Arabic localized copy', (
+      WidgetTester tester,
+    ) async {
+      final AppLocalizationsAr ar = AppLocalizationsAr();
+      await pumpTile(tester, locale: const Locale('ar'));
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(platform.scheduled.single.title, ar.reminderNotificationTitle);
+      expect(platform.scheduled.single.body, ar.reminderNotificationBody);
+      expect(platform.initialisedChannelName, ar.reminderToggle);
+      expect(find.text(ar.reminderToggle), findsOneWidget);
+    });
+
+    testWidgets('changing the locale while enabled reschedules with new copy', (
+      WidgetTester tester,
+    ) async {
+      final AppLocalizationsAr ar = AppLocalizationsAr();
+      await pumpTile(tester);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(platform.scheduled, hasLength(1));
+
+      await pumpTile(tester, locale: const Locale('ar'));
+      await tester.pumpAndSettle();
+
+      expect(platform.scheduled, hasLength(2));
+      expect(platform.scheduled.last.title, ar.reminderNotificationTitle);
+      expect(platform.scheduled.last.body, ar.reminderNotificationBody);
+      expect(platform.initialisedChannelName, ar.reminderToggle);
+    });
+
+    testWidgets('tiles meet the 48x48 tap target and announce switch state', (
+      WidgetTester tester,
+    ) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      await pumpTile(tester);
+
+      final Size toggleSize = tester.getSize(find.byType(SwitchListTile));
+      expect(toggleSize.width, greaterThanOrEqualTo(48));
+      expect(toggleSize.height, greaterThanOrEqualTo(48));
+
+      final SemanticsNode root = tester.getSemantics(find.byType(Scaffold));
+      expect(_toggledNode(root)?.flagsCollection.isToggled, Tristate.isFalse);
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(_toggledNode(root)?.flagsCollection.isToggled, Tristate.isTrue);
+
+      final Size timeSize = tester.getSize(
+        find.widgetWithText(ListTile, l10n.reminderTime),
+      );
+      expect(timeSize.width, greaterThanOrEqualTo(48));
+      expect(timeSize.height, greaterThanOrEqualTo(48));
+
+      semantics.dispose();
+    });
   });
+}
+
+/// The merged switch tile hides the switch's node from the regular semantics
+/// tree walk, so walk the debug tree to prove a toggled state is exposed to
+/// assistive technology.
+SemanticsNode? _toggledNode(SemanticsNode node) {
+  if (node.flagsCollection.isToggled != Tristate.none) return node;
+  for (final SemanticsNode child in node.debugListChildrenInOrder(
+    DebugSemanticsDumpOrder.traversalOrder,
+  )) {
+    final SemanticsNode? found = _toggledNode(child);
+    if (found != null) return found;
+  }
+  return null;
 }

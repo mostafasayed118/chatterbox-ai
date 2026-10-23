@@ -4,6 +4,7 @@ import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,11 +16,13 @@ import '../../helpers/l10n.dart';
 void main() {
   late SharedPreferences prefs;
   late MemoryKeyStore keyStore;
+  late FakeNotificationPlatform platform;
 
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     prefs = await SharedPreferences.getInstance();
     keyStore = MemoryKeyStore();
+    platform = FakeNotificationPlatform();
   });
 
   Future<ProviderContainer> pumpSettings(WidgetTester tester) async {
@@ -34,9 +37,7 @@ void main() {
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(prefs),
         keyStoreProvider.overrideWithValue(keyStore),
-        notificationPlatformProvider.overrideWithValue(
-          FakeNotificationPlatform(),
-        ),
+        notificationPlatformProvider.overrideWithValue(platform),
       ],
     );
     addTearDown(container.dispose);
@@ -118,6 +119,22 @@ void main() {
       await pumpSettings(tester);
 
       expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
+    });
+
+    testWidgets('enabling the reminder schedules the localized copy', (
+      tester,
+    ) async {
+      final AppLocalizationsEn en = AppLocalizationsEn();
+      await pumpSettings(tester);
+
+      await tester.ensureVisible(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(platform.scheduled.single.title, en.reminderNotificationTitle);
+      expect(platform.scheduled.single.body, en.reminderNotificationBody);
+      expect(platform.initialisedChannelName, en.reminderToggle);
     });
   });
 }

@@ -67,6 +67,10 @@ class FlutterLocalNotificationsPlatform implements NotificationPlatform {
         iOS: darwinSettings,
       ),
     );
+    // The visible channel name is applied the first time Android creates the
+    // channel. It is persisted per device and cannot be relied on to change
+    // afterwards (the user may also rename it in the system settings), so a
+    // locale change only affects the name on a fresh channel.
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin

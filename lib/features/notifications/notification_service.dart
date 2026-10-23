@@ -21,15 +21,22 @@ class NotificationService {
 
   final NotificationPlatform _platform;
   bool _initialised = false;
+  String _channelName = defaultChannelName;
 
   bool get isSupported => !kIsWeb && _platform.isSupported;
 
   /// Initialises the plugin once. Safe (and cheap) to call repeatedly.
+  ///
+  /// A later call with a different [channelName] re-runs the platform
+  /// initialisation so the localised name can reach the channel; Android
+  /// only reliably applies a channel name when the channel is created.
   Future<void> init({String channelName = defaultChannelName}) async {
-    if (!isSupported || _initialised) return;
+    if (!isSupported) return;
+    if (_initialised && channelName == _channelName) return;
     try {
       await _platform.init(channelName: channelName);
       _initialised = true;
+      _channelName = channelName;
     } catch (_) {
       // Missing plugin on an unsupported host: stay a no-op.
     }

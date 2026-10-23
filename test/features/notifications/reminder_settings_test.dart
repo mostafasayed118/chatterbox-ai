@@ -91,6 +91,138 @@ void main() {
       expect(platform.scheduled.last.minute, 30);
     });
 
+    test(
+      'enabling schedules the localized copy supplied by the caller',
+      () async {
+        await setUpContainer();
+
+        await readNotifier().setEnabled(
+          true,
+          title: 'ChatterBox AI',
+          body: 'تذكيرك اليومي بالمحادثة.',
+          channelName: 'تذكير يومي',
+          languageCode: 'ar',
+        );
+
+        expect(platform.scheduled, hasLength(1));
+        expect(platform.scheduled.single.title, 'ChatterBox AI');
+        expect(platform.scheduled.single.body, 'تذكيرك اليومي بالمحادثة.');
+        expect(platform.initialisedChannelName, 'تذكير يومي');
+        expect(prefs.getString('notifications.reminder_language'), 'ar');
+        expect(readSettings().enabled, isTrue);
+      },
+    );
+
+    test('setTime reschedules with the localized copy supplied', () async {
+      await setUpContainer();
+      await readNotifier().setEnabled(
+        true,
+        title: 'ChatterBox AI',
+        body: 'Your daily nudge to chat.',
+        channelName: 'Daily reminder',
+        languageCode: 'en',
+      );
+
+      await readNotifier().setTime(
+        18,
+        30,
+        title: 'ChatterBox AI',
+        body: 'تذكيرك اليومي بالمحادثة.',
+        channelName: 'تذكير يومي',
+        languageCode: 'ar',
+      );
+
+      expect(platform.scheduled, hasLength(2));
+      expect(platform.scheduled.last.hour, 18);
+      expect(platform.scheduled.last.minute, 30);
+      expect(platform.scheduled.last.title, 'ChatterBox AI');
+      expect(platform.scheduled.last.body, 'تذكيرك اليومي بالمحادثة.');
+      expect(platform.initialisedChannelName, 'تذكير يومي');
+      expect(prefs.getString('notifications.reminder_language'), 'ar');
+    });
+
+    test(
+      'a denied permission disables and cancels even with copy supplied',
+      () async {
+        await setUpContainer(permissionResult: false);
+
+        await readNotifier().setEnabled(
+          true,
+          title: 'ChatterBox AI',
+          body: 'تذكيرك اليومي بالمحادثة.',
+          channelName: 'تذكير يومي',
+          languageCode: 'ar',
+        );
+
+        expect(readSettings().enabled, isFalse);
+        expect(readSettings().permissionDenied, isTrue);
+        expect(platform.cancelCalls, 1);
+        expect(platform.scheduled, isEmpty);
+        expect(prefs.getBool('notifications.reminder_enabled'), isFalse);
+        expect(prefs.getString('notifications.reminder_language'), isNull);
+      },
+    );
+
+    test('syncLocalizedCopy reschedules when the language changed', () async {
+      await setUpContainer();
+      await readNotifier().setEnabled(
+        true,
+        title: 'ChatterBox AI',
+        body: 'Your daily nudge to chat.',
+        channelName: 'Daily reminder',
+        languageCode: 'en',
+      );
+
+      await readNotifier().syncLocalizedCopy(
+        title: 'ChatterBox AI',
+        body: 'تذكيرك اليومي بالمحادثة.',
+        channelName: 'تذكير يومي',
+        languageCode: 'ar',
+      );
+
+      expect(platform.scheduled, hasLength(2));
+      expect(platform.scheduled.last.body, 'تذكيرك اليومي بالمحادثة.');
+      expect(platform.initialisedChannelName, 'تذكير يومي');
+      expect(prefs.getString('notifications.reminder_language'), 'ar');
+    });
+
+    test('syncLocalizedCopy is a no-op when the language matches', () async {
+      await setUpContainer();
+      await readNotifier().setEnabled(
+        true,
+        title: 'ChatterBox AI',
+        body: 'Your daily nudge to chat.',
+        channelName: 'Daily reminder',
+        languageCode: 'en',
+      );
+
+      await readNotifier().syncLocalizedCopy(
+        title: 'ChatterBox AI',
+        body: 'Your daily nudge to chat.',
+        channelName: 'Daily reminder',
+        languageCode: 'en',
+      );
+
+      expect(platform.scheduled, hasLength(1));
+    });
+
+    test(
+      'syncLocalizedCopy is a no-op while the reminder is disabled',
+      () async {
+        await setUpContainer();
+
+        await readNotifier().syncLocalizedCopy(
+          title: 'ChatterBox AI',
+          body: 'تذكيرك اليومي بالمحادثة.',
+          channelName: 'تذكير يومي',
+          languageCode: 'ar',
+        );
+
+        expect(platform.scheduled, isEmpty);
+        expect(prefs.getString('notifications.reminder_language'), isNull);
+      },
+    );
+
     test('values survive a container rebuild', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final SharedPreferences shared = await SharedPreferences.getInstance();

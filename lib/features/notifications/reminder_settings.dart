@@ -11,14 +11,15 @@ import 'notification_service.dart';
 const String _enabledKey = 'notifications.reminder_enabled';
 const String _hourKey = 'notifications.reminder_hour';
 const String _minuteKey = 'notifications.reminder_minute';
+const String _languageKey = 'notifications.reminder_language';
 
 const int _defaultHour = 9;
 const int _defaultMinute = 0;
 
-// The notification content itself is not shown in the UI, so it has no
-// localisation key. Keep one neutral copy that works in every locale.
-const String _reminderTitle = 'Chat reminder';
-const String _reminderBody = 'Your daily chat reminder is ready.';
+// Fallback for callers without a BuildContext (the widget always supplies the
+// localised ARB copy). It keeps the scheduler usable outside the widget tree.
+const String _fallbackTitle = 'Chat reminder';
+const String _fallbackBody = 'Your daily chat reminder is ready.';
 
 /// Persisted state of the optional daily reminder.
 @immutable
@@ -63,7 +64,13 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
     );
   }
 
-  Future<void> setEnabled(bool enabled) async {
+  Future<void> setEnabled(
+    bool enabled, {
+    String title = _fallbackTitle,
+    String body = _fallbackBody,
+    String channelName = NotificationService.defaultChannelName,
+    String? languageCode,
+  }) async {
     final SharedPreferences prefs = ref.read(sharedPreferencesProvider);
     final NotificationService service = ref.read(notificationServiceProvider);
 
@@ -83,7 +90,12 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
       return;
     }
 
-    final bool scheduled = await _schedule(service);
+    final bool scheduled = await _schedule(
+      service,
+      title: title,
+      body: body,
+      channelName: channelName,
+    );
     if (!scheduled) {
       // Never report "on" when nothing was actually scheduled.
       await prefs.setBool(_enabledKey, false);
@@ -92,26 +104,81 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
     }
 
     await prefs.setBool(_enabledKey, true);
+    await _persistLanguage(prefs, languageCode);
     state = state.copyWith(enabled: true, permissionDenied: false);
   }
 
-  Future<void> setTime(int hour, int minute) async {
+  Future<void> setTime(
+    int hour,
+    int minute, {
+    String title = _fallbackTitle,
+    String body = _fallbackBody,
+    String channelName = NotificationService.defaultChannelName,
+    String? languageCode,
+  }) async {
     final SharedPreferences prefs = ref.read(sharedPreferencesProvider);
     await prefs.setInt(_hourKey, hour);
     await prefs.setInt(_minuteKey, minute);
     state = state.copyWith(hour: hour, minute: minute);
     if (state.enabled) {
-      await _schedule(ref.read(notificationServiceProvider));
+      final bool scheduled = await _schedule(
+        ref.read(notificationServiceProvider),
+        title: title,
+        body: body,
+        channelName: channelName,
+      );
+      if (scheduled) {
+        await _persistLanguage(prefs, languageCode);
+      }
     }
   }
 
-  Future<bool> _schedule(NotificationService service) {
+  /// Reschedules an enabled reminder whose stored copy was written in another
+  /// language, so the notification follows the UI language after a change.
+  ///
+  /// Called by the tile whenever it resolves a new locale. The stored language
+  /// makes every later call a no-op, so rebuilding the tile is cheap.
+  Future<void> syncLocalizedCopy({
+    required String title,
+    required String body,
+    required String channelName,
+    required String languageCode,
+  }) async {
+    if (!state.enabled) return;
+    final SharedPreferences prefs = ref.read(sharedPreferencesProvider);
+    if (prefs.getString(_languageKey) == languageCode) return;
+    final bool scheduled = await _schedule(
+      ref.read(notificationServiceProvider),
+      title: title,
+      body: body,
+      channelName: channelName,
+    );
+    if (scheduled) {
+      await prefs.setString(_languageKey, languageCode);
+    }
+  }
+
+  Future<bool> _schedule(
+    NotificationService service, {
+    required String title,
+    required String body,
+    required String channelName,
+  }) async {
+    await service.init(channelName: channelName);
     return service.scheduleDailyReminder(
       hour: state.hour,
       minute: state.minute,
-      title: _reminderTitle,
-      body: _reminderBody,
+      title: title,
+      body: body,
     );
+  }
+
+  Future<void> _persistLanguage(
+    SharedPreferences prefs,
+    String? languageCode,
+  ) async {
+    if (languageCode == null || languageCode.isEmpty) return;
+    await prefs.setString(_languageKey, languageCode);
   }
 }
 
@@ -121,11 +188,35 @@ final reminderSettingsProvider =
     );
 
 /// Settings tile the app's Settings screen embeds.
-class ReminderSettingsTile extends ConsumerWidget {
+class ReminderSettingsTile extends ConsumerStatefulWidget {
   const ReminderSettingsTile({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReminderSettingsTile> createState() =>
+      _ReminderSettingsTileState();
+}
+
+class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    // Rebuilds schedule with the current copy only when the resolved language
+    // differs from the one stored with the existing reminder.
+    unawaited(
+      ref
+          .read(reminderSettingsProvider.notifier)
+          .syncLocalizedCopy(
+            title: l10n.reminderNotificationTitle,
+            body: l10n.reminderNotificationBody,
+            channelName: l10n.reminderToggle,
+            languageCode: Localizations.localeOf(context).languageCode,
+          ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final ReminderSettings settings = ref.watch(reminderSettingsProvider);
     final ReminderSettingsNotifier notifier = ref.read(
@@ -141,7 +232,15 @@ class ReminderSettingsTile extends ConsumerWidget {
           subtitle: Text(l10n.reminderDescription),
           value: settings.enabled,
           onChanged: (bool value) {
-            unawaited(notifier.setEnabled(value));
+            unawaited(
+              notifier.setEnabled(
+                value,
+                title: l10n.reminderNotificationTitle,
+                body: l10n.reminderNotificationBody,
+                channelName: l10n.reminderToggle,
+                languageCode: Localizations.localeOf(context).languageCode,
+              ),
+            );
           },
         ),
         if (settings.enabled)
@@ -179,6 +278,7 @@ class ReminderSettingsTile extends ConsumerWidget {
     ReminderSettingsNotifier notifier,
     ReminderSettings settings,
   ) async {
+    final String languageCode = Localizations.localeOf(context).languageCode;
     final TimeOfDay? picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: settings.hour, minute: settings.minute),
@@ -187,6 +287,13 @@ class ReminderSettingsTile extends ConsumerWidget {
       confirmText: l10n.done,
     );
     if (picked == null) return;
-    await notifier.setTime(picked.hour, picked.minute);
+    await notifier.setTime(
+      picked.hour,
+      picked.minute,
+      title: l10n.reminderNotificationTitle,
+      body: l10n.reminderNotificationBody,
+      channelName: l10n.reminderToggle,
+      languageCode: languageCode,
+    );
   }
 }
