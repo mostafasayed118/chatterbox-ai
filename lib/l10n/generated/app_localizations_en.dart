@@ -127,6 +127,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get answerTruncated => 'The answer was cut off at the token limit.';
 
   @override
+  String get imageNotShown => 'Image not shown';
+
+  @override
   String get searchConversations => 'Search chats';
 
   @override
@@ -177,7 +180,44 @@ class AppLocalizationsEn extends AppLocalizations {
       'Point this at your own backend proxy for production builds.';
 
   @override
+  String get settingsBaseUrlInvalid =>
+      'Enter a valid HTTPS URL with a host and no username, query or fragment.';
+
+  @override
+  String get baseUrlErrorInsecure => 'The base URL must use HTTPS.';
+
+  @override
+  String get baseUrlErrorUserInfo =>
+      'Remove the username/password from the URL.';
+
+  @override
+  String get baseUrlErrorMissingHost => 'Enter a host name.';
+
+  @override
+  String get baseUrlErrorFragment => 'Remove the query/fragment from the URL.';
+
+  @override
+  String get settingsBaseUrlHostChangedTitle => 'Change AI provider?';
+
+  @override
+  String settingsBaseUrlHostChangedBody(String host) {
+    return 'The API key will be sent to $host. Only continue if you trust this provider.';
+  }
+
+  @override
+  String get settingsBaseUrlHostChangedConfirm => 'Use this provider';
+
+  @override
+  String get settingsEnvKeyInUse => 'A build-time key is in use.';
+
+  @override
   String get settingsModel => 'Model';
+
+  @override
+  String get modelCapabilityVision => 'Vision';
+
+  @override
+  String get modelCapabilityReasoning => 'Reasoning';
 
   @override
   String get settingsTheme => 'Theme';
@@ -187,6 +227,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsThemeDark => 'Dark';
+
+  @override
+  String get settingsThemeSystem => 'System';
 
   @override
   String get settingsLanguage => 'Language';
@@ -201,7 +244,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageArabic => 'Arabic';
 
   @override
-  String get settingsClearChat => 'Clear conversation';
+  String get settingsClearAllChats => 'Clear all chats';
+
+  @override
+  String get deleteAllChatsConfirmTitle => 'Delete all chats?';
+
+  @override
+  String get deleteAllChatsConfirmBody =>
+      'This deletes every saved conversation. This cannot be undone.';
+
+  @override
+  String get deleteAllChatsConfirm => 'Delete all';
 
   @override
   String get settingsSecurityNote =>
@@ -215,6 +268,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noConversations => 'No conversations yet';
+
+  @override
+  String get chatLimitReached =>
+      'You have reached the 100-chat limit. Delete a chat to start a new one.';
 
   @override
   String get deleteConversation => 'Delete chat';
@@ -248,4 +305,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get privacyPolicyLink => 'Privacy Policy';
+
+  @override
+  String get privacyPolicyLocation =>
+      'The full policy ships with the app source as PRIVACY.md.';
+
+  @override
+  String get settingsKeyStorageFailed =>
+      'The key could not be stored securely on this device. It will be used only for this session.';
+
+  @override
+  String get notificationsUnsupported =>
+      'Reminders are not available on this platform.';
+
+  @override
+  String get clearConversationConfirmTitle => 'Clear this conversation?';
+
+  @override
+  String get clearConversationConfirmBody =>
+      'This deletes the messages in this chat. This cannot be undone.';
 }

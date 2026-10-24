@@ -41,6 +41,7 @@
   "retry": "إعادة المحاولة",
   "stopGenerating": "إيقاف التوليد",
   "answerTruncated": "الإجابة اتقطعت عند حد التوكنز.",
+  "imageNotShown": "الصورة مش معروضة",
   "searchConversations": "ابحث في المحادثات",
   "noSearchResults": "مفيش محادثات مطابقة",
   "reminderNotificationTitle": "ChatterBox AI",
@@ -60,20 +61,43 @@
   "settingsClearKey": "حذف المفتاح",
   "settingsBaseUrl": "رابط الخادم",
   "settingsBaseUrlHint": "وجّهه على البروكسي بتاعك في نسخ الإنتاج.",
+  "settingsBaseUrlInvalid": "اكتب رابط HTTPS صحيح فيه اسم مضيف من غير اسم مستخدم أو استعلام أو جزء إضافي.",
+  "baseUrlErrorInsecure": "لازم رابط الخادم يستخدم HTTPS.",
+  "baseUrlErrorUserInfo": "شيل اسم المستخدم وكلمة المرور من الرابط.",
+  "baseUrlErrorMissingHost": "اكتب اسم المضيف.",
+  "baseUrlErrorFragment": "شيل الاستعلام أو الجزء الإضافي من الرابط.",
+  "settingsBaseUrlHostChangedTitle": "تغيير مزوّد الذكاء الاصطناعي؟",
+  "settingsBaseUrlHostChangedBody": "مفتاح API هيتعرض لمزوّد {host}. كمّل بس لو واثق في المزوّد ده.",
+  "@settingsBaseUrlHostChangedBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBaseUrlHostChangedConfirm": "استخدم المزوّد ده",
+  "settingsEnvKeyInUse": "بيتم استخدام مفتاح مضبوط وقت البناء.",
   "settingsModel": "الموديل",
+  "modelCapabilityVision": "الرؤية",
+  "modelCapabilityReasoning": "التفكير",
   "settingsTheme": "المظهر",
   "settingsThemeLight": "فاتح",
   "settingsThemeDark": "داكن",
+  "settingsThemeSystem": "النظام",
   "settingsLanguage": "اللغة",
   "languageSystem": "النظام",
   "languageEnglish": "الإنجليزية",
   "languageArabic": "العربية",
-  "settingsClearChat": "مسح المحادثة",
+  "settingsClearAllChats": "مسح كل المحادثات",
+  "deleteAllChatsConfirmTitle": "حذف كل المحادثات؟",
+  "deleteAllChatsConfirmBody": "سيتم حذف كل المحادثات المحفوظة. لا يمكن التراجع عن ذلك.",
+  "deleteAllChatsConfirm": "حذف الكل",
   "settingsSecurityNote": "المفتاح المحفوظ على الجهاز ممكن يتفك منه: بيحفظ في تخزين آمن على الجهاز ده بس. في نسخ المتجر، وجّه رابط الخادم على بروكسي بيحتفظ بالمفتاح في السيرفر.",
 
   "conversationsTitle": "المحادثات",
   "newChat": "محادثة جديدة",
   "noConversations": "لا توجد محادثات بعد",
+  "chatLimitReached": "وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.",
   "deleteConversation": "حذف المحادثة",
   "deleteConversationConfirm": "تحذف المحادثة دي؟ مش هينفع ترجع تاني.",
   "conversationUntitled": "محادثة جديدة",
@@ -85,5 +109,11 @@
 
   "privacyConsentBody": "قبل ما تبدأ، اقرأ سياسة الخصوصية. رسائلك بتتبعت لمزوّد الذكاء الاصطناعي اللي تضبطه عشان يجاوب عليها.",
   "privacyAccept": "أوافق على سياسة الخصوصية",
-  "privacyPolicyLink": "سياسة الخصوصية"
+  "privacyPolicyLink": "سياسة الخصوصية",
+  "privacyPolicyLocation": "السياسة الكاملة موجودة مع سورس التطبيق في ملف PRIVACY.md.",
+
+  "settingsKeyStorageFailed": "مش قادرين نخزّن المفتاح بشكل آمن على الجهاز ده. هيتستخدم في الجلسة الحالية بس.",
+  "notificationsUnsupported": "التذكيرات مش متاحة على النظام ده.",
+  "clearConversationConfirmTitle": "مسح المحادثة دي؟",
+  "clearConversationConfirmBody": "هيتم مسح رسائل المحادثة دي. مش هينفع ترجع تاني."
 }

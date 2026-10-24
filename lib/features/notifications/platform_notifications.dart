@@ -1,12 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// `timezone` is a transitive dependency of flutter_local_notifications and is
-// required to build the plugin's TZDateTime. pubspec.yaml is owned elsewhere,
-// so declaring it as a direct dependency is out of scope for this feature.
-// ignore: depend_on_referenced_packages
 import 'package:timezone/data/latest.dart' as tzdata;
-// ignore: depend_on_referenced_packages
 import 'package:timezone/timezone.dart' as tz;
 
 /// The seam between the reminder feature and the notifications plugin.
@@ -34,25 +29,28 @@ abstract class NotificationPlatform {
 /// Only Android and iOS are wired; every other platform reports unsupported
 /// because the plugin has no web support and only partial desktop support.
 class FlutterLocalNotificationsPlatform implements NotificationPlatform {
-  FlutterLocalNotificationsPlatform({FlutterLocalNotificationsPlugin? plugin})
-    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
-
   static const String _channelId = 'chat_reminder';
   static const int _reminderId = 1001;
   static const String _defaultChannelName = 'Chat reminders';
 
-  final FlutterLocalNotificationsPlugin _plugin;
+  /// The timezone database is process-wide and only needed once a schedule is
+  /// actually requested, so it is not part of the (lazy) startup path.
+  static bool _timeZonesInitialised = false;
+
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
   String _channelName = _defaultChannelName;
-  bool _timeZonesInitialised = false;
 
   @override
-  bool get isSupported => !kIsWeb;
+  bool get isSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
 
   @override
   Future<void> init({required String channelName}) async {
     if (!isSupported) return;
     _channelName = channelName;
-    _ensureTimeZones();
     const AndroidInitializationSettings androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const DarwinInitializationSettings darwinSettings =
@@ -158,7 +156,7 @@ class FlutterLocalNotificationsPlatform implements NotificationPlatform {
     await _plugin.cancel(_reminderId);
   }
 
-  void _ensureTimeZones() {
+  static void _ensureTimeZones() {
     if (_timeZonesInitialised) return;
     tzdata.initializeTimeZones();
     _timeZonesInitialised = true;

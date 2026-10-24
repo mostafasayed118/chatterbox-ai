@@ -3,6 +3,16 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 
+/// Shared call counters.
+///
+/// Several [FakeAiService] instances can point at the same counter so a test
+/// can observe how often the backend was asked for the model list even when
+/// the provider recreates the service on every configuration change.
+class ServiceCallCounter {
+  int listModelsCalls = 0;
+  int completeCalls = 0;
+}
+
 /// One recorded [AiService.complete] call.
 class AiCall {
   const AiCall({
@@ -25,12 +35,14 @@ class AiCall {
       'AiCall($modelId, ${history.length} turns, $maxTokens tokens)';
 }
 
-/// In-memory [AiService] for the chat feature tests.
+/// In-memory [AiService] for every test that needs a fake backend.
 ///
 /// Records every call so a test can assert on the model id, the conversation
-/// history and the token budget that reached the backend.
+/// history and the token budget that reached the backend, and exposes optional
+/// gates so a test can hold a request in flight.
 class FakeAiService extends AiService {
   FakeAiService({
+    ServiceCallCounter? counter,
     List<AiModel>? models,
     this.reply = const AiReply(content: defaultReplyContent),
     this.error,
@@ -39,7 +51,8 @@ class FakeAiService extends AiService {
     this.streamChunks,
     this.streamDelay,
     this.streamController,
-  }) : models = models ?? defaultModels;
+  }) : counter = counter ?? ServiceCallCounter(),
+       models = models ?? defaultModels;
 
   /// Content of the default successful reply.
   static const String defaultReplyContent = 'Hello from the fake model';
@@ -64,6 +77,9 @@ class FakeAiService extends AiService {
       displayName: 'Nemotron',
     ),
   ];
+
+  /// The counters this service writes to.
+  final ServiceCallCounter counter;
 
   /// Models returned by [listModels].
   List<AiModel> models;
@@ -93,18 +109,33 @@ class FakeAiService extends AiService {
   /// observe whether the chat layer cancelled its subscription.
   StreamController<AiStreamEvent>? streamController;
 
-  /// Every [complete] call, in the order they were made.
+  /// Every [complete] and [stream] call, in the order they were made.
   final List<AiCall> calls = <AiCall>[];
 
   /// How many times [listModels] was called.
-  int listModelsCalls = 0;
+  int get listModelsCalls => counter.listModelsCalls;
 
-  /// The most recent [complete] call, or null when there was none.
+  /// How many times [complete] was called.
+  int get completeCalls => counter.completeCalls;
+
+  /// Whether [dispose] was called.
+  bool disposed = false;
+
+  /// The most recent [complete] or [stream] call, or null when there was none.
   AiCall? get lastCall => calls.isEmpty ? null : calls.last;
+
+  /// The model id of the last call.
+  String? get lastModelId => lastCall?.modelId;
+
+  /// The history of the last call.
+  List<AiTurn>? get lastHistory => lastCall?.history;
+
+  /// The token budget of the last call.
+  int? get lastMaxTokens => lastCall?.maxTokens;
 
   @override
   Future<List<AiModel>> listModels() async {
-    listModelsCalls++;
+    counter.listModelsCalls++;
     final Completer<List<AiModel>>? gate = modelsGate;
     if (gate != null) return gate.future;
     final AiException? failure = error;
@@ -118,6 +149,7 @@ class FakeAiService extends AiService {
     required List<AiTurn> history,
     int maxTokens = 1024,
   }) async {
+    counter.completeCalls++;
     calls.add(
       AiCall(
         modelId: modelId,
@@ -185,5 +217,7 @@ class FakeAiService extends AiService {
   }
 
   @override
-  void dispose() {}
+  void dispose() {
+    disposed = true;
+  }
 }

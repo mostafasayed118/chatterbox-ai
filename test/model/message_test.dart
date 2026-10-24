@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/features/chat_gemini/model/message.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -33,43 +33,6 @@ void main() {
         const Message(text: 'ok', role: MessageRole.assistant).isError,
         isFalse,
       );
-    });
-
-    test('copyWith changes only the named field', () {
-      const Message original = Message(
-        text: 'original',
-        role: MessageRole.assistant,
-        status: MessageStatus.sent,
-        reasoning: 'because',
-        error: 'boom',
-      );
-
-      final Message copy = original.copyWith(text: 'changed');
-
-      expect(copy.text, 'changed');
-      expect(copy.role, MessageRole.assistant);
-      expect(copy.status, MessageStatus.sent);
-      expect(copy.reasoning, 'because');
-      expect(copy.error, 'boom');
-    });
-
-    test('copyWith can change role, status, reasoning and error', () {
-      const Message original = Message(text: 'body', role: MessageRole.user);
-
-      final Message copy = original.copyWith(
-        role: MessageRole.assistant,
-        status: MessageStatus.error,
-        reasoning: 'thinking',
-        error: 'boom',
-      );
-
-      expect(copy.text, 'body');
-      expect(copy.role, MessageRole.assistant);
-      expect(copy.status, MessageStatus.error);
-      expect(copy.reasoning, 'thinking');
-      expect(copy.error, 'boom');
-      expect(copy.isUser, isFalse);
-      expect(copy.isError, isTrue);
     });
 
     test('same field values produce equal messages', () {

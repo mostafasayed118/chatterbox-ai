@@ -1,5 +1,8 @@
+import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +35,20 @@ Future<SharedPreferences> pumpHomeScreen(
         sharedPreferencesProvider.overrideWithValue(prefs),
         aiServiceProvider.overrideWithValue(fake),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
+        theme: lightModeTheme,
+        darkTheme: darkModeTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: HomeScreen(),
+        routes: <String, WidgetBuilder>{
+          AppRoutes.onboarding:
+              (_) => const Scaffold(body: Text('onboarding screen')),
+          AppRoutes.conversations:
+              (_) => const Scaffold(body: Text('conversations screen')),
+          AppRoutes.settings:
+              (_) => const Scaffold(body: Text('settings screen')),
+        },
+        home: const HomeScreen(),
       ),
     ),
   );

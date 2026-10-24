@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/ai/base_url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -67,6 +68,25 @@ void main() {
   group('ApiConfig.environmentBaseUrl', () {
     test('is the default base url when RIVER_BASE_URL is not supplied', () {
       expect(ApiConfig.environmentBaseUrl, ApiConfig.defaultBaseUrl);
+    });
+  });
+
+  group('ApiConfig.resolvedEnvironmentBaseUrl', () {
+    test('falls back to the default when nothing was supplied', () {
+      expect(ApiConfig.resolvedEnvironmentBaseUrl, ApiConfig.defaultBaseUrl);
+    });
+
+    test('always satisfies the shared base URL policy', () {
+      final BaseUrlValidation validation = validateBaseUrl(
+        ApiConfig.resolvedEnvironmentBaseUrl,
+      );
+
+      expect(validation.isValid, isTrue);
+      expect(
+        validation.normalized,
+        ApiConfig.resolvedEnvironmentBaseUrl,
+        reason: 'the resolved value must already be normalized',
+      );
     });
   });
 

@@ -1,6 +1,7 @@
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/chat_container.dart';
 import '../helpers/fake_ai_service.dart';
 
 /// Proves the Arabic locale is wired end to end: the delegates resolve, the
@@ -26,21 +28,14 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final prefs = await SharedPreferences.getInstance();
-    final container = ProviderContainer(
-      overrides: <Override>[
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        aiServiceProvider.overrideWithValue(FakeAiService()),
-      ],
-    );
-    addTearDown(container.dispose);
+    final container = await buildChatContainer();
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
           locale: locale,
+          theme: lightModeTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const HomeScreen(),
@@ -62,6 +57,29 @@ void main() {
       AppLocalizationsAr().sendMessage,
       isNot(AppLocalizationsEn().sendMessage),
     );
+  });
+
+  test('the privacy and theme strings are localized in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.privacyPolicyLocation, isNotEmpty);
+    expect(ar.privacyPolicyLocation, isNotEmpty);
+    expect(ar.privacyPolicyLocation, isNot(en.privacyPolicyLocation));
+    expect(en.settingsThemeSystem, isNotEmpty);
+    expect(ar.settingsThemeSystem, isNotEmpty);
+  });
+
+  test('the model capability labels are localized in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.modelCapabilityVision, isNotEmpty);
+    expect(ar.modelCapabilityVision, isNotEmpty);
+    expect(ar.modelCapabilityVision, isNot(en.modelCapabilityVision));
+    expect(en.modelCapabilityReasoning, isNotEmpty);
+    expect(ar.modelCapabilityReasoning, isNotEmpty);
+    expect(ar.modelCapabilityReasoning, isNot(en.modelCapabilityReasoning));
   });
 
   testWidgets('the Arabic UI renders Arabic copy, not English', (tester) async {
@@ -98,28 +116,21 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final prefs = await SharedPreferences.getInstance();
     final fake = FakeAiService(
       models: FakeAiService.widgetModels,
       error: const AiException(AiErrorType.server, 'the model exploded'),
     );
-    final container = ProviderContainer(
-      overrides: <Override>[
-        sharedPreferencesProvider.overrideWithValue(prefs),
-        aiServiceProvider.overrideWithValue(fake),
-      ],
-    );
-    addTearDown(container.dispose);
+    final container = await buildChatContainer(fake: fake);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
-          locale: Locale('ar'),
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          theme: lightModeTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: HomeScreen(),
+          home: const HomeScreen(),
         ),
       ),
     );
@@ -157,6 +168,6 @@ void main() {
 
     await second.read(localeProvider.notifier).select(null);
     expect(second.read(localeProvider), isNull);
-    expect(prefs.getString('app.locale'), isNull);
+    expect(prefs.getString(LocaleNotifier.storageKey), isNull);
   });
 }

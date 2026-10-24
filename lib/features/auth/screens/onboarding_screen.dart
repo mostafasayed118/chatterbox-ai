@@ -1,5 +1,6 @@
+import 'package:chat_ai_app/app/routes.dart';
+import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
-import 'package:chat_ai_app/core/utils/app_colors.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -27,7 +28,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             content: SingleChildScrollView(
               child: Text(
                 '${l10n.privacyConsentBody}\n\n'
-                'The full policy ships with the app source as PRIVACY.md.',
+                '${l10n.privacyPolicyLocation}',
               ),
             ),
             actions: <Widget>[
@@ -38,6 +39,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ],
           ),
     );
+  }
+
+  Future<void> _continue() async {
+    await ref.read(onboardingCompletedProvider.notifier).complete();
+    if (!mounted) return;
+    await Navigator.of(
+      context,
+    ).pushNamedAndRemoveUntil(AppRoutes.chat, (_) => false);
   }
 
   @override
@@ -55,104 +64,112 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 l10n.onboardingTitle,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                  color: AppColors.primaryColor,
-                  fontSize: 23,
+                  color: Theme.of(context).colorScheme.primary,
+                  fontSize: FontSize.extraLarge,
                 ),
               ),
               const SizedBox(height: 10),
               Text(
                 l10n.onboardingSubtitle,
-                style: Theme.of(context).textTheme.bodySmall!.copyWith(
-                  color:
-                      Theme.of(context).brightness == Brightness.dark
-                          ? AppColors.whiteColor
-                          : AppColors.greyLightColor,
-                ),
+                style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               Image.asset(AppAssets.onboarding, height: 220),
               const SizedBox(height: 16),
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 4,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      // The whole row toggles the box. The policy link used to
-                      // live inside the tile, so tapping the middle of the row
-                      // opened the dialog instead of ticking the box.
-                      InkWell(
-                        onTap: () => setState(() => _accepted = !_accepted),
-                        child: Row(
-                          children: <Widget>[
-                            Checkbox(
-                              value: _accepted,
-                              onChanged:
-                                  (value) => setState(
-                                    () => _accepted = value ?? false,
-                                  ),
-                            ),
-                            Expanded(
-                              child: Text(
-                                l10n.privacyAccept,
-                                style: Theme.of(context).textTheme.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: TextButton(
-                          onPressed: _showPolicy,
-                          child: Text(l10n.privacyPolicyLink),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              _ConsentCard(
+                accepted: _accepted,
+                onChanged: (value) => setState(() => _accepted = value),
+                onShowPolicy: _showPolicy,
               ),
               const SizedBox(height: 16),
-              ElevatedButton(
-                // Disabled until the privacy notice is accepted.
-                onPressed:
-                    _accepted
-                        ? () async {
-                          await ref
-                              .read(onboardingCompletedProvider.notifier)
-                              .complete();
-                          if (!context.mounted) return;
-                          await Navigator.of(context).pushNamed('/chat');
-                        }
-                        : null,
-                style: Theme.of(context).elevatedButtonTheme.style,
-                child: SizedBox(
-                  height: 50,
-                  width: 290,
-                  child: Row(
-                    children: <Widget>[
-                      const Spacer(),
-                      Text(
-                        l10n.continueButton,
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                      const Spacer(),
-                      const Icon(
-                        Icons.arrow_forward,
-                        color: AppColors.whiteColor,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              _ContinueButton(onPressed: _accepted ? _continue : null),
               const SizedBox(height: 24),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ConsentCard extends StatelessWidget {
+  const _ConsentCard({
+    required this.accepted,
+    required this.onChanged,
+    required this.onShowPolicy,
+  });
+
+  final bool accepted;
+  final ValueChanged<bool> onChanged;
+  final VoidCallback onShowPolicy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            // The whole row toggles the box. The policy link used to live
+            // inside the tile, so tapping the middle of the row opened the
+            // dialog instead of ticking the box.
+            InkWell(
+              onTap: () => onChanged(!accepted),
+              child: Row(
+                children: <Widget>[
+                  Checkbox(
+                    value: accepted,
+                    onChanged: (value) => onChanged(value ?? false),
+                  ),
+                  Expanded(
+                    child: Text(
+                      l10n.privacyAccept,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: onShowPolicy,
+                child: Text(l10n.privacyPolicyLink),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ContinueButton extends StatelessWidget {
+  const _ContinueButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ElevatedButton(
+      // Disabled until the privacy notice is accepted.
+      onPressed: onPressed,
+      style: Theme.of(context).elevatedButtonTheme.style,
+      child: SizedBox(
+        height: 50,
+        width: 290,
+        child: Row(
+          children: <Widget>[
+            const Spacer(),
+            Text(l10n.continueButton),
+            const Spacer(),
+            const Icon(Icons.arrow_forward),
+          ],
         ),
       ),
     );

@@ -1,5 +1,11 @@
 import 'ai_model.dart';
 
+/// Defaults shared by every [AiService] implementation.
+abstract final class AiDefaults {
+  /// Token budget for one completion.
+  static const int maxTokens = 1024;
+}
+
 /// Failure categories surfaced to the UI.
 ///
 /// Every transport or protocol problem is mapped onto one of these so the
@@ -66,7 +72,6 @@ class AiReply {
     this.finishReason,
     this.promptTokens,
     this.completionTokens,
-    this.reasoningTokens,
   });
 
   /// The assistant's answer. May be empty when the provider only produced
@@ -81,9 +86,6 @@ class AiReply {
 
   final int? promptTokens;
   final int? completionTokens;
-
-  /// Tokens the provider spent on reasoning, when it reports them.
-  final int? reasoningTokens;
 
   @override
   String toString() => 'AiReply(content: ${content.length} chars)';
@@ -110,8 +112,6 @@ class AiStreamEvent {
   /// Provider `finish_reason`, when the provider reported one.
   final String? finishReason;
 
-  bool get isEmpty => contentDelta.isEmpty && reasoningDelta.isEmpty && !done;
-
   @override
   String toString() => 'AiStreamEvent(+${contentDelta.length}, done: $done)';
 }
@@ -129,7 +129,7 @@ abstract class AiService {
   Future<AiReply> complete({
     required String modelId,
     required List<AiTurn> history,
-    int maxTokens = 1024,
+    int maxTokens = AiDefaults.maxTokens,
   });
 
   /// Streams a completion over [history].
@@ -140,7 +140,7 @@ abstract class AiService {
   Stream<AiStreamEvent> stream({
     required String modelId,
     required List<AiTurn> history,
-    int maxTokens = 1024,
+    int maxTokens = AiDefaults.maxTokens,
   }) async* {
     final reply = await complete(
       modelId: modelId,

@@ -1,0 +1,55 @@
+import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/widgets/composer.dart';
+import 'package:chat_ai_app/features/chat/widgets/home_app_bar.dart';
+import 'package:chat_ai_app/features/chat/widgets/message_list.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The chat screen: app bar, transcript and composer.
+class HomeScreen extends ConsumerStatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text;
+    if (text.trim().isEmpty) return;
+    // Bail out BEFORE clearing the field: a submit while a request is in
+    // flight must not silently destroy what the user typed.
+    if (ref.read(chatProvider).isSending) return;
+    _controller.clear();
+    await ref.read(chatProvider.notifier).send(text);
+  }
+
+  void _usePrompt(String prompt) {
+    _controller.text = prompt;
+    _controller.selection = TextSelection.collapsed(offset: prompt.length);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // No watch here: the app bar, transcript and composer each subscribe to
+    // exactly the slice of chat state they render.
+    return Scaffold(
+      appBar: const HomeAppBar(),
+      body: Column(
+        children: <Widget>[
+          Expanded(child: MessageList(onPromptSelected: _usePrompt)),
+          Composer(controller: _controller, onSend: _send),
+        ],
+      ),
+    );
+  }
+}

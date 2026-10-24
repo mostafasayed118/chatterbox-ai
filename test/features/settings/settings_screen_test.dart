@@ -1,7 +1,15 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
@@ -25,7 +33,11 @@ void main() {
     platform = FakeNotificationPlatform();
   });
 
-  Future<ProviderContainer> pumpSettings(WidgetTester tester) async {
+  Future<ProviderContainer> pumpSettings(
+    WidgetTester tester, {
+    KeyStore? store,
+    List<Widget>? extraTiles,
+  }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
     tester.view.physicalSize = const Size(1000, 2400);
@@ -36,7 +48,7 @@ void main() {
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(prefs),
-        keyStoreProvider.overrideWithValue(keyStore),
+        keyStoreProvider.overrideWithValue(store ?? keyStore),
         notificationPlatformProvider.overrideWithValue(platform),
       ],
     );
@@ -45,10 +57,14 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: SettingsScreen(),
+          home: SettingsScreen(
+            extraTiles:
+                extraTiles ??
+                const <Widget>[ChatDataTile(), ReminderSettingsTile()],
+          ),
         ),
       ),
     );
@@ -83,6 +99,27 @@ void main() {
       await drainSnackBar(tester);
     });
 
+    testWidgets('a key that cannot be stored securely is reported', (
+      tester,
+    ) async {
+      final _FailingKeyStore failing = _FailingKeyStore();
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        store: failing,
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.pump();
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+
+      expect(failing.value, 'rv_secret');
+      expect(container.read(keyStorageFailedProvider), isTrue);
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsOneWidget);
+
+      await drainSnackBar(tester);
+    });
+
     testWidgets('the remove key button clears the stored key', (tester) async {
       final ProviderContainer container = await pumpSettings(tester);
 
@@ -101,24 +138,230 @@ void main() {
       await drainSnackBar(tester);
     });
 
-    testWidgets('the theme segmented button sets the theme', (tester) async {
-      final ProviderContainer container = await pumpSettings(tester);
+    testWidgets(
+      'the theme segmented button covers every mode and persists it',
+      (tester) async {
+        final ProviderContainer container = await pumpSettings(tester);
 
-      expect(container.read(themeProvider), ThemeMode.light);
+        expect(container.read(themeProvider), ThemeMode.light);
 
-      await tester.tap(find.text(enL10n.settingsThemeDark));
-      await tester.pump();
-      expect(container.read(themeProvider), ThemeMode.dark);
+        await tester.tap(find.text(enL10n.settingsThemeDark));
+        await tester.pump();
+        expect(container.read(themeProvider), ThemeMode.dark);
+        expect(prefs.getString(ThemeNotifier.storageKey), 'dark');
 
-      await tester.tap(find.text(enL10n.settingsThemeLight));
-      await tester.pump();
-      expect(container.read(themeProvider), ThemeMode.light);
-    });
+        // "System" is also the language dropdown label, so scope the tap to the
+        // theme segments.
+        await tester.tap(
+          find.descendant(
+            of: find.byType(SegmentedButton<ThemeMode>),
+            matching: find.text(enL10n.settingsThemeSystem),
+          ),
+        );
+        await tester.pump();
+        expect(container.read(themeProvider), ThemeMode.system);
+        expect(prefs.getString(ThemeNotifier.storageKey), 'system');
+
+        await tester.tap(find.text(enL10n.settingsThemeLight));
+        await tester.pump();
+        expect(container.read(themeProvider), ThemeMode.light);
+        expect(prefs.getString(ThemeNotifier.storageKey), 'light');
+      },
+    );
 
     testWidgets('shows the security note', (tester) async {
       await pumpSettings(tester);
 
       expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
+    });
+
+    testWidgets('renders only the injected feature tiles', (tester) async {
+      await pumpSettings(
+        tester,
+        extraTiles: const <Widget>[Text('custom-tile')],
+      );
+
+      expect(find.text('custom-tile'), findsOneWidget);
+      expect(find.byType(SwitchListTile), findsNothing);
+      expect(find.text(enL10n.settingsClearAllChats), findsNothing);
+    });
+
+    testWidgets('the chat clear action only clears after confirmation', (
+      tester,
+    ) async {
+      await PrefsConversationStore(prefs).saveAll(<Conversation>[
+        const Conversation(
+          id: 'c1',
+          messages: <Message>[
+            Message(text: 'saved message', role: MessageRole.user),
+          ],
+          updatedAtMs: 1,
+        ),
+      ]);
+      await PrefsConversationStore(prefs).saveActiveId('c1');
+      // A legacy whole-history blob would survive a clear that only used the
+      // single-chat copy or skipped the store's clear().
+      await prefs.setString(
+        ConversationStore.conversationsKey,
+        Conversation.encodeAll(<Conversation>[
+          const Conversation(
+            id: 'legacy',
+            messages: <Message>[],
+            updatedAtMs: 1,
+          ),
+        ]),
+      );
+
+      final ProviderContainer container = await pumpSettings(tester);
+      expect(container.read(chatProvider).messages, hasLength(1));
+
+      await tester.ensureVisible(find.byType(ChatDataTile));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(enL10n.settingsClearAllChats));
+      await tester.pumpAndSettle();
+
+      expect(find.text(enL10n.deleteAllChatsConfirmTitle), findsOneWidget);
+      expect(find.text(enL10n.deleteAllChatsConfirmBody), findsOneWidget);
+      await tester.tap(find.text(enL10n.cancel));
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(chatProvider).messages,
+        hasLength(1),
+        reason: 'cancelling must not clear the transcript',
+      );
+
+      await tester.tap(find.text(enL10n.settingsClearAllChats));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(enL10n.deleteAllChatsConfirm));
+      await tester.pumpAndSettle();
+
+      expect(container.read(chatProvider).messages, isEmpty);
+      expect(
+        container.read(chatProvider).conversations,
+        hasLength(1),
+        reason: 'clearing starts over with one fresh thread',
+      );
+      expect(
+        prefs.getString(ConversationStore.conversationsKey),
+        isNull,
+        reason: 'the legacy blob must be removed by delete-all',
+      );
+    });
+
+    testWidgets('an invalid base URL shows an inline error and is not saved', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'http://api.river.ai/v1',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+
+      expect(find.text(enL10n.baseUrlErrorInsecure), findsOneWidget);
+      expect(container.read(baseUrlProvider), ApiConfig.environmentBaseUrl);
+      expect(prefs.getString(BaseUrlNotifier.storageKey), isNull);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('changing the host asks for confirmation first', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://evil.example/v1',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pumpAndSettle();
+
+      expect(find.text(enL10n.settingsBaseUrlHostChangedTitle), findsOneWidget);
+      expect(
+        find.text(enL10n.settingsBaseUrlHostChangedBody('evil.example')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(enL10n.cancel));
+      await tester.pumpAndSettle();
+
+      expect(find.text(enL10n.settingsBaseUrlHostChangedTitle), findsNothing);
+      expect(container.read(baseUrlProvider), ApiConfig.environmentBaseUrl);
+      expect(prefs.getString(BaseUrlNotifier.storageKey), isNull);
+      expect(keyStore.value, isNull);
+    });
+
+    testWidgets('cancelling the origin confirmation saves nothing', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://evil.example/v1',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(enL10n.cancel));
+      await tester.pumpAndSettle();
+
+      expect(keyStore.value, isNull);
+      expect(container.read(apiKeyProvider), isEmpty);
+      expect(container.read(baseUrlProvider), ApiConfig.environmentBaseUrl);
+      expect(prefs.getString(BaseUrlNotifier.storageKey), isNull);
+    });
+
+    testWidgets('confirming the host change saves the new base URL', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://proxy.example/v1/',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(enL10n.settingsBaseUrlHostChangedConfirm));
+      await tester.pumpAndSettle();
+
+      expect(container.read(baseUrlProvider), 'https://proxy.example/v1');
+      expect(
+        prefs.getString(BaseUrlNotifier.storageKey),
+        'https://proxy.example/v1',
+      );
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('changing only the port asks for confirmation', (tester) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://api.river.ai:8443/v1',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(enL10n.settingsBaseUrlHostChangedBody('api.river.ai:8443')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text(enL10n.settingsBaseUrlHostChangedConfirm));
+      await tester.pumpAndSettle();
+
+      expect(container.read(baseUrlProvider), 'https://api.river.ai:8443/v1');
+
+      await drainSnackBar(tester);
     });
 
     testWidgets('enabling the reminder schedules the localized copy', (
@@ -137,4 +380,23 @@ void main() {
       expect(platform.initialisedChannelName, en.reminderToggle);
     });
   });
+}
+
+class _FailingKeyStore implements KeyStore {
+  String? value;
+
+  @override
+  Future<String?> read() async => value;
+
+  @override
+  Future<bool> write(String value) async {
+    this.value = value;
+    return false;
+  }
+
+  @override
+  Future<bool> delete() async {
+    value = null;
+    return true;
+  }
 }

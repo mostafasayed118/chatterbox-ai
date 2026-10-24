@@ -1,9 +1,12 @@
+import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
-import 'package:chat_ai_app/features/chat_gemini/screens/conversations_screen.dart';
-import 'package:chat_ai_app/features/chat_gemini/screens/home_screen.dart';
+import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -31,12 +34,15 @@ class MyApp extends ConsumerWidget {
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      initialRoute: onboarded ? '/chat' : '/onboarding',
+      initialRoute: onboarded ? AppRoutes.chat : AppRoutes.onboarding,
       routes: <String, WidgetBuilder>{
-        '/onboarding': (_) => const OnboardingScreen(),
-        '/chat': (_) => const HomeScreen(),
-        '/conversations': (_) => const ConversationsScreen(),
-        '/settings': (_) => const SettingsScreen(),
+        AppRoutes.onboarding: (_) => const OnboardingScreen(),
+        AppRoutes.chat: (_) => const HomeScreen(),
+        AppRoutes.conversations: (_) => const ConversationsScreen(),
+        AppRoutes.settings:
+            (_) => const SettingsScreen(
+              extraTiles: <Widget>[ChatDataTile(), ReminderSettingsTile()],
+            ),
       },
     );
   }

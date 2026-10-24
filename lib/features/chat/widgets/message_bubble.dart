@@ -1,0 +1,208 @@
+import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/features/chat/widgets/answer_parts.dart';
+import 'package:chat_ai_app/features/chat/widgets/code_block.dart';
+import 'package:chat_ai_app/features/chat/widgets/retry_button.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+/// Bubble markdown sheets, keyed by brightness and foreground, so a visible
+/// bubble does not rebuild the whole sheet on every frame.
+final Map<({Brightness brightness, Color foreground}), MarkdownStyleSheet>
+_markdownStyleSheets =
+    <({Brightness brightness, Color foreground}), MarkdownStyleSheet>{};
+
+@visibleForTesting
+MarkdownStyleSheet markdownStyleFor(ThemeData theme, Color foreground) {
+  return _markdownStyleSheets.putIfAbsent(
+    (brightness: theme.brightness, foreground: foreground),
+    () {
+      return MarkdownStyleSheet.fromTheme(theme).copyWith(
+        p: TextStyle(fontSize: FontSize.small, color: foreground),
+        code: TextStyle(
+          fontSize: FontSize.extraSmall,
+          backgroundColor: foreground.withValues(alpha: 0.12),
+          color: foreground,
+        ),
+        codeblockDecoration: BoxDecoration(
+          color: foreground.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        blockquoteDecoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: foreground.withValues(alpha: 0.4),
+              width: 3,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// One saved turn. Assistant answers render markdown; user turns stay plain.
+class MessageBubble extends StatelessWidget {
+  const MessageBubble({super.key, required this.message, required this.isLast});
+
+  final Message message;
+
+  /// Whether this is the newest turn - only the newest turn may be retried.
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    // Both app themes register ChatPalette.
+    final palette = Theme.of(context).extension<ChatPalette>()!;
+    final isUser = message.isUser;
+
+    final Color background;
+    final Color foreground;
+    if (isUser) {
+      background = palette.userBubble;
+      foreground = palette.onUserBubble;
+    } else if (message.isError) {
+      background = palette.errorSurface;
+      foreground = palette.onErrorSurface;
+    } else {
+      background = palette.assistantBubble;
+      foreground = palette.onAssistantBubble;
+    }
+
+    final String reasoning = (message.reasoning ?? '').trim();
+
+    return Semantics(
+      label:
+          isUser
+              ? l10n.youSaid
+              : (message.isError ? l10n.errorLabel : l10n.aiSaid),
+      child: AnswerBubbleFrame(
+        outgoing: isUser,
+        background: background,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            if (!isUser && reasoning.isNotEmpty) ...[
+              ReasoningPanel(text: reasoning),
+              const SizedBox(height: 6),
+            ],
+            if (isUser || message.isError)
+              _MessageText(
+                message: message,
+                foreground: foreground,
+                isUser: isUser,
+              )
+            else
+              _AnswerBody(message: message, foreground: foreground),
+            if (!isUser && !message.isError && message.truncated)
+              _TruncatedNotice(color: palette.onAssistantBubbleMuted),
+            if (!isUser && message.text.trim().isNotEmpty)
+              CopyAnswerButton(text: message.text, foreground: foreground),
+            if (message.isError && isLast) RetryButton(foreground: foreground),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageText extends StatelessWidget {
+  const _MessageText({
+    required this.message,
+    required this.foreground,
+    required this.isUser,
+  });
+
+  final Message message;
+  final Color foreground;
+  final bool isUser;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Text(
+      // App-generated failures are tagged with a code because the chat layer
+      // has no BuildContext; provider text is passed through as-is.
+      switch (message.errorCode) {
+        ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
+        ChatErrorCode.notConfigured => l10n.errorNotConfigured,
+        ChatErrorCode.network => l10n.errorNetwork,
+        ChatErrorCode.unauthorized => l10n.errorUnauthorized,
+        ChatErrorCode.rateLimited => l10n.errorRateLimited,
+        ChatErrorCode.invalidRequest => l10n.errorInvalidRequest,
+        ChatErrorCode.server => l10n.errorServer,
+        ChatErrorCode.unknown => l10n.errorUnknown,
+        null => message.text,
+      },
+      style: TextStyle(
+        fontSize: FontSize.small,
+        fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
+        color: foreground,
+      ),
+    );
+  }
+}
+
+class _AnswerBody extends StatelessWidget {
+  const _AnswerBody({required this.message, required this.foreground});
+
+  final Message message;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final palette = Theme.of(context).extension<ChatPalette>()!;
+    return MarkdownBody(
+      data: message.text,
+      selectable: true,
+      // Fenced blocks are forced LTR: an RTL layout would otherwise reorder
+      // operators and punctuation.
+      builders: <String, MarkdownElementBuilder>{
+        'pre': LtrCodeBlockBuilder(foreground: foreground),
+      },
+      // None of the provider's content is trusted enough to fetch an arbitrary
+      // URL or read a local file from a markdown image.
+      imageBuilder: (uri, title, alt) {
+        final String label = (alt ?? '').trim();
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Text(
+            label.isEmpty ? l10n.imageNotShown : label,
+            style: TextStyle(
+              fontSize: FontSize.tiny,
+              fontStyle: FontStyle.italic,
+              color: palette.onAssistantBubbleMuted,
+            ),
+          ),
+        );
+      },
+      styleSheet: markdownStyleFor(Theme.of(context), foreground),
+    );
+  }
+}
+
+class _TruncatedNotice extends StatelessWidget {
+  const _TruncatedNotice({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(
+        l10n.answerTruncated,
+        style: TextStyle(
+          fontSize: FontSize.micro,
+          fontStyle: FontStyle.italic,
+          color: color,
+        ),
+      ),
+    );
+  }
+}

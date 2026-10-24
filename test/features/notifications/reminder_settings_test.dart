@@ -1,6 +1,7 @@
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
+import 'package:chat_ai_app/features/notifications/reminder_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,10 +13,17 @@ void main() {
   late FakeNotificationPlatform platform;
   late ProviderContainer container;
 
-  Future<void> setUpContainer({bool permissionResult = true}) async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
+  Future<void> setUpContainer({
+    bool permissionResult = true,
+    bool failScheduling = false,
+    Map<String, Object> initialValues = const <String, Object>{},
+  }) async {
+    SharedPreferences.setMockInitialValues(initialValues);
     prefs = await SharedPreferences.getInstance();
-    platform = FakeNotificationPlatform(permissionResult: permissionResult);
+    platform = FakeNotificationPlatform(
+      permissionResult: permissionResult,
+      failScheduling: failScheduling,
+    );
     container = ProviderContainer(
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(prefs),
@@ -51,7 +59,7 @@ void main() {
       expect(platform.scheduled.single.minute, 0);
       expect(readSettings().enabled, isTrue);
       expect(readSettings().permissionDenied, isFalse);
-      expect(prefs.getBool('notifications.reminder_enabled'), isTrue);
+      expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
     });
 
     test('a denied permission keeps the reminder off and flags it', () async {
@@ -62,8 +70,47 @@ void main() {
       expect(readSettings().enabled, isFalse);
       expect(readSettings().permissionDenied, isTrue);
       expect(platform.scheduled, isEmpty);
-      expect(prefs.getBool('notifications.reminder_enabled'), isFalse);
+      expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
     });
+
+    test(
+      'a scheduling failure keeps the reminder off and reports it',
+      () async {
+        await setUpContainer(failScheduling: true);
+
+        final bool result = await readNotifier().setEnabled(true);
+
+        expect(result, isFalse);
+        expect(readSettings().enabled, isFalse);
+        expect(readSettings().permissionDenied, isFalse);
+        expect(prefs.getBool(ReminderStore.enabledKey), isNot(true));
+        expect(platform.scheduled, isEmpty);
+      },
+    );
+
+    test(
+      'a failed setTime keeps the previous time in state and prefs',
+      () async {
+        await setUpContainer(
+          failScheduling: true,
+          initialValues: const <String, Object>{
+            ReminderStore.enabledKey: true,
+            ReminderStore.hourKey: 9,
+            ReminderStore.minuteKey: 0,
+          },
+        );
+
+        final bool result = await readNotifier().setTime(18, 30);
+
+        expect(result, isFalse);
+        expect(readSettings().enabled, isTrue);
+        expect(readSettings().hour, 9);
+        expect(readSettings().minute, 0);
+        expect(prefs.getInt(ReminderStore.hourKey), 9);
+        expect(prefs.getInt(ReminderStore.minuteKey), 0);
+        expect(platform.scheduled, isEmpty);
+      },
+    );
 
     test('disabling cancels the reminder', () async {
       await setUpContainer();
@@ -73,7 +120,7 @@ void main() {
 
       expect(platform.cancelCalls, 1);
       expect(readSettings().enabled, isFalse);
-      expect(prefs.getBool('notifications.reminder_enabled'), isFalse);
+      expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
     });
 
     test('setTime persists and reschedules while enabled', () async {
@@ -82,8 +129,8 @@ void main() {
 
       await readNotifier().setTime(18, 30);
 
-      expect(prefs.getInt('notifications.reminder_hour'), 18);
-      expect(prefs.getInt('notifications.reminder_minute'), 30);
+      expect(prefs.getInt(ReminderStore.hourKey), 18);
+      expect(prefs.getInt(ReminderStore.minuteKey), 30);
       expect(readSettings().hour, 18);
       expect(readSettings().minute, 30);
       expect(platform.scheduled, hasLength(2));
@@ -108,7 +155,7 @@ void main() {
         expect(platform.scheduled.single.title, 'ChatterBox AI');
         expect(platform.scheduled.single.body, 'تذكيرك اليومي بالمحادثة.');
         expect(platform.initialisedChannelName, 'تذكير يومي');
-        expect(prefs.getString('notifications.reminder_language'), 'ar');
+        expect(prefs.getString(ReminderStore.languageKey), 'ar');
         expect(readSettings().enabled, isTrue);
       },
     );
@@ -138,7 +185,7 @@ void main() {
       expect(platform.scheduled.last.title, 'ChatterBox AI');
       expect(platform.scheduled.last.body, 'تذكيرك اليومي بالمحادثة.');
       expect(platform.initialisedChannelName, 'تذكير يومي');
-      expect(prefs.getString('notifications.reminder_language'), 'ar');
+      expect(prefs.getString(ReminderStore.languageKey), 'ar');
     });
 
     test(
@@ -158,8 +205,8 @@ void main() {
         expect(readSettings().permissionDenied, isTrue);
         expect(platform.cancelCalls, 1);
         expect(platform.scheduled, isEmpty);
-        expect(prefs.getBool('notifications.reminder_enabled'), isFalse);
-        expect(prefs.getString('notifications.reminder_language'), isNull);
+        expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
+        expect(prefs.getString(ReminderStore.languageKey), isNull);
       },
     );
 
@@ -183,7 +230,7 @@ void main() {
       expect(platform.scheduled, hasLength(2));
       expect(platform.scheduled.last.body, 'تذكيرك اليومي بالمحادثة.');
       expect(platform.initialisedChannelName, 'تذكير يومي');
-      expect(prefs.getString('notifications.reminder_language'), 'ar');
+      expect(prefs.getString(ReminderStore.languageKey), 'ar');
     });
 
     test('syncLocalizedCopy is a no-op when the language matches', () async {
@@ -219,7 +266,7 @@ void main() {
         );
 
         expect(platform.scheduled, isEmpty);
-        expect(prefs.getString('notifications.reminder_language'), isNull);
+        expect(prefs.getString(ReminderStore.languageKey), isNull);
       },
     );
 

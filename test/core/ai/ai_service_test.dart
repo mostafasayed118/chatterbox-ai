@@ -2,7 +2,7 @@ import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'fake_ai_service.dart';
+import '../../helpers/fake_ai_service.dart';
 
 /// Minimal implementation that relies on the inherited [AiService.dispose].
 class _MinimalService extends AiService {

@@ -1,8 +1,9 @@
 import 'dart:ui' show Tristate;
 
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
+import 'package:chat_ai_app/features/notifications/reminder_store.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
@@ -62,7 +63,7 @@ void main() {
 
       expect(platform.permissionRequests, 1);
       expect(platform.scheduled, hasLength(1));
-      expect(prefs.getBool('notifications.reminder_enabled'), isTrue);
+      expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
       final SwitchListTile tile = tester.widget<SwitchListTile>(
         find.byType(SwitchListTile),
       );
@@ -85,6 +86,43 @@ void main() {
       );
       expect(tile.value, isFalse);
     });
+
+    testWidgets('an unsupported platform explains and disables the toggle', (
+      WidgetTester tester,
+    ) async {
+      platform = FakeNotificationPlatform(supported: false);
+      await pumpTile(tester);
+
+      expect(find.text(l10n.notificationsUnsupported), findsOneWidget);
+      expect(find.text(l10n.notificationPermissionDenied), findsNothing);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isFalse);
+      expect(tile.onChanged, isNull);
+    });
+
+    testWidgets(
+      'a persisted enabled state is not shown as on when unsupported',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          ReminderStore.enabledKey: true,
+          ReminderStore.hourKey: 8,
+          ReminderStore.minuteKey: 30,
+        });
+        prefs = await SharedPreferences.getInstance();
+        platform = FakeNotificationPlatform(supported: false);
+
+        await pumpTile(tester);
+
+        expect(find.text(l10n.notificationsUnsupported), findsOneWidget);
+        expect(find.text(l10n.reminderTime), findsNothing);
+        final SwitchListTile tile = tester.widget<SwitchListTile>(
+          find.byType(SwitchListTile),
+        );
+        expect(tile.value, isFalse);
+      },
+    );
 
     testWidgets('schedules the English localized copy', (
       WidgetTester tester,

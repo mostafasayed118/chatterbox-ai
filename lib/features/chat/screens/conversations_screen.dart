@@ -1,0 +1,147 @@
+import 'dart:async';
+
+import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/conversation_search.dart';
+import 'package:chat_ai_app/features/chat/widgets/conversation_parts.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+
+/// The saved chat threads, with a title/body search filter.
+class ConversationsScreen extends ConsumerStatefulWidget {
+  const ConversationsScreen({super.key});
+
+  @override
+  ConsumerState<ConversationsScreen> createState() =>
+      _ConversationsScreenState();
+}
+
+class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
+  static const Duration _debounceDuration = Duration(milliseconds: 200);
+
+  final TextEditingController _searchController = TextEditingController();
+  Timer? _debounce;
+
+  /// What the user has typed right now.
+  String _query = '';
+
+  /// The query the filter actually runs on; trails [_query] by the debounce.
+  String _debouncedQuery = '';
+
+  /// Per-thread lowercase corpus and the last result, kept off the widget.
+  final ConversationSearchIndex _searchIndex = ConversationSearchIndex();
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String value) {
+    setState(() => _query = value);
+    _debounce?.cancel();
+    _debounce = Timer(_debounceDuration, () {
+      if (!mounted) return;
+      setState(() => _debouncedQuery = value);
+    });
+  }
+
+  Future<void> _confirmDelete(BuildContext context, String id) async {
+    final bool confirmed = await confirmDeleteConversation(context);
+    if (!mounted) return;
+    if (confirmed) {
+      ref.read(chatProvider.notifier).deleteConversation(id);
+    }
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _debouncedQuery = '';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final conversations = ref.watch(
+      chatProvider.select((ChatState state) => state.conversations),
+    );
+    final activeId = ref.watch(
+      chatProvider.select((ChatState state) => state.activeId),
+    );
+    final locale = Localizations.localeOf(context).toString();
+    final alwaysUse24HourFormat = MediaQuery.alwaysUse24HourFormatOf(context);
+    final filtered = _searchIndex.filter(conversations, _debouncedQuery);
+    final hasQuery = _query.trim().isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.conversationsTitle),
+        actions: <Widget>[
+          IconButton(
+            tooltip: l10n.newChat,
+            onPressed: () {
+              final created = ref.read(chatProvider.notifier).newConversation();
+              if (!created) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(l10n.chatLimitReached)));
+                return;
+              }
+              Navigator.of(context).pop();
+            },
+            icon: const Icon(Icons.add_comment_outlined),
+          ),
+        ],
+      ),
+      body: Column(
+        children: <Widget>[
+          ConversationSearchField(
+            controller: _searchController,
+            hasQuery: hasQuery,
+            onChanged: _onQueryChanged,
+            onClear: _clearSearch,
+          ),
+          Expanded(
+            child:
+                filtered.isEmpty
+                    ? Center(
+                      child: Text(
+                        hasQuery ? l10n.noSearchResults : l10n.noConversations,
+                      ),
+                    )
+                    : ListView.separated(
+                      itemCount: filtered.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final conversation = filtered[index];
+                        return ConversationTile(
+                          conversation: conversation,
+                          isActive: conversation.id == activeId,
+                          dateLabel: formatConversationDate(
+                            locale,
+                            conversation.updatedAtMs,
+                            alwaysUse24HourFormat: alwaysUse24HourFormat,
+                          ),
+                          onDelete:
+                              () => _confirmDelete(context, conversation.id),
+                          onTap: () {
+                            ref
+                                .read(chatProvider.notifier)
+                                .open(conversation.id);
+                            Navigator.of(context).pop();
+                          },
+                        );
+                      },
+                    ),
+          ),
+        ],
+      ),
+    );
+  }
+}

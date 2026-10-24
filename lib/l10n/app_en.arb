@@ -41,6 +41,7 @@
   "retry": "Retry",
   "stopGenerating": "Stop generating",
   "answerTruncated": "The answer was cut off at the token limit.",
+  "imageNotShown": "Image not shown",
   "searchConversations": "Search chats",
   "noSearchResults": "No matching chats",
   "reminderNotificationTitle": "ChatterBox AI",
@@ -60,20 +61,43 @@
   "settingsClearKey": "Remove key",
   "settingsBaseUrl": "Backend base URL",
   "settingsBaseUrlHint": "Point this at your own backend proxy for production builds.",
+  "settingsBaseUrlInvalid": "Enter a valid HTTPS URL with a host and no username, query or fragment.",
+  "baseUrlErrorInsecure": "The base URL must use HTTPS.",
+  "baseUrlErrorUserInfo": "Remove the username/password from the URL.",
+  "baseUrlErrorMissingHost": "Enter a host name.",
+  "baseUrlErrorFragment": "Remove the query/fragment from the URL.",
+  "settingsBaseUrlHostChangedTitle": "Change AI provider?",
+  "settingsBaseUrlHostChangedBody": "The API key will be sent to {host}. Only continue if you trust this provider.",
+  "@settingsBaseUrlHostChangedBody": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsBaseUrlHostChangedConfirm": "Use this provider",
+  "settingsEnvKeyInUse": "A build-time key is in use.",
   "settingsModel": "Model",
+  "modelCapabilityVision": "Vision",
+  "modelCapabilityReasoning": "Reasoning",
   "settingsTheme": "Theme",
   "settingsThemeLight": "Light",
   "settingsThemeDark": "Dark",
+  "settingsThemeSystem": "System",
   "settingsLanguage": "Language",
   "languageSystem": "System",
   "languageEnglish": "English",
   "languageArabic": "Arabic",
-  "settingsClearChat": "Clear conversation",
+  "settingsClearAllChats": "Clear all chats",
+  "deleteAllChatsConfirmTitle": "Delete all chats?",
+  "deleteAllChatsConfirmBody": "This deletes every saved conversation. This cannot be undone.",
+  "deleteAllChatsConfirm": "Delete all",
   "settingsSecurityNote": "A key stored on a device can be extracted from the app: it is kept in secure storage on this device only. For a store release, point the base URL at a backend proxy that holds the key server-side.",
 
   "conversationsTitle": "Chats",
   "newChat": "New chat",
   "noConversations": "No conversations yet",
+  "chatLimitReached": "You have reached the 100-chat limit. Delete a chat to start a new one.",
   "deleteConversation": "Delete chat",
   "deleteConversationConfirm": "Delete this chat? This cannot be undone.",
   "conversationUntitled": "New chat",
@@ -85,5 +109,11 @@
 
   "privacyConsentBody": "Before you start, please read the Privacy Policy. Your messages are sent to the AI provider you configure to answer them.",
   "privacyAccept": "I agree to the Privacy Policy",
-  "privacyPolicyLink": "Privacy Policy"
+  "privacyPolicyLink": "Privacy Policy",
+  "privacyPolicyLocation": "The full policy ships with the app source as PRIVACY.md.",
+
+  "settingsKeyStorageFailed": "The key could not be stored securely on this device. It will be used only for this session.",
+  "notificationsUnsupported": "Reminders are not available on this platform.",
+  "clearConversationConfirmTitle": "Clear this conversation?",
+  "clearConversationConfirmBody": "This deletes the messages in this chat. This cannot be undone."
 }

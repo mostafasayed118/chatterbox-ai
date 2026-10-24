@@ -1,0 +1,39 @@
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fake_ai_service.dart';
+
+/// Fresh empty mock preferences.
+Future<SharedPreferences> mockPreferences() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  return SharedPreferences.getInstance();
+}
+
+/// Standard [ProviderContainer] for chat tests.
+///
+/// Overrides [sharedPreferencesProvider], [keyStoreProvider] and
+/// [aiServiceProvider]; pass [prefs] to share preferences with another
+/// container, [keyStore] to inspect key persistence, and [extraOverrides]
+/// for test-specific providers. The container is disposed automatically.
+Future<ProviderContainer> buildChatContainer({
+  FakeAiService? fake,
+  SharedPreferences? prefs,
+  KeyStore? keyStore,
+  List<Override> extraOverrides = const <Override>[],
+}) async {
+  final SharedPreferences preferences = prefs ?? await mockPreferences();
+  final ProviderContainer container = ProviderContainer(
+    overrides: <Override>[
+      sharedPreferencesProvider.overrideWithValue(preferences),
+      keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
+      aiServiceProvider.overrideWithValue(fake ?? FakeAiService()),
+      ...extraOverrides,
+    ],
+  );
+  addTearDown(container.dispose);
+  return container;
+}

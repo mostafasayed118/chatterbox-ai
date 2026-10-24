@@ -314,6 +314,12 @@ abstract class AppLocalizations {
   /// **'The answer was cut off at the token limit.'**
   String get answerTruncated;
 
+  /// No description provided for @imageNotShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Image not shown'**
+  String get imageNotShown;
+
   /// No description provided for @searchConversations.
   ///
   /// In en, this message translates to:
@@ -410,11 +416,77 @@ abstract class AppLocalizations {
   /// **'Point this at your own backend proxy for production builds.'**
   String get settingsBaseUrlHint;
 
+  /// No description provided for @settingsBaseUrlInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid HTTPS URL with a host and no username, query or fragment.'**
+  String get settingsBaseUrlInvalid;
+
+  /// No description provided for @baseUrlErrorInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'The base URL must use HTTPS.'**
+  String get baseUrlErrorInsecure;
+
+  /// No description provided for @baseUrlErrorUserInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the username/password from the URL.'**
+  String get baseUrlErrorUserInfo;
+
+  /// No description provided for @baseUrlErrorMissingHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a host name.'**
+  String get baseUrlErrorMissingHost;
+
+  /// No description provided for @baseUrlErrorFragment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the query/fragment from the URL.'**
+  String get baseUrlErrorFragment;
+
+  /// No description provided for @settingsBaseUrlHostChangedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change AI provider?'**
+  String get settingsBaseUrlHostChangedTitle;
+
+  /// No description provided for @settingsBaseUrlHostChangedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key will be sent to {host}. Only continue if you trust this provider.'**
+  String settingsBaseUrlHostChangedBody(String host);
+
+  /// No description provided for @settingsBaseUrlHostChangedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this provider'**
+  String get settingsBaseUrlHostChangedConfirm;
+
+  /// No description provided for @settingsEnvKeyInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'A build-time key is in use.'**
+  String get settingsEnvKeyInUse;
+
   /// No description provided for @settingsModel.
   ///
   /// In en, this message translates to:
   /// **'Model'**
   String get settingsModel;
+
+  /// No description provided for @modelCapabilityVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Vision'**
+  String get modelCapabilityVision;
+
+  /// No description provided for @modelCapabilityReasoning.
+  ///
+  /// In en, this message translates to:
+  /// **'Reasoning'**
+  String get modelCapabilityReasoning;
 
   /// No description provided for @settingsTheme.
   ///
@@ -433,6 +505,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get settingsThemeDark;
+
+  /// No description provided for @settingsThemeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get settingsThemeSystem;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -458,11 +536,29 @@ abstract class AppLocalizations {
   /// **'Arabic'**
   String get languageArabic;
 
-  /// No description provided for @settingsClearChat.
+  /// No description provided for @settingsClearAllChats.
   ///
   /// In en, this message translates to:
-  /// **'Clear conversation'**
-  String get settingsClearChat;
+  /// **'Clear all chats'**
+  String get settingsClearAllChats;
+
+  /// No description provided for @deleteAllChatsConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all chats?'**
+  String get deleteAllChatsConfirmTitle;
+
+  /// No description provided for @deleteAllChatsConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes every saved conversation. This cannot be undone.'**
+  String get deleteAllChatsConfirmBody;
+
+  /// No description provided for @deleteAllChatsConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get deleteAllChatsConfirm;
 
   /// No description provided for @settingsSecurityNote.
   ///
@@ -487,6 +583,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No conversations yet'**
   String get noConversations;
+
+  /// No description provided for @chatLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You have reached the 100-chat limit. Delete a chat to start a new one.'**
+  String get chatLimitReached;
 
   /// No description provided for @deleteConversation.
   ///
@@ -547,6 +649,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Privacy Policy'**
   String get privacyPolicyLink;
+
+  /// No description provided for @privacyPolicyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'The full policy ships with the app source as PRIVACY.md.'**
+  String get privacyPolicyLocation;
+
+  /// No description provided for @settingsKeyStorageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The key could not be stored securely on this device. It will be used only for this session.'**
+  String get settingsKeyStorageFailed;
+
+  /// No description provided for @notificationsUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders are not available on this platform.'**
+  String get notificationsUnsupported;
+
+  /// No description provided for @clearConversationConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear this conversation?'**
+  String get clearConversationConfirmTitle;
+
+  /// No description provided for @clearConversationConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes the messages in this chat. This cannot be undone.'**
+  String get clearConversationConfirmBody;
 }
 
 class _AppLocalizationsDelegate

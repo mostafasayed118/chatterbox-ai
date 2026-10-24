@@ -1,17 +1,18 @@
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-const String _localeKey = 'app.locale';
 
 /// The user's language choice.
 ///
 /// `null` means "follow the system locale", which is what
 /// `MaterialApp.locale` expects.
 class LocaleNotifier extends Notifier<Locale?> {
+  /// Preferences key holding the selected language code.
+  static const String storageKey = 'app.locale';
+
   @override
   Locale? build() {
-    final stored = ref.read(sharedPreferencesProvider).getString(_localeKey);
+    final stored = ref.read(sharedPreferencesProvider).getString(storageKey);
     if (stored == null || stored.isEmpty) return null;
     return Locale(stored);
   }
@@ -20,9 +21,9 @@ class LocaleNotifier extends Notifier<Locale?> {
     state = locale;
     final preferences = ref.read(sharedPreferencesProvider);
     if (locale == null) {
-      await preferences.remove(_localeKey);
+      await preferences.remove(storageKey);
     } else {
-      await preferences.setString(_localeKey, locale.languageCode);
+      await preferences.setString(storageKey, locale.languageCode);
     }
   }
 }

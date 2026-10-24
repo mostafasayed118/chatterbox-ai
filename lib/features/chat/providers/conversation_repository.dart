@@ -1,0 +1,231 @@
+import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_history_window.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/conversation_writer.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Ordering, the creation limit and state transitions for the conversation
+/// list.
+///
+/// Owns newest-first ordering and title derivation, so the notifier stays
+/// about the request lifecycle. [ChatHistoryWindow] bounds the provider
+/// context and [ConversationWriter] serializes disk writes.
+class ConversationRepository {
+  ConversationRepository(this._store) : _writer = ConversationWriter(_store);
+
+  final ConversationStore _store;
+  final ConversationWriter _writer;
+
+  static const int maxConversations = maxHydratedConversations;
+
+  /// Monotonic suffix that keeps ids unique within this repository instance.
+  int _idSequence = 0;
+
+  /// Last timestamp handed out. DateTime.now() is millisecond-resolution (and
+  /// quantised to ~15 ms on Windows), so two updates would tie and the
+  /// newest-first ordering would flake. This clock is strictly increasing.
+  int _lastUpdatedAtMs = 0;
+
+  List<Conversation> loadAll() => _store.loadAll();
+
+  String? loadActiveId() => _store.loadActiveId();
+
+  /// Keeps the monotonic clock ahead of anything already on disk.
+  void observe(List<Conversation> conversations) {
+    for (final conversation in conversations) {
+      if (conversation.updatedAtMs > _lastUpdatedAtMs) {
+        _lastUpdatedAtMs = conversation.updatedAtMs;
+      }
+    }
+  }
+
+  int nowMs() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final next = now > _lastUpdatedAtMs ? now : _lastUpdatedAtMs + 1;
+    _lastUpdatedAtMs = next;
+    return next;
+  }
+
+  Conversation freshConversation() {
+    // The process counter is required: DateTime.now() has millisecond-or-worse
+    // resolution on some hosts (Windows in particular), so two threads created
+    // in quick succession would otherwise share an id and shadow each other.
+    return Conversation(
+      id: '${DateTime.now().microsecondsSinceEpoch}-${_idSequence++}',
+      messages: const <Message>[],
+      updatedAtMs: nowMs(),
+    );
+  }
+
+  /// Newest first, so the list order matches what a reload would produce.
+  List<Conversation> sorted(List<Conversation> conversations) {
+    final sorted = <Conversation>[...conversations];
+    sorted.sort((a, b) => b.updatedAtMs.compareTo(a.updatedAtMs));
+    return sorted;
+  }
+
+  /// Builds the first state from disk: every saved thread, with a valid active
+  /// id and the clock already ahead of every saved timestamp.
+  ChatState loadInitialState() =>
+      stateFromSnapshot((conversations: loadAll(), activeId: loadActiveId()));
+
+  /// Builds the first state from a history decoded off the UI isolate.
+  ///
+  /// Applies the same ordering and active-id rules as [loadInitialState],
+  /// including a fresh thread when the snapshot carries nothing. Loading never
+  /// truncates: the limit only refuses *new* threads, so an existing history
+  /// larger than [maxConversations] is displayed in full.
+  ChatState stateFromSnapshot(HydratedConversations snapshot) {
+    final saved = sorted(snapshot.conversations);
+    if (saved.isEmpty) {
+      final fresh = freshConversation();
+      return ChatState(
+        conversations: <Conversation>[fresh],
+        activeId: fresh.id,
+      );
+    }
+    final savedActiveId = snapshot.activeId;
+    final activeId =
+        saved.any((c) => c.id == savedActiveId)
+            ? savedActiveId!
+            : saved.first.id;
+    observe(saved);
+    return ChatState(conversations: saved, activeId: activeId);
+  }
+
+  /// Adds [conversation] at the front and activates it.
+  ///
+  /// The caller enforces [maxConversations]; this method never drops an older
+  /// thread to make room.
+  ChatState withConversation(ChatState state, Conversation conversation) {
+    final conversations = sorted(<Conversation>[
+      conversation,
+      ...state.conversations,
+    ]);
+    return ChatState(
+      conversations: conversations,
+      activeId: conversation.id,
+      sendingConversationId: state.sendingConversationId,
+    );
+  }
+
+  /// Removes [id]. Deleting the active thread activates the newest survivor.
+  ChatState withoutConversation(ChatState state, String id) {
+    final remaining = state.conversations.where((c) => c.id != id).toList();
+    if (remaining.isEmpty) {
+      final fresh = freshConversation();
+      return ChatState(
+        conversations: <Conversation>[fresh],
+        activeId: fresh.id,
+        sendingConversationId: state.sendingConversationId,
+      );
+    }
+    final nextActiveId =
+        state.activeId == id ? sorted(remaining).first.id : state.activeId;
+    return ChatState(
+      conversations: sorted(remaining),
+      activeId: nextActiveId,
+      sendingConversationId: state.sendingConversationId,
+    );
+  }
+
+  /// One empty thread, as after "delete all".
+  ChatState restarted() {
+    final fresh = freshConversation();
+    return ChatState(conversations: <Conversation>[fresh], activeId: fresh.id);
+  }
+
+  /// The messages of [conversationId], or an empty list when it no longer
+  /// exists.
+  List<Message> messagesOf(ChatState state, String conversationId) {
+    for (final conversation in state.conversations) {
+      if (conversation.id == conversationId) return conversation.messages;
+    }
+    return const <Message>[];
+  }
+
+  bool contains(ChatState state, String conversationId) =>
+      state.conversations.any((c) => c.id == conversationId);
+
+  /// Applies [messages] to [conversationId], derives its title and moves the
+  /// touched thread to the front.
+  ///
+  /// Takes an explicit id rather than "the active thread": a reply must land in
+  /// the thread that asked for it even if the user has switched threads.
+  ChatState apply(
+    ChatState state,
+    String conversationId,
+    List<Message> messages, {
+    bool claimSending = false,
+    bool releaseSending = false,
+    bool clearTitle = false,
+  }) {
+    final conversations = <Conversation>[...state.conversations];
+    final index = conversations.indexWhere((c) => c.id == conversationId);
+    if (index != -1) {
+      final conversation = conversations[index];
+      final updated = conversation.copyWith(
+        messages: List<Message>.unmodifiable(messages),
+        // The title only depends on the first user turn. Deriving it once and
+        // keeping it avoids a regex pass while an answer streams.
+        title:
+            clearTitle
+                ? null
+                : (conversation.title ?? Conversation.titleFrom(messages)),
+        clearTitle: clearTitle,
+        updatedAtMs: nowMs(),
+      );
+      if (index == 0) {
+        conversations[0] = updated;
+      } else {
+        // nowMs() is strictly increasing, so this thread is the newest one;
+        // move it in O(C) instead of sorting the whole list per token.
+        conversations
+          ..removeAt(index)
+          ..insert(0, updated);
+      }
+    }
+    final String? sendingConversationId;
+    if (claimSending) {
+      sendingConversationId = conversationId;
+    } else if (releaseSending &&
+        state.sendingConversationId == conversationId) {
+      sendingConversationId = null;
+    } else {
+      // Only the request that owns the in-flight slot may release it. A
+      // mutation on a DIFFERENT thread must not make the app believe it is
+      // idle, or a second concurrent send becomes possible.
+      sendingConversationId = state.sendingConversationId;
+    }
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: sendingConversationId,
+    );
+  }
+
+  /// The provider-facing turn window for [messages].
+  List<AiTurn> historyFor(List<Message> messages) =>
+      ChatHistoryWindow.build(messages);
+
+  /// Delegates to [ConversationWriter.persistAsync]: one full-file write at a
+  /// time, with a single queued follow-up for the latest state.
+  Future<void> persistAsync(ChatSnapshot Function() read) =>
+      _writer.persistAsync(read);
+
+  /// Writes only the active id; the transcripts are left untouched.
+  Future<void> persistActiveId(String? id) => _writer.persistActiveId(id);
+
+  /// Deletes every stored thread, then writes [read]'s fresh snapshot once.
+  Future<void> clearAll(ChatSnapshot Function() read) => _writer.clearAll(read);
+}
+
+/// One repository per provider scope: the coalesced write and the monotonic
+/// clock must survive a notifier rebuild.
+final conversationRepositoryProvider = Provider<ConversationRepository>(
+  (ref) => ConversationRepository(ref.watch(conversationStoreProvider)),
+);

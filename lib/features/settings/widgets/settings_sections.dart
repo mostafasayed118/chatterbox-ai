@@ -1,0 +1,221 @@
+import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/ai/base_url.dart';
+import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+
+/// The API-key field and its save/clear actions.
+class SettingsApiKeySection extends StatelessWidget {
+  const SettingsApiKeySection({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.obscure,
+    required this.hasKey,
+    required this.envKeyInUse,
+    required this.onToggleObscure,
+    required this.onSave,
+    required this.onRemove,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool obscure;
+  final bool hasKey;
+  final bool envKeyInUse;
+  final VoidCallback onToggleObscure;
+  final VoidCallback onSave;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          l10n.settingsApiKey,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          hasKey ? l10n.settingsApiKeyConfigured : l10n.settingsApiKeyMissing,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        if (envKeyInUse) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            l10n.settingsEnvKeyInUse,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          obscureText: obscure,
+          autocorrect: false,
+          enableSuggestions: false,
+          decoration: InputDecoration(
+            hintText: 'rv_...',
+            suffixIcon: IconButton(
+              tooltip: l10n.settingsApiKey,
+              onPressed: onToggleObscure,
+              icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            TextButton(onPressed: onSave, child: Text(l10n.settingsSave)),
+            TextButton(onPressed: onRemove, child: Text(l10n.settingsClearKey)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The base-URL field, its hint and the validation message.
+class SettingsBaseUrlSection extends StatelessWidget {
+  const SettingsBaseUrlSection({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.error,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final BaseUrlError? error;
+
+  String? _errorText(AppLocalizations l10n) {
+    return switch (error) {
+      null => null,
+      BaseUrlError.invalidUrl => l10n.settingsBaseUrlInvalid,
+      BaseUrlError.insecureScheme => l10n.baseUrlErrorInsecure,
+      BaseUrlError.userInfoNotAllowed => l10n.baseUrlErrorUserInfo,
+      BaseUrlError.missingHost => l10n.baseUrlErrorMissingHost,
+      BaseUrlError.fragmentNotAllowed => l10n.baseUrlErrorFragment,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final String? errorText = _errorText(l10n);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          l10n.settingsBaseUrl,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.settingsBaseUrlHint,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          autocorrect: false,
+          keyboardType: TextInputType.url,
+          decoration: const InputDecoration(hintText: ApiConfig.defaultBaseUrl),
+        ),
+        if (errorText != null) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(
+            errorText,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The light/dark/system picker.
+class SettingsThemeSection extends StatelessWidget {
+  const SettingsThemeSection({
+    super.key,
+    required this.mode,
+    required this.onChanged,
+  });
+
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(l10n.settingsTheme, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 8),
+        SegmentedButton<ThemeMode>(
+          segments: <ButtonSegment<ThemeMode>>[
+            for (final themeMode in kThemeModes)
+              ButtonSegment<ThemeMode>(
+                value: themeMode,
+                label: Text(switch (themeMode) {
+                  ThemeMode.light => l10n.settingsThemeLight,
+                  ThemeMode.dark => l10n.settingsThemeDark,
+                  ThemeMode.system => l10n.settingsThemeSystem,
+                }),
+              ),
+          ],
+          selected: <ThemeMode>{mode},
+          onSelectionChanged: (selection) => onChanged(selection.first),
+        ),
+      ],
+    );
+  }
+}
+
+/// The app-language picker.
+class SettingsLanguageSection extends StatelessWidget {
+  const SettingsLanguageSection({
+    super.key,
+    required this.locale,
+    required this.onChanged,
+  });
+
+  final Locale? locale;
+  final ValueChanged<Locale?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(
+        l10n.settingsLanguage,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      trailing: DropdownButton<Locale?>(
+        value: locale,
+        items: <DropdownMenuItem<Locale?>>[
+          DropdownMenuItem<Locale?>(child: Text(l10n.languageSystem)),
+          DropdownMenuItem<Locale?>(
+            value: const Locale('en'),
+            child: Text(l10n.languageEnglish),
+          ),
+          DropdownMenuItem<Locale?>(
+            value: const Locale('ar'),
+            child: Text(l10n.languageArabic),
+          ),
+        ],
+        onChanged: onChanged,
+      ),
+    );
+  }
+}

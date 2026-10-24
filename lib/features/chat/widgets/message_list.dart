@@ -1,0 +1,71 @@
+import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/widgets/empty_state.dart';
+import 'package:chat_ai_app/features/chat/widgets/message_bubble.dart';
+import 'package:chat_ai_app/features/chat/widgets/streaming_answer_bubble.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The transcript. Subscribes to the saved messages only: the in-flight answer
+/// lives in its own provider so a token never rebuilds this list.
+class MessageList extends ConsumerWidget {
+  const MessageList({super.key, required this.onPromptSelected});
+
+  final ValueChanged<String> onPromptSelected;
+
+  /// Maps a bubble's key back to its builder index.
+  ///
+  /// `reverse: true` renders builder index 0 as the streaming slot below the
+  /// newest message, so the message at list position [at] lives at index
+  /// `messages.length - at`. Returning the index lets Flutter move the existing
+  /// element to its new slot on append instead of re-creating every visible
+  /// bubble.
+  int? _itemIndexForKey(Key key, List<Message> messages) {
+    if (key is ValueKey<String> && key.value == 'streaming-answer') return 0;
+    if (key is! ObjectKey || key.value is! Message) return null;
+    // Identity, not equality: two turns can carry identical text, and
+    // indexOf would map both keys to the first equal message.
+    final int at = messages.lastIndexWhere(
+      (Message message) => identical(message, key.value),
+    );
+    return at == -1 ? null : messages.length - at;
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final messages = ref.watch(
+      chatProvider.select((ChatState state) => state.messages),
+    );
+
+    if (messages.isEmpty) {
+      return EmptyState(onPromptSelected: onPromptSelected);
+    }
+    return ListView.builder(
+      reverse: true,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      // The extra slot at the bottom is the streaming bubble; it shrinks to
+      // nothing when no answer is arriving.
+      itemCount: messages.length + 1,
+      findChildIndexCallback: (Key key) => _itemIndexForKey(key, messages),
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return const StreamingAnswerBubble(
+            key: ValueKey<String>('streaming-answer'),
+          );
+        }
+        // reverse:true renders builder index 0 at the bottom, so the newest
+        // message must be taken from the end of the list or it lands
+        // off-screen.
+        final Message message = messages[messages.length - index];
+        return MessageBubble(
+          // Keys by message identity so appended bubbles do not shift the
+          // element<->message mapping.
+          key: ObjectKey(message),
+          message: message,
+          isLast: index == 1,
+        );
+      },
+    );
+  }
+}

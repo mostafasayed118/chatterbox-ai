@@ -1,4 +1,7 @@
 import 'package:chat_ai_app/features/notifications/notification_service.dart';
+import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_notification_platform.dart';
@@ -20,6 +23,91 @@ void main() {
         NotificationService.defaultChannelName,
       );
       expect(service.isSupported, isTrue);
+    });
+
+    test('concurrent init calls share one platform initialisation', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform();
+      final NotificationService service = NotificationService(
+        platform: platform,
+      );
+
+      await Future.wait(<Future<void>>[service.init(), service.init()]);
+
+      expect(platform.initCalls, 1);
+    });
+
+    test('a different channel name re-initialises the platform', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform();
+      final NotificationService service = NotificationService(
+        platform: platform,
+      );
+
+      await service.init(channelName: 'Daily reminder');
+      await service.init(channelName: 'Daily reminder');
+      expect(platform.initCalls, 1);
+
+      await service.init(channelName: 'تذكير يومي');
+      expect(platform.initCalls, 2);
+      expect(platform.initialisedChannelName, 'تذكير يومي');
+    });
+
+    test('the first scheduled reminder initialises the platform', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform();
+      final NotificationService service = NotificationService(
+        platform: platform,
+      );
+
+      expect(platform.initCalls, 0);
+      final bool scheduled = await service.scheduleDailyReminder(
+        hour: 8,
+        minute: 15,
+        title: 'Title',
+        body: 'Body',
+      );
+
+      expect(scheduled, isTrue);
+      expect(platform.initCalls, 1);
+      expect(platform.scheduled, hasLength(1));
+    });
+
+    test('requestPermission and cancelReminder initialise first', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform();
+      final NotificationService service = NotificationService(
+        platform: platform,
+      );
+
+      await service.requestPermission();
+      await service.cancelReminder();
+
+      expect(platform.initCalls, 1);
+      expect(platform.permissionRequests, 1);
+      expect(platform.cancelCalls, 1);
+    });
+
+    test('a container-built service schedules without a prior init', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform();
+      final ProviderContainer container = ProviderContainer(
+        overrides: <Override>[
+          notificationPlatformProvider.overrideWithValue(platform),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // Mirrors main(): the service is installed in the ProviderScope without
+      // awaiting an initialisation at startup.
+      final NotificationService service = container.read(
+        notificationServiceProvider,
+      );
+      final bool scheduled = await service.scheduleDailyReminder(
+        hour: 9,
+        minute: 0,
+        title: 'Title',
+        body: 'Body',
+      );
+
+      expect(scheduled, isTrue);
+      expect(platform.initCalls, 1);
+      expect(platform.scheduled, hasLength(1));
     });
 
     test(
@@ -93,6 +181,49 @@ void main() {
       expect(platform.permissionRequests, 0);
       expect(platform.scheduled, isEmpty);
       expect(platform.cancelCalls, 0);
+    });
+
+    test('a rejected schedule returns false', () async {
+      final FakeNotificationPlatform platform = FakeNotificationPlatform(
+        failScheduling: true,
+      );
+      final NotificationService service = NotificationService(
+        platform: platform,
+      );
+
+      final bool scheduled = await service.scheduleDailyReminder(
+        hour: 9,
+        minute: 0,
+        title: 'Title',
+        body: 'Body',
+      );
+
+      expect(scheduled, isFalse);
+      expect(platform.scheduled, isEmpty);
+    });
+
+    test('the real platform supports only Android and iOS', () {
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(FlutterLocalNotificationsPlatform().isSupported, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(FlutterLocalNotificationsPlatform().isSupported, isTrue);
+
+      for (final TargetPlatform unsupported in <TargetPlatform>[
+        TargetPlatform.windows,
+        TargetPlatform.macOS,
+        TargetPlatform.linux,
+        TargetPlatform.fuchsia,
+      ]) {
+        debugDefaultTargetPlatformOverride = unsupported;
+        expect(
+          FlutterLocalNotificationsPlatform().isSupported,
+          isFalse,
+          reason: '$unsupported has no wired reminder support',
+        );
+      }
     });
 
     test('a throwing platform never propagates', () async {

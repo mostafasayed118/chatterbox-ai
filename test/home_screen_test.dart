@@ -1,8 +1,16 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/fake_ai_service.dart';
 import 'helpers/home_harness.dart';
@@ -115,6 +123,14 @@ void main() {
 
       await tester.tap(clearButton());
       await settle(tester);
+      expect(
+        find.text(enL10n.clearConversationConfirmTitle),
+        findsOneWidget,
+        reason: 'clearing is destructive and must be confirmed',
+      );
+
+      await tester.tap(find.text(enL10n.clearConversation));
+      await settle(tester);
 
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(find.text('hello there'), findsNothing);
@@ -148,6 +164,53 @@ void main() {
 
       expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
       expect(find.byTooltip(enL10n.toggleDarkMode), findsOneWidget);
+    });
+
+    testWidgets('system + dark OS toggles to light on the first tap', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ThemeNotifier.storageKey: 'system',
+      });
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            aiServiceProvider.overrideWithValue(
+              FakeAiService(models: FakeAiService.widgetModels),
+            ),
+          ],
+          child: MaterialApp(
+            theme: lightModeTheme,
+            darkTheme: darkModeTheme,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const HomeScreen(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byIcon(Icons.light_mode_outlined),
+        findsOneWidget,
+        reason: 'the resolved brightness is dark',
+      );
+
+      await tester.tap(find.byIcon(Icons.light_mode_outlined));
+      await tester.pump();
+
+      expect(prefs.getString(ThemeNotifier.storageKey), 'light');
+      expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
     });
   });
 }

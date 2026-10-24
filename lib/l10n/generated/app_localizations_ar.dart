@@ -122,6 +122,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get answerTruncated => 'الإجابة اتقطعت عند حد التوكنز.';
 
   @override
+  String get imageNotShown => 'الصورة مش معروضة';
+
+  @override
   String get searchConversations => 'ابحث في المحادثات';
 
   @override
@@ -171,7 +174,44 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsBaseUrlHint => 'وجّهه على البروكسي بتاعك في نسخ الإنتاج.';
 
   @override
+  String get settingsBaseUrlInvalid =>
+      'اكتب رابط HTTPS صحيح فيه اسم مضيف من غير اسم مستخدم أو استعلام أو جزء إضافي.';
+
+  @override
+  String get baseUrlErrorInsecure => 'لازم رابط الخادم يستخدم HTTPS.';
+
+  @override
+  String get baseUrlErrorUserInfo => 'شيل اسم المستخدم وكلمة المرور من الرابط.';
+
+  @override
+  String get baseUrlErrorMissingHost => 'اكتب اسم المضيف.';
+
+  @override
+  String get baseUrlErrorFragment =>
+      'شيل الاستعلام أو الجزء الإضافي من الرابط.';
+
+  @override
+  String get settingsBaseUrlHostChangedTitle => 'تغيير مزوّد الذكاء الاصطناعي؟';
+
+  @override
+  String settingsBaseUrlHostChangedBody(String host) {
+    return 'مفتاح API هيتعرض لمزوّد $host. كمّل بس لو واثق في المزوّد ده.';
+  }
+
+  @override
+  String get settingsBaseUrlHostChangedConfirm => 'استخدم المزوّد ده';
+
+  @override
+  String get settingsEnvKeyInUse => 'بيتم استخدام مفتاح مضبوط وقت البناء.';
+
+  @override
   String get settingsModel => 'الموديل';
+
+  @override
+  String get modelCapabilityVision => 'الرؤية';
+
+  @override
+  String get modelCapabilityReasoning => 'التفكير';
 
   @override
   String get settingsTheme => 'المظهر';
@@ -181,6 +221,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsThemeDark => 'داكن';
+
+  @override
+  String get settingsThemeSystem => 'النظام';
 
   @override
   String get settingsLanguage => 'اللغة';
@@ -195,7 +238,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageArabic => 'العربية';
 
   @override
-  String get settingsClearChat => 'مسح المحادثة';
+  String get settingsClearAllChats => 'مسح كل المحادثات';
+
+  @override
+  String get deleteAllChatsConfirmTitle => 'حذف كل المحادثات؟';
+
+  @override
+  String get deleteAllChatsConfirmBody =>
+      'سيتم حذف كل المحادثات المحفوظة. لا يمكن التراجع عن ذلك.';
+
+  @override
+  String get deleteAllChatsConfirm => 'حذف الكل';
 
   @override
   String get settingsSecurityNote =>
@@ -209,6 +262,10 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noConversations => 'لا توجد محادثات بعد';
+
+  @override
+  String get chatLimitReached =>
+      'وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.';
 
   @override
   String get deleteConversation => 'حذف المحادثة';
@@ -242,4 +299,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get privacyPolicyLink => 'سياسة الخصوصية';
+
+  @override
+  String get privacyPolicyLocation =>
+      'السياسة الكاملة موجودة مع سورس التطبيق في ملف PRIVACY.md.';
+
+  @override
+  String get settingsKeyStorageFailed =>
+      'مش قادرين نخزّن المفتاح بشكل آمن على الجهاز ده. هيتستخدم في الجلسة الحالية بس.';
+
+  @override
+  String get notificationsUnsupported => 'التذكيرات مش متاحة على النظام ده.';
+
+  @override
+  String get clearConversationConfirmTitle => 'مسح المحادثة دي؟';
+
+  @override
+  String get clearConversationConfirmBody =>
+      'هيتم مسح رسائل المحادثة دي. مش هينفع ترجع تاني.';
 }

@@ -1,45 +1,62 @@
+import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
-import 'package:chat_ai_app/features/notifications/notification_service.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'app/app.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final preferences = await SharedPreferences.getInstance();
+
+  // One store instance for the whole launch. It decodes the snapshot and also
+  // performs every later write, so the fingerprint caches seeded below stay
+  // warm; a second instance would rewrite every thread on the first save.
+  final chatStore = PrefsConversationStore(preferences);
+  final ConversationHydrationPayload payload = chatStore.readHydrationPayload();
+  final InitialChatSnapshot initialChatSnapshot = await compute(
+    decodeHydrationPayload,
+    payload,
+  );
+  chatStore.seedFromHydration(payload, initialChatSnapshot);
+
   const keyStore = SecureKeyStore();
 
   // One-way migration: earlier builds kept the key in plaintext preferences.
-  // Move it into the platform keychain and only delete the plaintext copy once
-  // the keychain read returns that exact key, so a host without a working
-  // keychain cannot lose it.
-  final legacyKey = preferences.getString(SecureKeyStore.legacyPreferencesKey);
-  if (legacyKey != null && legacyKey.trim().isNotEmpty) {
-    final trimmed = legacyKey.trim();
-    await keyStore.write(trimmed);
-    final stored = await keyStore.read();
-    if (stored == trimmed) {
-      await preferences.remove(SecureKeyStore.legacyPreferencesKey);
-    }
-  }
+  // A removed key leaves a tombstone, so the old plaintext copy is never
+  // re-imported. The plaintext copy is removed only after the keychain
+  // confirms the write, so a host without a working keychain cannot lose the
+  // key; the failure is surfaced through [keyStorageFailedProvider].
+  final LegacyKeyMigration migration = await migrateLegacyKey(
+    preferences,
+    keyStore,
+  );
 
-  final initialApiKey = (await keyStore.read()) ?? '';
-
-  // Installs the notification channel and, on iOS, the notification-centre
-  // delegate. Safe on web/desktop: every call degrades to a no-op.
-  final notifications = NotificationService();
-  await notifications.init();
+  // A failed delete can leave the credential in the OS store; the tombstone is
+  // the user's decision and must win for this launch.
+  final bool keyCleared =
+      preferences.getBool(SecureKeyStore.clearedPreferencesKey) ?? false;
+  final String? secureKey = keyCleared ? null : await keyStore.read();
+  final String initialApiKey =
+      (secureKey != null && secureKey.trim().isNotEmpty)
+          ? secureKey
+          : (migration.sessionKey ?? '');
 
   runApp(
     ProviderScope(
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(preferences),
+        conversationStoreProvider.overrideWithValue(chatStore),
+        initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
         keyStoreProvider.overrideWithValue(keyStore),
         initialApiKeyProvider.overrideWithValue(initialApiKey),
-        notificationServiceProvider.overrideWithValue(notifications),
+        initialKeyStorageFailedProvider.overrideWithValue(
+          migration.storageFailed,
+        ),
       ],
       child: const MyApp(),
     ),

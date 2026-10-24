@@ -9,36 +9,57 @@ import 'platform_notifications.dart';
 /// (web, desktop, widget tests without a plugin) and swallows platform
 /// failures, so a missing plugin implementation can never fail the app or the
 /// test suite.
+///
+/// The platform is initialised lazily on first use: `main()` installs the
+/// service without awaiting anything, and the plugin setup (notification
+/// channel, timezone data) only runs when a reminder is actually scheduled.
 class NotificationService {
   NotificationService({NotificationPlatform? platform})
     : _platform = platform ?? FlutterLocalNotificationsPlatform();
 
   /// Why a parameter: the channel name should be localised, but
-  /// `AppLocalizations` needs a `BuildContext` and [init] is called from
+  /// `AppLocalizations` needs a `BuildContext` and the service is created in
   /// `main()` before any screen exists. Callers may pass a localised name;
   /// the English default is the safe fallback.
   static const String defaultChannelName = 'Chat reminders';
 
   final NotificationPlatform _platform;
-  bool _initialised = false;
+
+  /// The in-flight (or completed) platform initialisation, reused by every
+  /// caller that asks for the same channel.
+  Future<void>? _initFuture;
+
   String _channelName = defaultChannelName;
+
+  /// Guards against a failed init clearing the cache of a newer one.
+  int _initGeneration = 0;
 
   bool get isSupported => !kIsWeb && _platform.isSupported;
 
-  /// Initialises the plugin once. Safe (and cheap) to call repeatedly.
+  /// Initialises the plugin once per channel name. Safe (and cheap) to call
+  /// repeatedly and concurrently; callers share a single platform call.
   ///
   /// A later call with a different [channelName] re-runs the platform
   /// initialisation so the localised name can reach the channel; Android
   /// only reliably applies a channel name when the channel is created.
-  Future<void> init({String channelName = defaultChannelName}) async {
-    if (!isSupported) return;
-    if (_initialised && channelName == _channelName) return;
+  Future<void> init({String channelName = defaultChannelName}) {
+    if (!isSupported) return Future<void>.value();
+    final existing = _initFuture;
+    if (existing != null && channelName == _channelName) return existing;
+    _channelName = channelName;
+    final generation = ++_initGeneration;
+    final future = _initialise(channelName, generation);
+    _initFuture = future;
+    return future;
+  }
+
+  Future<void> _initialise(String channelName, int generation) async {
     try {
       await _platform.init(channelName: channelName);
-      _initialised = true;
-      _channelName = channelName;
     } catch (_) {
-      // Missing plugin on an unsupported host: stay a no-op.
+      // Missing plugin on an unsupported host: stay a no-op and let a later
+      // call retry instead of caching a permanently failed future.
+      if (generation == _initGeneration) _initFuture = null;
     }
   }
 
@@ -46,6 +67,7 @@ class NotificationService {
   /// the reminder tile calls this only when the user turns the reminder on.
   Future<bool> requestPermission() async {
     if (!isSupported) return false;
+    await init(channelName: _channelName);
     try {
       return await _platform.requestPermission();
     } catch (_) {
@@ -55,6 +77,9 @@ class NotificationService {
 
   /// Returns false when nothing was scheduled, so the caller never claims the
   /// reminder is on while no alarm exists.
+  ///
+  /// The plugin's `zonedSchedule` has no boolean result, so a completed call
+  /// that did not throw is the only success signal the platform exposes.
   Future<bool> scheduleDailyReminder({
     required int hour,
     required int minute,
@@ -62,6 +87,7 @@ class NotificationService {
     required String body,
   }) async {
     if (!isSupported) return false;
+    await init(channelName: _channelName);
     try {
       await _platform.scheduleDaily(
         hour: hour,
@@ -69,7 +95,7 @@ class NotificationService {
         title: title,
         body: body,
       );
-      return _platform.isSupported;
+      return true;
     } catch (_) {
       // Scheduling is best effort; a failure must not break the UI.
       return false;
@@ -78,6 +104,7 @@ class NotificationService {
 
   Future<void> cancelReminder() async {
     if (!isSupported) return;
+    await init(channelName: _channelName);
     try {
       await _platform.cancel();
     } catch (_) {

@@ -20,11 +20,16 @@ class FakeNotificationPlatform implements NotificationPlatform {
   FakeNotificationPlatform({
     this.supported = true,
     this.permissionResult = true,
+    this.failScheduling = false,
     this.throwOnEverything = false,
   });
 
   final bool supported;
   bool permissionResult;
+
+  /// Rejects [scheduleDaily] without touching the platform, modelling an OS
+  /// that refuses to register the alarm.
+  bool failScheduling;
   bool throwOnEverything;
 
   int initCalls = 0;
@@ -64,6 +69,9 @@ class FakeNotificationPlatform implements NotificationPlatform {
     required String body,
   }) async {
     _maybeThrow();
+    if (failScheduling) {
+      throw StateError('scheduling unavailable');
+    }
     scheduled.add(
       ScheduledReminder(hour: hour, minute: minute, title: title, body: body),
     );

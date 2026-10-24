@@ -1,3 +1,5 @@
+import 'base_url.dart';
+
 /// Runtime configuration for the AI backend.
 ///
 /// The API key is intentionally *not* compiled into the app bundle. It is
@@ -29,6 +31,16 @@ class ApiConfig {
     'RIVER_BASE_URL',
     defaultValue: defaultBaseUrl,
   );
+
+  /// [environmentBaseUrl] after the shared URL policy.
+  ///
+  /// A build-time value that fails [validateBaseUrl] — for example
+  /// `--dart-define=RIVER_BASE_URL=http://evil.example` — is ignored so the
+  /// API key can never be sent to a host the app would reject in Settings.
+  /// `http` is accepted only for the documented loopback development hosts
+  /// (`localhost`, `127.0.0.1`); see `base_url.dart`.
+  static String get resolvedEnvironmentBaseUrl =>
+      normalizeBaseUrl(environmentBaseUrl) ?? defaultBaseUrl;
 
   bool get hasApiKey => apiKey.trim().isNotEmpty;
 

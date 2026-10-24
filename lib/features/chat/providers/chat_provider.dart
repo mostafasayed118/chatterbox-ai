@@ -1,0 +1,321 @@
+import 'dart:async';
+
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_turn_runner.dart';
+import 'package:chat_ai_app/features/chat/providers/conversation_repository.dart';
+import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Owns the conversation threads and drives the AI backend.
+class ChatNotifier extends Notifier<ChatState> {
+  late ConversationRepository _repository;
+
+  /// Set when the provider is disposed, so a stream that ends afterwards does
+  /// not touch state that no longer exists.
+  bool _disposed = false;
+
+  /// Bumped whenever a thread is cleared, removed or replaced, so an in-flight
+  /// reply that belongs to the old state is discarded instead of landing in a
+  /// thread the user has moved on from.
+  final Map<String, int> _generations = <String, int>{};
+
+  /// Runs the provider stream and classifies its terminal outcome.
+  final ChatTurnRunner _runner = ChatTurnRunner();
+
+  /// Bumped for every request, so a late stream from an older request can
+  /// never update or clear a newer request's bubble.
+  int _requestSequence = 0;
+
+  /// Per-thread generation. Bumping one thread must NOT abandon a request that
+  /// belongs to a different thread.
+  int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
+
+  /// Kept for clear(): a cleared thread keeps its id, so it needs a new
+  /// generation to abandon the request that was running in it.
+  void _bumpGeneration(String conversationId) {
+    _generations[conversationId] = _generationOf(conversationId) + 1;
+  }
+
+  @override
+  ChatState build() {
+    _disposed = false;
+    _repository = ref.read(conversationRepositoryProvider);
+    ref.onDispose(_disposeActiveStream);
+    final snapshot = ref.read(initialChatSnapshotProvider);
+    return snapshot == null
+        ? _repository.loadInitialState()
+        : _repository.stateFromSnapshot(snapshot);
+  }
+
+  /// Sends [text] to the model and appends the outcome.
+  ///
+  /// Never throws: failures become an error message in the transcript.
+  Future<void> send(String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    await _beginTurn(<Message>[
+      ...state.messages,
+      Message(text: trimmed, role: MessageRole.user),
+    ]);
+  }
+
+  /// Drops the last assistant answer and asks the model again.
+  ///
+  /// Only the last turn is dropped - a Retry button on a stale error bubble
+  /// must not delete a newer answer.
+  Future<void> retry() async {
+    final messages = <Message>[...state.messages];
+    if (messages.isEmpty) return;
+    if (messages.last.role == MessageRole.assistant) messages.removeLast();
+    await _beginTurn(messages);
+  }
+
+  /// Claims the global send slot and starts a request for [messages].
+  Future<void> _beginTurn(List<Message> messages) async {
+    // The global slot, not the active thread, decides whether a send is
+    // allowed: a request in another thread still holds it.
+    if (state.isSending) return;
+    final conversationId = state.activeId;
+    if (conversationId == null) return;
+    _clearStaleStreaming();
+    state = _repository.apply(
+      state,
+      conversationId,
+      messages,
+      claimSending: true,
+    );
+    _persist();
+    await _request(conversationId, messages, _generationOf(conversationId));
+  }
+
+  /// Empties the active thread and cancels its in-flight answer.
+  void clear() {
+    final conversationId = state.activeId;
+    if (conversationId == null) return;
+    _bumpGeneration(conversationId);
+    _cancelInFlight(conversationId: conversationId);
+    state = _repository.apply(
+      state,
+      conversationId,
+      const <Message>[],
+      releaseSending: true,
+      clearTitle: true,
+    );
+    _persist();
+  }
+
+  /// Releases the stream when the provider goes away.
+  void _disposeActiveStream() {
+    _disposed = true;
+    _runner.stop();
+  }
+
+  /// Cancels the in-flight answer, keeping the text received so far.
+  ///
+  /// This is a deliberate end, not a failure: the partial answer stays in the
+  /// transcript, no error bubble appears, the in-flight slot is released so
+  /// the user can send again, and the thread is written to disk once.
+  ///
+  /// Does not bump the generation: the request legitimately ended here.
+  void stop() {
+    if (!_runner.isRunning) return;
+    final int? requestId = _runner.stop();
+
+    final String? conversationId = state.sendingConversationId;
+    if (!_disposed && conversationId != null) {
+      final StreamingAnswer? answer = ref.read(streamingAnswerProvider);
+      final messages = <Message>[
+        ..._repository.messagesOf(state, conversationId),
+      ];
+      if (answer != null &&
+          answer.conversationId == conversationId &&
+          answer.text.isNotEmpty) {
+        messages.add(
+          Message(
+            text: answer.text,
+            role: MessageRole.assistant,
+            reasoning: answer.reasoning.isEmpty ? null : answer.reasoning,
+          ),
+        );
+      }
+      ref
+          .read(streamingAnswerProvider.notifier)
+          .clear(conversationId: conversationId, requestId: requestId);
+      state = _repository.apply(
+        state,
+        conversationId,
+        messages,
+        releaseSending: true,
+      );
+      _persist();
+    }
+  }
+
+  /// Creates and activates a new empty thread.
+  ///
+  /// Returns false, changing nothing, once the [ConversationRepository
+  /// .maxConversations] limit is reached. The limit is a creation guard only:
+  /// an existing thread is never deleted to make room.
+  ///
+  /// Does NOT bump the generation: an in-flight answer still belongs to the
+  /// thread that asked for it, and lands there (in the background) rather than
+  /// being thrown away.
+  bool newConversation() {
+    if (state.conversations.length >= ConversationRepository.maxConversations) {
+      return false;
+    }
+    _clearStaleStreaming();
+    // The sending id is kept so a request in the old thread still reports as
+    // "sending" globally and cannot be double-submitted.
+    state = _repository.withConversation(
+      state,
+      _repository.freshConversation(),
+    );
+    _persist();
+    return true;
+  }
+
+  /// Activates an existing thread.
+  ///
+  /// Allowed while a request is in flight: the reply is routed by id, so
+  /// switching threads cannot misplace it. Only the active id is written; the
+  /// transcripts are not re-encoded.
+  void open(String id) {
+    if (!state.conversations.any((c) => c.id == id)) return;
+    _clearStaleStreaming();
+    state = state.copyWith(activeId: id);
+    unawaited(_repository.persistActiveId(id));
+  }
+
+  /// Deletes a thread. Deleting the active one activates the newest survivor.
+  void deleteConversation(String id) {
+    // Forgetting the generation is enough to abandon an in-flight request for
+    // this id (abandoned() also checks that the thread still exists), and it
+    // bounds the map to live conversations instead of the whole process.
+    _generations.remove(id);
+    _cancelInFlight(conversationId: id);
+    // Deleting the thread that owns the request releases the slot; otherwise a
+    // deleted thread would keep the app locked in "sending" forever.
+    final bool ownedSlot = state.sendingConversationId == id;
+    state = _repository.withoutConversation(state, id);
+    if (ownedSlot) state = state.copyWith(clearSending: true);
+    _persist();
+  }
+
+  /// Removes every saved thread and starts over.
+  ///
+  /// The store clear is awaited so a legacy whole-history blob cannot survive,
+  /// and the fresh snapshot is written exactly once after it.
+  Future<void> deleteAllConversations() async {
+    _cancelInFlight();
+    _generations.clear();
+    if (!_disposed) ref.read(streamingAnswerProvider.notifier).clear();
+    state = _repository.restarted();
+    await _repository.clearAll(
+      () => (conversations: state.conversations, activeId: state.activeId),
+    );
+  }
+
+  /// Cancels the in-flight request when it belongs to [conversationId], or
+  /// any request when no id is given, and clears its streaming bubble.
+  void _cancelInFlight({String? conversationId}) {
+    final String? owner = state.sendingConversationId;
+    if (conversationId != null && owner != conversationId) return;
+    final int? requestId = _runner.stop();
+    if (owner != null) _clearStreaming(owner, requestId: requestId);
+  }
+
+  Future<void> _request(
+    String conversationId,
+    List<Message> sent,
+    int generation,
+  ) async {
+    final int requestId = ++_requestSequence;
+    final ChatTurnOutcome? outcome = await _runner.run(
+      () => ref
+          .read(aiServiceProvider)
+          .stream(
+            modelId: ref.read(effectiveModelProvider),
+            history: _repository.historyFor(sent),
+            maxTokens: AiDefaults.maxTokens,
+          ),
+      conversationId: conversationId,
+      requestId: requestId,
+      abandoned:
+          () =>
+              _disposed ||
+              generation != _generationOf(conversationId) ||
+              !_repository.contains(state, conversationId),
+      streaming: ref.read(streamingAnswerProvider.notifier),
+      clearStreaming:
+          () => _clearStreaming(conversationId, requestId: requestId),
+    );
+    if (outcome == null) return;
+
+    switch (outcome) {
+      case ChatTurnAnswer(
+        :final String text,
+        :final String reasoning,
+        :final bool truncated,
+      ):
+        state = _repository.apply(state, conversationId, <Message>[
+          ..._repository.messagesOf(state, conversationId),
+          Message(
+            text: text,
+            role: MessageRole.assistant,
+            reasoning: reasoning.isEmpty ? null : reasoning,
+            truncated: truncated,
+          ),
+        ], releaseSending: true);
+      case ChatTurnFailure(:final String message, :final ChatErrorCode code):
+        state = _repository.apply(state, conversationId, <Message>[
+          ..._repository.messagesOf(state, conversationId),
+          Message(
+            text: message,
+            role: MessageRole.assistant,
+            status: MessageStatus.error,
+            error: message,
+            errorCode: code,
+          ),
+        ], releaseSending: true);
+    }
+    _clearStreaming(conversationId, requestId: requestId);
+    // Exactly one write for the terminal answer; streamed chunks never touched
+    // the disk.
+    await _persistAsync();
+  }
+
+  void _clearStreaming(String conversationId, {int? requestId}) {
+    if (_disposed) return;
+    ref
+        .read(streamingAnswerProvider.notifier)
+        .clear(conversationId: conversationId, requestId: requestId);
+  }
+
+  /// A leftover answer that no live request owns must not linger.
+  void _clearStaleStreaming() {
+    if (_disposed) return;
+    final StreamingAnswer? answer = ref.read(streamingAnswerProvider);
+    if (answer == null) return;
+    if (answer.conversationId == state.sendingConversationId) return;
+    ref.read(streamingAnswerProvider.notifier).clear();
+  }
+
+  /// Fire-and-forget persistence for synchronous mutations.
+  void _persist() {
+    unawaited(_persistAsync());
+  }
+
+  Future<void> _persistAsync() => _repository.persistAsync(
+    () => (conversations: state.conversations, activeId: state.activeId),
+  );
+}
+
+final chatProvider = NotifierProvider<ChatNotifier, ChatState>(
+  ChatNotifier.new,
+);
