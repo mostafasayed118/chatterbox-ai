@@ -149,7 +149,10 @@ jobs:
   build-macos:
     name: macOS debug build
     needs: build
-    runs-on: macos-14
+    # macos-15 ships a newer Swift than macos-14, which the Pigeon-generated Swift
+    # in shared_preferences_foundation requires (trailing commas in call argument
+    # lists). On macos-14 the build fails with "unexpected ',' separator".
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - name: Checkout
