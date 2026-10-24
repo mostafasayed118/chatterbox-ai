@@ -60,8 +60,8 @@ provider never sees your key.
 
 | Data | Where it is stored | Encrypted at rest? |
 |---|---|---|
-| API key | Platform secure storage — Android Keystore-backed, iOS Keychain | **Yes**, by the OS |
-| Saved conversations (titles, message text, model reasoning text, error text) | Private app preferences (Android SharedPreferences / iOS NSUserDefaults) | **No** |
+| API key | Platform secure storage — Android Keystore-backed, iOS Keychain. On the web: page memory only, never browser storage | **Yes**, by the OS on mobile/desktop; **no** on the web (session-only) |
+| Saved conversations (titles, message text, model reasoning text, error text) | Private app preferences (Android SharedPreferences / iOS NSUserDefaults); browser `localStorage` on the web | **No** |
 | Selected model, base URL | Private app preferences | No |
 | Theme choice | Private app preferences | No |
 | Language choice | Private app preferences | No |
@@ -72,12 +72,27 @@ Two consequences worth stating plainly:
 
 - **The conversation history is not encrypted.** The app sets
   `android:allowBackup="false"`, so it is not copied off the device by Android
-  cloud or ADB backup, and iOS does not back it up beyond the normal device
-  backup. But anyone with file-system access to an unlocked, rooted or
-  jailbroken device can read it.
+  cloud or ADB backup. On Android 12+ the app also ships
+  `data_extraction_rules.xml`, which excludes app preferences, databases and
+  files from **both** cloud backup and device-to-device transfer. iOS does not
+  back it up beyond the normal device backup. But anyone with file-system
+  access to an unlocked, rooted or jailbroken device can read it.
 - **The API key survives an iOS uninstall.** Keychain items are not removed when
   an app is deleted. Use **Settings → Remove key** before uninstalling if that
   matters to you.
+- **If the OS keychain is unavailable**, the app cannot encrypt the key at rest.
+  In that case the key may remain in private app preferences for that
+  build/session (including a plaintext copy kept for migration) so it is not
+  lost, and the app reports that it could not persist the key. The key is still
+  sent only to the configured base URL.
+
+**On the web build** there is no OS-protected key store. The key you enter is
+held in page memory for the current session only: it is never written to
+`localStorage` or another persistent store, so reopening the tab requires
+re-entering it. Conversations and settings *are* stored in the browser's
+`localStorage`, which any script running in the page — including an XSS payload —
+can read. On Android and iOS the key is held in the OS-protected key store
+(Keystore / Keychain) and local data is app-private.
 
 ## 4. What we do not collect
 
@@ -106,6 +121,8 @@ becomes the third party.
 ## 6. Retention
 
 - **On your device:** until you delete it (see §7). Nothing expires on its own.
+  The app never removes an old conversation to make room for a new one: at 100
+  saved threads, creating another is refused until you delete one.
 - **At the provider:** determined by that provider's policy and your account
   with them. We cannot delete data held by a provider on your behalf.
 
@@ -115,7 +132,7 @@ becomes the third party.
 |---|---|
 | One conversation | Chats screen → the delete icon on that row |
 | All conversations | Settings → Clear conversation |
-| The API key | Settings → Remove key |
+| The API key | Settings → Remove key. This deletes the saved key, removes the old plaintext copy and records the removal so the next launch cannot re-import it. If the OS store cannot confirm the deletion, the app does not claim a confirmed wipe. In a build that embeds a key with `--dart-define`, removing the saved key falls back to that embedded key — it is not a full credential wipe in that build |
 | The daily reminder | Settings → turn the reminder off (cancels the scheduled notification) |
 | Everything | Uninstall the app, after removing the key on iOS |
 
@@ -138,15 +155,29 @@ app, delete the conversations and the key as described in §7.
 
 What the app does:
 
-- Keeps the API key in platform secure storage, never in the source code and
-  never in plaintext preferences.
-- Blocks cleartext HTTP: Android ships `usesCleartextTraffic="false"` plus a
-  network-security config, and iOS has no App Transport Security exception. All
-  provider traffic is HTTPS.
-- Disables Android backup, so local data cannot be extracted through ADB or
-  cloud backup.
-- Disables Android debugging in release builds, enables R8 shrinking/obfuscation,
-  and declares no exported components other than the launcher activity.
+- Keeps the API key in platform secure storage on mobile and desktop, never in
+  the source code and normally not in plaintext preferences. On the web the key
+  is kept in page memory only, never in browser storage — but that does not
+  protect it from cross-site scripting, and the conversations held in
+  `localStorage` remain readable by injected script. If the OS keychain is
+  unavailable, the key stays in private preferences for that build/session and
+  is used from memory; the app reports that it could not persist the key.
+- Accepts HTTPS base URLs only. `http://` is rejected in Settings and on every
+  read of a stored, legacy or build-time value, with one documented development
+  exception: the loopback hosts `localhost` and `127.0.0.1` may use plain HTTP
+  for a local proxy or model daemon. Any other configured host must use HTTPS,
+  so provider traffic is HTTPS for every user-entered or stored URL. Android
+  also ships `usesCleartextTraffic="false"` plus a network-security config, and
+  iOS has no App Transport Security exception; those OS rules may additionally
+  block loopback HTTP.
+- Disables Android backup, and on Android 12+ ships `data_extraction_rules.xml`
+  excluding app preferences, databases and files from both cloud backup and
+  device-to-device transfer, so local data cannot be extracted through ADB,
+  cloud backup or a device transfer.
+- Disables Android debugging in release builds and declares no exported
+  components other than the launcher activity. R8 shrinking/obfuscation is
+  currently **disabled**: enabling it broke a Pigeon-based plugin at startup on
+  a real Android 14 device, so the release build is not obfuscated.
 - Writes no message content to the system log.
 
 What it does **not** do: it does not encrypt the local conversation history, and

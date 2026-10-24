@@ -7,14 +7,14 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 ## Features
 
 - **Onboarding flow** — shown once, then the app opens straight into the chat.
-- **Streaming replies** — the answer grows token-by-token over server-sent events, in a single bubble, with per-chunk persistence deliberately skipped so a token stream does not hammer the disk, and a **Stop** control that cancels the request mid-answer.
-- **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks (forced LTR so they stay readable in Arabic). A truncated answer is labelled, and each assistant bubble has a copy button.
+- **Streaming replies** — the answer grows token-by-token over server-sent events in a single bubble. Live partial text is held in `streamingAnswerProvider` and the final assistant message is committed once at the terminal event, so each answer costs exactly one persistence write. A **Stop** control cancels the request mid-answer.
+- **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks (forced LTR so they stay readable in Arabic). A truncated answer is labelled. The copy button is rendered only for a non-empty `Message.text`; app-generated failures render localized text from an error code and may have an empty `text`, so not every error bubble is copyable (user messages stay plain text).
 - **Chat UI** — message bubbles that mirror under RTL, an empty state with example prompts, a retryable error bubble, a reasoning block for chain-of-thought, and accessible labels.
 - **River AI provider** — model listing, streaming and non-streaming completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
-- **Conversation history** — every thread is saved locally, listed newest-first with a derived title and a locale-aware timestamp; search across titles and message text, open, create, and delete.
-- **Settings** — API key (secure storage), base URL, selected model, theme, language, clear-all.
-- **English + Arabic, with RTL** — all in-app copy comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale. (The local-notification body is still English — see the limitations.)
+- **Conversation history** — every thread is saved locally under its own key (`chat.conversation.<id>`) with a thread index, listed newest-first with a derived title and a locale-aware timestamp; search across titles and message text (200 ms debounce), open, create, and delete. Creating a thread is refused at 100; no existing thread is ever deleted to make room. At startup the saved history is decoded **off the UI isolate** (`compute`), so the first chat frame does not parse every stored thread.
+- **Settings** — API key (platform secure storage; memory-only on web), base URL, selected model, theme, language, clear-all.
+- **English + Arabic, with RTL** — all copy rendered through the widget tree comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale. The notification scheduler's no-`BuildContext` fallbacks stay English and are not rendered by the current UI.
 - **Opt-in daily reminder** — local notification, permission requested only when you enable it, inexact scheduling.
 - **Light & dark themes** — brand blue (`#3369FF`) palette with a readable composer in both themes.
 
@@ -32,6 +32,11 @@ That is the *only* honest way to run a key client-side, and it still has a hard 
 
 > **A key baked into a Flutter binary is extractable from the shipped app.** `String.fromEnvironment` values are compiled into the Dart snapshot, and the snapshot ships inside the app bundle. Anyone with the APK/AAB (or the app on a rooted device) can recover the key.
 
+> **Never pass a real `RIVER_API_KEY` to a build you distribute.** Debug builds
+> embed every `--dart-define` value in the kernel snapshot written under
+> `build/`, so a key used for a local debug run is recoverable from the build
+> output. Keep local build artifacts private and delete them when done.
+
 Therefore:
 
 - **Local dev / personal use** — a key typed into Settings, or a `--dart-define` key on a build you never distribute, is acceptable.
@@ -44,6 +49,23 @@ The proxy should implement:
 - **Rate limiting** — e.g. 30 requests/minute/user.
 - **Input length limits** — reject oversized prompts and histories before they reach the provider.
 - **Safe error logging** — log provider failures server-side; never echo the key, and never leak raw provider payloads to the client.
+
+### Client-side protections
+
+These reduce accidental exposure and abuse; they do not replace the proxy.
+
+- **Base-URL validation** — the base URL must be `https://` with a non-empty host and no userinfo, query or fragment (plain `http://` is accepted only for `localhost` / `127.0.0.1` during development). Stored, legacy and build-time values are re-validated when read and again at the service boundary, so a tampered preference cannot redirect the key. Changing the host requires an explicit confirmation before the saved key is sent to it.
+- **Sanitized provider errors** — error text from the provider is read from at most 8 KiB of the error body, stripped of control characters, whitespace-collapsed and capped at 500 characters before it reaches the UI, and it is mapped to the typed error taxonomy.
+- **Model-list dedupe** — duplicate ids returned by the provider are dropped (first occurrence wins), so the picker never shows the same model twice.
+- **Keychain-failure signal** — if secure storage cannot confirm a write, the key is kept in private preferences for that build/session and the app reports that it could not persist the key instead of silently losing it.
+- **Key removal is durable** — Remove key deletes the secure value, removes the legacy plaintext copy and writes a removal tombstone, so a later launch cannot re-import an old key. If the secure delete cannot be confirmed, the app records the failure instead of claiming a clean wipe.
+- **Web key is memory-only** — on the web the key lives in the page's memory for the current session only; it is never written to `localStorage` or another persistent store. Conversations on the web use browser `localStorage` and are therefore XSS-extractable — see the limitations.
+- **Per-thread conversation storage** — each thread is saved under `chat.conversation.<id>` with an id index, so one corrupt or oversized thread cannot take the whole history down; the legacy single-array format is migrated once.
+- **Android backup exclusion** — besides `android:allowBackup="false"`, `dataExtractionRules` excludes `sharedpref`, `database` and `file` from cloud backup and device-to-device transfer.
+- **Client-side bounds** — the composer accepts 8,000 characters; the history sent with a turn is capped at 40 turns / 24,000 characters; a provider response is capped at 256K characters when streaming and 512K bytes when non-streaming; the error body is inspected up to 8 KiB.
+- **R8 is still disabled** — enabling shrinking/obfuscation crashed the Pigeon-generated plugin code, so release builds are not obfuscated.
+
+These are client-side guards only. The proxy must still enforce authentication, per-user quota, rate limits and input limits.
 
 The app also exposes a **base URL** setting (and a `RIVER_BASE_URL` build-time override), so pointing it at a local proxy instead of River AI is a one-field change.
 
@@ -112,7 +134,7 @@ The model list is **fetched live** from the provider (`GET /v1/models`) — the 
 | `zai-org/GLM-5.3-Flash` | emits `reasoning_content` separately |
 | `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4` | vision-capable |
 
-**Reasoning models and `max_tokens`:** GLM-5.3-Flash returns its chain of thought as a separate `reasoning_content` field and consumes reasoning tokens against the same budget. With a low `max_tokens` the model can spend the whole budget on reasoning and leave `content` **empty** — the app then shows an empty bubble. Give reasoning models a larger `max_tokens` (the client default is 1024).
+**Reasoning models and `max_tokens`:** GLM-5.3-Flash returns its chain of thought as a separate `reasoning_content` field and consumes reasoning tokens against the same budget. With a low `max_tokens` the model can spend the whole budget on reasoning and leave `content` **empty**; the app detects that case and shows a localized "reasoning budget" error instead of an empty bubble. Give reasoning models a larger `max_tokens` (the client default is 1024).
 
 ## Getting started
 
@@ -140,27 +162,37 @@ Or skip both: open **Settings** in the app and paste the key there.
 ## Gates
 
 ```bash
-flutter analyze
-flutter test
+flutter analyze --no-pub
+flutter test --no-pub
 dart format --output=none --set-exit-if-changed lib test
 ```
+
+Measured at the current HEAD: **0 analyzer issues**, **433/433 tests passing**, and the format check covers **114 files with 0 changed**.
 
 ## Project structure
 
 ```
 lib/
-├── app/                  # app.dart — MaterialApp, theme wiring, root navigator
+├── app/                  # app.dart (MaterialApp + theme wiring), routes.dart (route constants)
 ├── core/
-│   ├── ai/               # ai_model, ai_providers, ai_service, api_config (+ provider impl)
-│   ├── theme/            # theme_notifier (Riverpod), light/dark ThemeData
-│   └── utils/            # app_assets, app_colors, app_strings
+│   ├── ai/               # ai_model, ai_providers, ai_service, api_config, base_url, river_ai_service, sse_protocol, http_error_mapper, effective_model_provider
+│   ├── chat/             # shared Message model
+│   ├── services/         # clipboard_service (clipboard writes behind a test seam)
+│   ├── storage/          # key_store, conversation_store, storage_providers (prefs/store providers)
+│   ├── theme/            # light/dark ThemeData, ChatPalette, theme_notifier (Riverpod)
+│   └── utils/            # app_assets, app_colors, debug_log
 └── features/
-    ├── auth/             # onboarding screen
-    ├── chat_gemini/      # chat screen, Message model
-    └── settings/         # API key / base URL / model selection
+    ├── auth/             # onboarding provider + screen
+    ├── chat/
+    │   ├── providers/    # chat_provider, chat_state, chat_turn_runner, conversation_search, streaming_answer, conversation_repository, chat_history_window, conversation_writer, initial_chat_snapshot
+    │   ├── screens/      # home_screen, conversations_screen
+    │   └── widgets/      # message_bubble, streaming_answer_bubble, message_list, composer, …
+    ├── notifications/    # lazy notification service, reminder store/provider/tile
+    └── settings/         # API key / base URL / model / theme / language
+        └── widgets/      # settings_sections (API-key, base-URL, model and theme/language sections)
 ```
 
-State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator`.
+State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/app/routes.dart`.
 
 ## Web hosting
 
@@ -188,8 +220,9 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 - **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive. If you have no Apple Developer account, iOS is simply not shippable yet — Android is unaffected.
 - **App id** — `com.chatterboxai.app` is a placeholder. You do **not** need to own the domain: neither store verifies domain ownership, they only require a unique, non-`com.example` id. It is still a one-time decision — if someone else registers that id first you cannot use it — so prefer a reverse-DNS id tied to an identity you control (see the note in the repository history). Changing it touches the Android `namespace` + `applicationId`, the Kotlin package directory, and the iOS/macOS/Linux bundle ids.
 - **Toolchain warnings** — Flutter 3.47.5 warns that Gradle 8.14, AGP 8.11.1 and Kotlin 2.2.20 are below its *warn* floors. They are on the *error* floors, so the build works; AGP 9 is not usable yet because Flutter's Gradle plugin requires the new DSL.
-- **iOS scheduling precision** — the daily reminder uses `inexactAllowWhileIdle`. Without a `flutter_timezone` dependency `tz.local` resolves to **UTC**, so the reminder repeats at a fixed UTC wall time and a DST change shifts it by the offset delta until it is rescheduled. The first scheduled instant is correct.
-- **Conversation storage** — history is JSON in local preferences, capped at 100 threads. Fine at this scale; move to SQLite if transcripts grow.
+- **iOS/desktop scheduling precision** — the daily reminder uses `inexactAllowWhileIdle`. Without a `flutter_timezone` dependency `tz.local` resolves to **UTC**, so on iOS and desktop the reminder repeats at a fixed UTC wall time and a DST change shifts it by the offset delta until it is rescheduled. The first scheduled instant is correct.
+- **Conversation storage** — each thread is JSON in local preferences under `chat.conversation.<id>`, with an id index (`chat.conversation_ids`) and `chat.active_conversation_id`; the legacy single `chat.conversations` array is migrated once. Creating a thread is refused at 100, and loading never truncates or deletes an existing thread. On web those keys are browser `localStorage`, so injected script (XSS) can read them. Fine at this scale; move to SQLite if transcripts grow.
+- **R8 shrinking/obfuscation is disabled** — enabling it crashed the Pigeon-generated plugin code, so release builds are not obfuscated and the shipped Dart/Java surface is easier to inspect than a hardened build.
 - **Release builds are not run in CI** — signing is fail-closed and the keystore is not in the repo, so CI builds debug artifacts only. `flutter build apk --release` / `appbundle` are local, keystore-holder steps.
 
 

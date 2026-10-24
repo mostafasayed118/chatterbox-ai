@@ -1,5 +1,9 @@
 version: 2
 
+# GitHub Actions in .github/workflows/ are pinned to full commit SHAs.
+# The github-actions entry below keeps those pins current; review the upstream
+# diff before merging a bump.
+
 updates:
   - package-ecosystem: pub
     directory: /

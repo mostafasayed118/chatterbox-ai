@@ -49,8 +49,9 @@ dart format --output=none --set-exit-if-changed lib test
 `dart format .` is NOT the gate: the repo-wide form treats the dev-only scripts
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
-`flutter analyze` must report **0 issues** and the format gate must be clean
-(the check fails if any file would be reformatted).
+`flutter analyze` must report **0 issues**, the test suite must stay green
+(**433/433 tests at the current HEAD**), and the format gate must be clean (the
+check fails if any file would be reformatted).
 
 ## Code conventions
 
@@ -67,6 +68,24 @@ in `tool/` differently, and `tool/**` is excluded from analysis.
   models for that feature only; shared code that is not feature-specific lives
   in `lib/core/`. Keep feature folders independent of each other — if two
   features need the same code, it belongs in `lib/core/`.
+- **The shared chat model lives in `lib/core/chat/`.** `Message` is used by the
+  chat feature, persistence and tests; import
+  `package:chat_ai_app/core/chat/message.dart` instead of redefining a message
+  type in a feature.
+- **Generic storage providers live in `lib/core/storage/storage_providers.dart`.**
+  Preferences, the conversation store and the key store are exposed there;
+  features read them through Riverpod instead of constructing stores.
+- **Route constants live in `lib/app/routes.dart`.** Do not hardcode route
+  strings in widgets or providers.
+- **Streaming is split from committed state.** Live partial text belongs in
+  `streamingAnswerProvider`; only the terminal event appends the final assistant
+  `Message` and triggers one persistence write. Do not persist per chunk.
+- **Chat colors come from `ChatPalette`.** Chat widgets read
+  `Theme.of(context).extension<ChatPalette>()` (or `ColorScheme`) rather than
+  hardcoding hex values, so light and dark stay in sync.
+- **Tests share one fake and one harness.** Use the shared `FakeAiService` and
+  the `test/helpers/chat_container.dart` builder instead of defining per-file
+  fakes or bespoke `ProviderScope` trees.
 - **AI access goes through `lib/core/ai/`.** Never call `http` directly from a
   screen. Provider calls go through `AiService`; failures are mapped to an
   `AiErrorType` instead of raw exceptions.

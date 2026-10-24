@@ -7,7 +7,145 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Nothing yet.
+Audit-remediation pass over the chat path, plus a documentation truth pass for
+the current tree.
+
+### Final closure (Wave 7)
+
+- Remove key now removes the legacy plaintext copy and writes a tombstone; a
+  removed key cannot be re-imported, and an existing secure key is never
+  overwritten by an old plaintext value.
+- The 100-chat limit blocks new chats instead of deleting the oldest thread; the
+  localized limit message is shown in Chats.
+- A partially written conversation index is repaired from the per-thread
+  records instead of hiding history.
+- One seeded store instance handles hydration and writes, so the first save
+  after launch only writes changed records.
+- The web viewport allows pinch-zoom again.
+- The hydration codec, effective-model provider, search index, turn runner, SSE
+  pump and `Message` JSON were split into focused units; River tests are split
+  by behavior and typography tokens are used throughout.
+
+### Added
+
+- `streamingAnswerProvider` holds live partial text separately from the
+  committed message list.
+- `conversation_repository`: per-thread persistence under
+  `chat.conversation.<id>`, an id index (`chat.conversation_ids`) and
+  `chat.active_conversation_id`, with a one-time migration from the legacy
+  `chat.conversations` array and a 100-thread cap.
+- Base-URL validation (HTTPS, non-empty host, no userinfo/query/fragment) and an
+  explicit host-change confirmation before the saved key is sent to a new host.
+- `ChatPalette` theme extension (online/offline/shadow) pinned by contrast
+  tests, and route constants in `lib/app/routes.dart`.
+- Android `dataExtractionRules` excluding preferences, databases and files from
+  cloud backup and device-to-device transfer.
+- One shared `FakeAiService` and a `test/helpers/chat_container.dart` builder.
+- `ReminderStore`, a reminder settings provider and a settings tile as separate
+  layers; settings sections live in `settings_sections.dart`.
+- `ClipboardService` behind `clipboardServiceProvider`, so clipboard writes are
+  injectable in widget tests.
+- Startup hydration decodes saved history off the UI isolate:
+  `readHydrationPayload()` passes only strings to
+  `compute(decodeHydrationPayload)`, and the result reaches the chat provider
+  through `initialChatSnapshotProvider`.
+- `.gitattributes` normalizes the working tree to LF, with CRLF for Windows
+  scripts and binary treatment for images, fonts and jars.
+
+### Changed
+
+- Renamed the former Gemini-branded chat feature to `chat`; the shared `Message`
+  model moved to `lib/core/chat/message.dart`.
+- Storage providers now live in `lib/core/storage/storage_providers.dart`.
+- The final assistant message is committed once at the terminal event; each
+  answer persists with a single coalesced write instead of per-chunk writes.
+- Chat search debounces at 200 ms, caches its lowercase projection and the date
+  formatter per locale, and message rows reuse their elements through a keyed
+  `ListView.builder`.
+- Notification service and timezone data initialize lazily, so neither blocks
+  `runApp`.
+- The copy button is rendered only when a message carries a non-empty
+  `Message.text`. App-generated failures render localized text from an error
+  code and may have an empty `text`, so not every error bubble is copyable;
+  user messages stay plain text.
+- Clear-all has dedicated copy and a confirmation step, cancels in-flight
+  streams and advances the conversation epoch so a late chunk cannot repopulate
+  a cleared thread.
+- The picker and the request resolve one effective model (stored selection or
+  provider default) instead of two sources of truth.
+- The store keeps a storage fingerprint and saves only the active thread.
+- The System theme option uses the resolved brightness rather than the raw
+  platform value.
+- Conversation timestamps follow the platform 12/24-hour setting.
+- Settings shows the effective model (stored selection or provider default)
+  instead of the stale saved id.
+- The settings screen receives its feature tiles from `app.dart`, so the screen
+  no longer constructs feature widgets itself.
+
+### Fixed
+
+- SSE events are parsed with typed fields instead of unchecked casts.
+- Provider error text is sanitized (control characters stripped, whitespace
+  collapsed, 500-character cap) before it reaches the UI.
+- Non-ASCII provider error bodies are decoded with malformed input tolerated
+  instead of collapsing to an empty message, and non-streaming response bodies
+  are read byte-bounded while being accumulated.
+- A corrupt conversation id index is recovered by scanning the per-thread keys
+  instead of presenting an empty history.
+- A reasoning model that returns empty content now surfaces the localized
+  "reasoning budget" error instead of an empty bubble, and only when the stop
+  reason is `finish_length`.
+- Muted chat foreground tokens meet WCAG AA (≥ 4.5:1) on their own surfaces in
+  both themes.
+- Message rows are keyed by message identity, so duplicate and appended bubbles
+  keep their elements and do not shift.
+- An empty provider model list renders as offline with a retry instead of an
+  empty picker.
+- Markdown images render their alt text, or a localized placeholder when the alt
+  text is empty.
+- Async callbacks check `mounted` before using `context`.
+
+### Security
+
+- Web API key storage is memory-only: the key is never written to `localStorage`.
+- Base URL changes require confirmation before the key is sent to a new host;
+  the policy lives in `BaseUrlNotifier` and returns a typed `BaseUrlSaveResult`
+  (`saved` / `invalid` / `pending`) instead of relying on the screen.
+- `keyStoreProvider` fails fast when it is not overridden in `ProviderScope`
+  instead of constructing an unusable store.
+- Base URLs are re-validated when read (stored, legacy or build-time) and again
+  at the service boundary, so a tampered preference cannot redirect the key.
+- Client-side bounds: 8,000 composer characters, 40 history turns / 24,000
+  characters, 256K characters streaming / 512K bytes non-streaming responses,
+  and an 8 KiB error-body inspection cap. Provider model lists are deduped.
+  These complement, and do not replace, the backend proxy.
+- A failed secure-storage write is surfaced while the key stays in private
+  preferences for that build/session, instead of being silently dropped.
+- R8 shrinking/obfuscation is disabled to work around a Pigeon crash; release
+  builds are therefore not obfuscated.
+
+### Performance
+
+- One persistence write per answer (terminal event only) instead of a write per
+  streamed chunk.
+- Debounced conversation search and a per-locale date-format cache.
+- Lazy notification-channel and timezone-database initialization.
+- Saved history is decoded off the UI isolate at startup, so the first chat
+  frame does not parse every stored thread.
+
+### Removed
+
+- The former Gemini-branded chat feature folder and its feature-local message
+  model.
+- `lib/core/utils/app_strings.dart`; user-facing strings come from `gen_l10n`.
+- Per-test ad-hoc fakes and `ProviderScope` scaffolding, replaced by the shared
+  helpers.
+- `KeyStore.isPersistent`, which no caller used.
+
+### Tests
+
+- 433 tests passing; the format gate covers 114 files with 0 changed; the
+  analyzer reports 0 issues.
 
 ## [1.0.0] - 2026-10-21
 
@@ -36,9 +174,10 @@ The scaffold is replaced by a working, branded, bilingual AI chat client.
   from the plaintext preferences used by earlier builds.
 - **English + Arabic with RTL**: full `gen_l10n` wiring, a persisted language
   switcher, English as the fallback for unsupported locales, and per-locale date
-  formatting via `intl`. Every in-app string comes from the ARB files, including
-  error messages (which are tagged with a code because the chat layer has no
-  `BuildContext`).
+  formatting via `intl`. All copy rendered by the widgets comes from the ARB
+  files, including error messages (which are tagged with a code because the chat
+  layer has no `BuildContext`); the notification scheduler's no-`BuildContext`
+  fallbacks stay English and are not rendered by the current UI.
 - **Privacy**: an onboarding consent gate, an in-app policy dialog, and
   `PRIVACY.md`.
 - **Opt-in daily reminder** via `flutter_local_notifications`: permission
@@ -81,7 +220,8 @@ The scaffold is replaced by a working, branded, bilingual AI chat client.
 - Bundle id `com.example.*` → `com.chatterboxai.app`; iOS target 12.0 → 15.0;
   macOS 10.14 → 12.0.
 - Android manifest hardened: `allowBackup=false`,
-  `usesCleartextTraffic=false`, a network-security config, R8 minification.
+  `usesCleartextTraffic=false`, a network-security config, and R8 minification
+  (R8 was later disabled — see Unreleased).
 - Strict lints (`flutter_lints`, `strict-casts`, `strict-raw-types`,
   `strict-inference`) and a format gate.
 - `flutter_launcher_icons` / `flutter_native_splash` moved to
@@ -91,7 +231,6 @@ The scaffold is replaced by a working, branded, bilingual AI chat client.
 
 ### Known gaps
 
-See the "Known limitations" section of `README.md`. The main ones: no
-stop-generation, no conversation search/export, `finish_reason: length` is not
-surfaced, the notification body is still English, and a fenced code block
-inherits RTL direction in Arabic.
+See the "Known limitations" section of `README.md`. The main remaining gaps: no
+analytics/crash reporting (deliberate), no conversation export, and no backend
+proxy — a store release must terminate at one.

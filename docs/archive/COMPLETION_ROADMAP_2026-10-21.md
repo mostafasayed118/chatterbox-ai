@@ -1,5 +1,7 @@
 # ChatterBox AI — Completion Audit & Roadmap
 
+> **ARCHIVED — historical audit snapshot from 2026-10-21.** Scores/paths below describe the pre-remediation tree; see [README.md](../../README.md) and [RECOVERY_PLAN.md](../../RECOVERY_PLAN.md) for current status.
+
 **Date:** 2026-10-21 · **Toolchain:** Flutter 3.47.5 stable / Dart 3.13.4 (`C:\src\flutter`)
 **Method:** 5 parallel audit subagents (architecture, security, platform/release, product completeness, tests/gates) + independent source verification of every high-impact claim.
 
