@@ -12,9 +12,18 @@ class OnboardingStatusNotifier extends Notifier<bool> {
   bool build() =>
       ref.read(sharedPreferencesProvider).getBool(storageKey) ?? false;
 
-  Future<void> complete() async {
-    state = true;
-    await ref.read(sharedPreferencesProvider).setBool(storageKey, true);
+  /// Marks onboarding complete, returning whether the flag was persisted.
+  Future<bool> complete() async {
+    bool saved;
+    try {
+      saved = await ref
+          .read(sharedPreferencesProvider)
+          .setBool(storageKey, true);
+    } on Object {
+      saved = false;
+    }
+    if (saved) state = true;
+    return saved;
   }
 }
 

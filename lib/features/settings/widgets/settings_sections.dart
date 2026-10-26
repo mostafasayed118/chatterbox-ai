@@ -141,6 +141,61 @@ class SettingsBaseUrlSection extends StatelessWidget {
   }
 }
 
+/// Warns that saved chats are still waiting to be encrypted.
+class SettingsEncryptionMigrationBanner extends StatelessWidget {
+  const SettingsEncryptionMigrationBanner({
+    super.key,
+    required this.message,
+    required this.retryLabel,
+    required this.onRetry,
+    required this.retrying,
+  });
+
+  final String message;
+  final String retryLabel;
+  final VoidCallback onRetry;
+  final bool retrying;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final Color foreground = theme.colorScheme.onErrorContainer;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.lock_outline, color: foreground),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodySmall?.copyWith(color: foreground),
+                ),
+              ),
+            ],
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton(
+              onPressed: retrying ? null : onRetry,
+              style: TextButton.styleFrom(foregroundColor: foreground),
+              child: Text(retryLabel),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The light/dark/system picker.
 class SettingsThemeSection extends StatelessWidget {
   const SettingsThemeSection({

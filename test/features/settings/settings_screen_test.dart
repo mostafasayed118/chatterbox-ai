@@ -11,15 +11,72 @@ import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// The platform store is already pinned by shared_preferences; importing it
+// directly in a test is what lets us fail an individual platform write.
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../features/notifications/fake_notification_platform.dart';
 import '../../helpers/l10n.dart';
+
+/// Preferences whose platform writes can be made to fail on demand.
+class _ControllablePrefsStore extends InMemorySharedPreferencesStore {
+  _ControllablePrefsStore(super.data) : super.withData();
+
+  bool failWrites = false;
+  bool failRemovals = false;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (failWrites) return false;
+    return super.setValue(valueType, key, value);
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    if (failRemovals) return false;
+    return super.remove(key);
+  }
+}
+
+Future<(SharedPreferences, _ControllablePrefsStore)> _failingPrefs() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final _ControllablePrefsStore store = _ControllablePrefsStore(
+    <String, Object>{},
+  );
+  SharedPreferencesStorePlatform.instance = store;
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  return (prefs, store);
+}
+
+/// A key store whose secure write succeeds but whose delete cannot be
+/// confirmed.
+class _StickyKeyStore extends MemoryKeyStore {
+  @override
+  Future<bool> delete() async => false;
+}
+
+/// A store whose encryption migration outcome can be controlled.
+class _MigrationStore extends PrefsConversationStore {
+  _MigrationStore(super.preferences);
+
+  bool migrationResult = true;
+  bool throwOnMigration = false;
+  int migrationCalls = 0;
+
+  @override
+  Future<bool> migrateToEncrypted() async {
+    migrationCalls++;
+    if (throwOnMigration) throw StateError('storage unavailable');
+    return migrationResult;
+  }
+}
 
 void main() {
   late SharedPreferences prefs;
@@ -37,6 +94,10 @@ void main() {
     WidgetTester tester, {
     KeyStore? store,
     List<Widget>? extraTiles,
+    SharedPreferences? preferences,
+    ConversationStore? conversationStore,
+    bool initialKeyFailure = false,
+    bool initialMigrationFailure = false,
   }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
@@ -47,9 +108,16 @@ void main() {
 
     final ProviderContainer container = ProviderContainer(
       overrides: <Override>[
-        sharedPreferencesProvider.overrideWithValue(prefs),
+        sharedPreferencesProvider.overrideWithValue(preferences ?? prefs),
+        conversationStoreProvider.overrideWithValue(
+          conversationStore ?? PrefsConversationStore(preferences ?? prefs),
+        ),
         keyStoreProvider.overrideWithValue(store ?? keyStore),
         notificationPlatformProvider.overrideWithValue(platform),
+        if (initialKeyFailure)
+          initialKeyStorageFailedProvider.overrideWithValue(true),
+        if (initialMigrationFailure)
+          initialConversationMigrationFailedProvider.overrideWithValue(true),
       ],
     );
     addTearDown(container.dispose);
@@ -73,8 +141,12 @@ void main() {
 
   /// Lets the save snack bar time out so no timer is left pending.
   Future<void> drainSnackBar(WidgetTester tester) async {
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump(const Duration(seconds: 1));
+    // The save handler is async, so the snack bar may only be shown on the
+    // next turn; then finish its entrance before the auto-dismiss timer runs.
+    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   }
 
   group('SettingsScreen', () {
@@ -94,6 +166,11 @@ void main() {
         prefs.getString('ai.api_key'),
         isNull,
         reason: 'the key must never be written to plaintext preferences',
+      );
+      expect(
+        find.text(enL10n.settingsSaved),
+        findsOneWidget,
+        reason: 'a verified save reports success, not the button label',
       );
 
       await drainSnackBar(tester);
@@ -128,12 +205,74 @@ void main() {
       await tester.tap(find.text(enL10n.settingsSave));
       await tester.pump();
       expect(keyStore.value, 'rv_secret');
+      await drainSnackBar(tester);
 
       await tester.tap(find.text(enL10n.settingsClearKey));
       await tester.pump();
 
       expect(keyStore.value, isNull);
       expect(container.read(apiKeyProvider), isEmpty);
+      expect(
+        find.text(enL10n.settingsSaved),
+        findsOneWidget,
+        reason: 'a verified removal is a successful save of the new state',
+      );
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('an unconfirmed removal is reported and never called saved', (
+      tester,
+    ) async {
+      final _StickyKeyStore sticky = _StickyKeyStore();
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        store: sticky,
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.pump();
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+      expect(sticky.value, 'rv_secret');
+      await drainSnackBar(tester);
+
+      await tester.tap(find.text(enL10n.settingsClearKey));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(container.read(keyStorageFailedProvider), isTrue);
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsOneWidget);
+      expect(
+        find.text(enL10n.settingsSaved),
+        findsNothing,
+        reason: 'the key may still be on the device',
+      );
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a failed base URL write shows persistence feedback', (
+      tester,
+    ) async {
+      final (SharedPreferences failingPrefs, _ControllablePrefsStore store) =
+          await _failingPrefs();
+      store.failWrites = true;
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        preferences: failingPrefs,
+      );
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        'https://api.river.ai/v2',
+      );
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+      expect(find.text(enL10n.settingsSaved), findsNothing);
+      expect(container.read(baseUrlProvider), 'https://api.river.ai/v2');
 
       await drainSnackBar(tester);
     });
@@ -169,10 +308,159 @@ void main() {
       },
     );
 
+    testWidgets('a failed theme write shows persistence feedback', (
+      tester,
+    ) async {
+      final (SharedPreferences failingPrefs, _ControllablePrefsStore store) =
+          await _failingPrefs();
+      store.failWrites = true;
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        preferences: failingPrefs,
+      );
+
+      await tester.tap(find.text(enL10n.settingsThemeDark));
+      await tester.pump();
+
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+      expect(container.read(themeProvider), ThemeMode.light);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a failed language write shows persistence feedback', (
+      tester,
+    ) async {
+      final (SharedPreferences failingPrefs, _ControllablePrefsStore store) =
+          await _failingPrefs();
+      store.failWrites = true;
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        preferences: failingPrefs,
+      );
+
+      await tester.tap(find.byType(DropdownButton<Locale?>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(enL10n.languageArabic).last);
+      await tester.pump();
+
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+      expect(container.read(localeProvider), isNull);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a boot key-storage failure is surfaced once', (tester) async {
+      await pumpSettings(tester, initialKeyFailure: true);
+      await tester.pump();
+
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsOneWidget);
+      await drainSnackBar(tester);
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsNothing);
+
+      // A rebuild must not replay the boot warning.
+      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.pump();
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsNothing);
+    });
+
     testWidgets('shows the security note', (tester) async {
       await pumpSettings(tester);
 
       expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
+    });
+
+    testWidgets('hides the migration banner when encryption completed', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      expect(find.text(enL10n.settingsEncryptionMigrationFailed), findsNothing);
+      expect(find.text(enL10n.retry), findsNothing);
+    });
+
+    testWidgets('shows the migration banner when encryption is incomplete', (
+      tester,
+    ) async {
+      await pumpSettings(tester, initialMigrationFailure: true);
+
+      expect(
+        find.text(enL10n.settingsEncryptionMigrationFailed),
+        findsOneWidget,
+      );
+      expect(find.text(enL10n.retry), findsOneWidget);
+    });
+
+    testWidgets('a successful migration retry clears the banner', (
+      tester,
+    ) async {
+      final SharedPreferences migrationPrefs = prefs;
+      final _MigrationStore store = _MigrationStore(migrationPrefs);
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        conversationStore: store,
+        initialMigrationFailure: true,
+      );
+
+      await tester.tap(find.text(enL10n.retry));
+      await tester.pump();
+      await tester.pump();
+
+      expect(store.migrationCalls, 1);
+      expect(container.read(conversationMigrationFailedProvider), isFalse);
+      expect(find.text(enL10n.settingsEncryptionMigrationFailed), findsNothing);
+    });
+
+    testWidgets('a failed migration retry keeps the banner and reports it', (
+      tester,
+    ) async {
+      final _MigrationStore store = _MigrationStore(prefs)
+        ..migrationResult = false;
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        conversationStore: store,
+        initialMigrationFailure: true,
+      );
+
+      await tester.tap(find.text(enL10n.retry));
+      await tester.pump();
+      await tester.pump();
+
+      expect(store.migrationCalls, 1);
+      expect(container.read(conversationMigrationFailedProvider), isTrue);
+      expect(
+        find.text(enL10n.settingsEncryptionMigrationFailed),
+        findsOneWidget,
+      );
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a throwing migration retry keeps the banner and reports it', (
+      tester,
+    ) async {
+      final _MigrationStore store = _MigrationStore(prefs)
+        ..throwOnMigration = true;
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        conversationStore: store,
+        initialMigrationFailure: true,
+      );
+
+      await tester.tap(find.text(enL10n.retry));
+      await tester.pump();
+      await tester.pump();
+
+      expect(store.migrationCalls, 1);
+      expect(container.read(conversationMigrationFailedProvider), isTrue);
+      expect(
+        find.text(enL10n.settingsEncryptionMigrationFailed),
+        findsOneWidget,
+      );
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+
+      await drainSnackBar(tester);
     });
 
     testWidgets('renders only the injected feature tiles', (tester) async {
@@ -387,6 +675,14 @@ class _FailingKeyStore implements KeyStore {
 
   @override
   Future<String?> read() async => value;
+
+  @override
+  Future<KeyReadResult> readWithStatus() async {
+    final String? current = value;
+    return current == null
+        ? const KeyReadResult.missing()
+        : KeyReadResult.present(current);
+  }
 
   @override
   Future<bool> write(String value) async {

@@ -42,8 +42,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _continue() async {
-    await ref.read(onboardingCompletedProvider.notifier).complete();
+    final bool completed =
+        await ref.read(onboardingCompletedProvider.notifier).complete();
     if (!mounted) return;
+    if (!completed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).persistenceFailed)),
+      );
+      return;
+    }
     await Navigator.of(
       context,
     ).pushNamedAndRemoveUntil(AppRoutes.chat, (_) => false);

@@ -1,6 +1,8 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/widgets/settings_sections.dart';
@@ -29,6 +31,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final FocusNode _baseUrlFocusNode;
   bool _obscureKey = true;
   BaseUrlError? _baseUrlError;
+  bool _retryingMigration = false;
 
   @override
   void initState() {
@@ -37,6 +40,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _baseUrlController = TextEditingController(text: ref.read(baseUrlProvider));
     _apiKeyFocusNode = FocusNode();
     _baseUrlFocusNode = FocusNode();
+    // A keychain that failed during boot is surfaced once, after the first
+    // frame, instead of on every rebuild.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (ref.read(initialKeyStorageFailedProvider)) {
+        _showSnack(AppLocalizations.of(context).settingsKeyStorageFailed);
+      }
+    });
   }
 
   @override
@@ -77,6 +88,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return uri.scheme == 'https' ? host : '${uri.scheme}://$host';
   }
 
+  void _showSnack(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final BaseUrlNotifier notifier = ref.read(baseUrlProvider.notifier);
@@ -103,37 +120,79 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
       if (!mounted) return;
       if (!result.saved) {
-        setState(() => _baseUrlError = result.error);
+        if (result.persistenceFailed) {
+          _showSnack(l10n.persistenceFailed);
+        } else {
+          setState(() => _baseUrlError = result.error);
+        }
         return;
       }
     }
 
+    // A base URL that reached the session but not the store must not be
+    // presented as saved.
+    if (result.persistenceFailed) {
+      _showSnack(l10n.persistenceFailed);
+      return;
+    }
+
     // The URL decision is settled (unchanged or confirmed); only now may the
     // key be persisted for it.
-    await ref.read(apiKeyProvider.notifier).save(_apiKeyController.text);
+    final bool stored = await ref
+        .read(apiKeyProvider.notifier)
+        .save(_apiKeyController.text);
     if (!mounted) return;
     _baseUrlController.text = ref.read(baseUrlProvider);
-    final bool keyStorageFailed = ref.read(keyStorageFailedProvider);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          keyStorageFailed ? l10n.settingsKeyStorageFailed : l10n.settingsSave,
-        ),
-      ),
-    );
+    _showSnack(stored ? l10n.settingsSaved : l10n.settingsKeyStorageFailed);
   }
 
   Future<void> _removeKey() async {
-    await ref.read(apiKeyProvider.notifier).clear();
+    final bool cleared = await ref.read(apiKeyProvider.notifier).clear();
     if (!mounted) return;
-    _apiKeyController.clear();
-    setState(() {});
-    if (ref.read(keyStorageFailedProvider)) {
-      final l10n = AppLocalizations.of(context);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.settingsKeyStorageFailed)));
+    final l10n = AppLocalizations.of(context);
+    if (cleared) {
+      _apiKeyController.clear();
+      _showSnack(l10n.settingsSaved);
+    } else {
+      // The credential may still be in the OS store; never claim it was
+      // removed just because the session no longer uses it.
+      _showSnack(l10n.settingsKeyStorageFailed);
     }
+    setState(() {});
+  }
+
+  Future<void> _setTheme(ThemeMode mode) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool saved = await ref.read(themeProvider.notifier).setTheme(mode);
+    if (!mounted || saved) return;
+    _showSnack(l10n.persistenceFailed);
+  }
+
+  Future<void> _setLocale(Locale? locale) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool saved = await ref.read(localeProvider.notifier).select(locale);
+    if (!mounted || saved) return;
+    _showSnack(l10n.persistenceFailed);
+  }
+
+  Future<void> _retryMigration() async {
+    if (_retryingMigration) return;
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ConversationMigrationStatusNotifier status = ref.read(
+      conversationMigrationFailedProvider.notifier,
+    );
+    final ConversationStore store = ref.read(conversationStoreProvider);
+    setState(() => _retryingMigration = true);
+    bool migrated;
+    try {
+      migrated = await store.migrateToEncrypted();
+    } on Object {
+      migrated = false;
+    }
+    status.report(!migrated);
+    if (!mounted) return;
+    setState(() => _retryingMigration = false);
+    if (!migrated) _showSnack(l10n.persistenceFailed);
   }
 
   @override
@@ -154,17 +213,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     final hasKey = ref.watch(apiKeyProvider).trim().isNotEmpty;
     final bool envKeyInUse =
-        ApiConfig.environmentApiKey.isNotEmpty &&
-        ref.watch(apiKeyProvider) == ApiConfig.environmentApiKey;
+        ApiConfig.usableEnvironmentApiKey.isNotEmpty &&
+        ref.watch(apiKeyProvider) == ApiConfig.usableEnvironmentApiKey;
     // The model a request would actually use, not the stale saved id.
     final selectedModel = ref.watch(effectiveModelProvider);
     final themeMode = ref.watch(themeProvider);
+    final bool migrationFailed = ref.watch(conversationMigrationFailedProvider);
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          if (migrationFailed) ...<Widget>[
+            SettingsEncryptionMigrationBanner(
+              message: l10n.settingsEncryptionMigrationFailed,
+              retryLabel: l10n.retry,
+              retrying: _retryingMigration,
+              onRetry: _retryMigration,
+            ),
+            const SizedBox(height: 16),
+          ],
           SettingsApiKeySection(
             controller: _apiKeyController,
             focusNode: _apiKeyFocusNode,
@@ -189,16 +258,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           const SizedBox(height: 4),
           Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 16),
-          SettingsThemeSection(
-            mode: themeMode,
-            onChanged:
-                (mode) => ref.read(themeProvider.notifier).setTheme(mode),
-          ),
+          SettingsThemeSection(mode: themeMode, onChanged: _setTheme),
           const SizedBox(height: 16),
           SettingsLanguageSection(
             locale: ref.watch(localeProvider),
-            onChanged:
-                (locale) => ref.read(localeProvider.notifier).select(locale),
+            onChanged: _setLocale,
           ),
           for (final Widget tile in widget.extraTiles) ...<Widget>[
             const SizedBox(height: 16),

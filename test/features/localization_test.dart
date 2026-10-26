@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
@@ -10,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../helpers/chat_container.dart';
 import '../helpers/fake_ai_service.dart';
@@ -170,4 +173,199 @@ void main() {
     expect(second.read(localeProvider), isNull);
     expect(prefs.getString(LocaleNotifier.storageKey), isNull);
   });
+
+  group('stored language validation', () {
+    test('an unsupported stored language code falls back to system', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        LocaleNotifier.storageKey: 'fr',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final container = ProviderContainer(
+        overrides: <Override>[
+          sharedPreferencesProvider.overrideWithValue(prefs),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      expect(container.read(localeProvider), isNull);
+    });
+
+    test(
+      'select returns false and reverts when the write is refused',
+      () async {
+        final (ProviderContainer container, _) =
+            await _failingLocaleContainer();
+
+        final bool saved = await container
+            .read(localeProvider.notifier)
+            .select(const Locale('ar'));
+
+        expect(saved, isFalse);
+        expect(container.read(localeProvider), isNull);
+      },
+    );
+
+    test(
+      'select restores the previous locale when the write is refused',
+      () async {
+        final (ProviderContainer container, _FailingPreferencesStore store) =
+            await _failingLocaleContainer();
+        store.failWrites = false;
+        final notifier = container.read(localeProvider.notifier);
+        expect(await notifier.select(const Locale('ar')), isTrue);
+        expect(container.read(localeProvider), const Locale('ar'));
+
+        store.failWrites = true;
+        final bool saved = await notifier.select(const Locale('en'));
+
+        expect(saved, isFalse);
+        expect(container.read(localeProvider), const Locale('ar'));
+      },
+    );
+
+    test(
+      'select restores the previous locale when removal is refused',
+      () async {
+        final (ProviderContainer container, _FailingPreferencesStore store) =
+            await _failingLocaleContainer();
+        store.failWrites = false;
+        final notifier = container.read(localeProvider.notifier);
+        expect(await notifier.select(const Locale('ar')), isTrue);
+
+        store.failWrites = true;
+        final bool saved = await notifier.select(null);
+
+        expect(saved, isFalse);
+        expect(container.read(localeProvider), const Locale('ar'));
+      },
+    );
+
+    test('a failed older select does not revert a newer selection', () async {
+      final (ProviderContainer container, _FailingPreferencesStore store) =
+          await _failingLocaleContainer();
+      store.failWrites = false;
+      final notifier = container.read(localeProvider.notifier);
+      store.delayGate = Completer<void>();
+      store.delayedValue = 'ar';
+
+      final Future<bool> older = notifier.select(const Locale('ar'));
+      await pumpEventQueue();
+      final Future<bool> newer = notifier.select(const Locale('en'));
+      expect(container.read(localeProvider), const Locale('en'));
+
+      store.delayGate!.complete();
+      expect(await older, isFalse);
+      expect(await newer, isTrue);
+      expect(
+        container.read(localeProvider),
+        const Locale('en'),
+        reason: 'a failed older write must not clobber the newer selection',
+      );
+      expect(
+        (await SharedPreferences.getInstance()).getString(
+          LocaleNotifier.storageKey,
+        ),
+        'en',
+      );
+    });
+
+    test('a newer failed select settles on the older successful one', () async {
+      final (ProviderContainer container, _FailingPreferencesStore store) =
+          await _failingLocaleContainer();
+      store.failWrites = false;
+      final notifier = container.read(localeProvider.notifier);
+      store.delayGate = Completer<void>();
+      store.delayedValue = 'ar';
+      store.delayedResult = true;
+
+      final Future<bool> older = notifier.select(const Locale('ar'));
+      await pumpEventQueue();
+      // The newer selection fails while the older write is still in flight.
+      store.failWrites = true;
+      final Future<bool> newer = notifier.select(null);
+      store.delayGate!.complete();
+
+      expect(await older, isTrue);
+      expect(await newer, isFalse);
+      expect(
+        container.read(localeProvider),
+        const Locale('ar'),
+        reason: 'state must match the value the disk actually holds',
+      );
+      expect(
+        store.durable(LocaleNotifier.storageKey),
+        'ar',
+        reason: 'the durable store must hold the value state settled on',
+      );
+    });
+
+    test('select returns true when the write is persisted', () async {
+      final (ProviderContainer container, _FailingPreferencesStore store) =
+          await _failingLocaleContainer();
+      store.failWrites = false;
+
+      final bool saved = await container
+          .read(localeProvider.notifier)
+          .select(const Locale('en'));
+
+      expect(saved, isTrue);
+      expect(container.read(localeProvider), const Locale('en'));
+    });
+  });
+}
+
+Future<(ProviderContainer, _FailingPreferencesStore)>
+_failingLocaleContainer() async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final store = _FailingPreferencesStore();
+  SharedPreferencesStorePlatform.instance = store;
+  addTearDown(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  final prefs = await SharedPreferences.getInstance();
+  final container = ProviderContainer(
+    overrides: <Override>[sharedPreferencesProvider.overrideWithValue(prefs)],
+  );
+  addTearDown(container.dispose);
+  return (container, store);
+}
+
+class _FailingPreferencesStore extends SharedPreferencesStorePlatform {
+  bool failWrites = true;
+  final Map<String, Object> _data = <String, Object>{};
+
+  /// A write for this value waits for [delayGate] and then fails, so a test
+  /// can let a newer write land first.
+  Object? delayedValue;
+  Completer<void>? delayGate;
+
+  /// Whether the delayed write succeeds once [delayGate] opens.
+  bool delayedResult = false;
+
+  /// The durable value for [key], accounting for the plugin's prefix.
+  Object? durable(String key) => _data['flutter.$key'];
+
+  @override
+  Future<bool> clear() async => true;
+
+  @override
+  Future<Map<String, Object>> getAll() async => Map<String, Object>.of(_data);
+
+  @override
+  Future<bool> remove(String key) async {
+    if (failWrites) return false;
+    _data.remove(key);
+    return true;
+  }
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (value == delayedValue) {
+      await delayGate!.future;
+      if (!delayedResult) return false;
+      _data[key] = value;
+      return true;
+    }
+    if (failWrites) return false;
+    _data[key] = value;
+    return true;
+  }
 }
