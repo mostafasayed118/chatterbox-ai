@@ -44,12 +44,30 @@ void main() {
     await sendMessage(tester, 'show code');
     await settle(tester);
 
-    expect(
-      find.textContaining('final x = 1;', findRichText: true),
-      findsWidgets,
+    final Finder codeText = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is SelectableText && widget.data == 'final x = 1;',
     );
-    // MarkdownBody wraps a fenced block in its own container.
-    expect(find.byType(Container), findsWidgets);
+    expect(codeText, findsOneWidget);
+
+    final SelectableText text = tester.widget<SelectableText>(codeText);
+    expect(text.style?.fontFamily, 'monospace');
+    expect(text.textAlign, TextAlign.left);
+
+    // The snippet stays LTR even though the surrounding UI may be RTL.
+    final Directionality direction = tester.widget<Directionality>(
+      find.ancestor(of: codeText, matching: find.byType(Directionality)).first,
+    );
+    expect(direction.textDirection, TextDirection.ltr);
+
+    // The block is drawn in its own rounded, tinted container.
+    final Container block = tester.widget<Container>(
+      find.ancestor(of: codeText, matching: find.byType(Container)).first,
+    );
+    final BoxDecoration decoration = block.decoration! as BoxDecoration;
+    expect(decoration.borderRadius, BorderRadius.circular(8));
+    expect(decoration.color, isNotNull);
+    expect(decoration.color!.a, closeTo(0.10, 0.01));
   });
 
   testWidgets('a fenced code block stays LTR inside an Arabic layout', (

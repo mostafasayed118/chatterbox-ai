@@ -37,6 +37,8 @@ class ChatDataTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Reporting lives at the app root now, so this action cannot double-report
+    // while a chat screen is still mounted below it.
     return OutlinedButton.icon(
       onPressed: () => _confirmAndClear(context, ref),
       icon: const Icon(Icons.delete_outline),

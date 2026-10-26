@@ -84,6 +84,22 @@ void main() {
       expect(long!.length, 48);
       expect(long.endsWith('…'), isTrue);
     });
+
+    test('never splits a surrogate pair when truncating a title', () {
+      // 46 ASCII units put the emoji's surrogate pair across the cut at 47.
+      final title = Conversation.titleFrom(<Message>[
+        user('${'a' * 46}😀 still going'),
+      ]);
+
+      expect(title, '${'a' * 46}…');
+      for (final unit in title!.codeUnits) {
+        expect(
+          unit >= 0xD800 && unit <= 0xDBFF,
+          isFalse,
+          reason: 'a lone high surrogate is not valid text',
+        );
+      }
+    });
   });
 
   group('ConversationStore', () {
@@ -193,11 +209,11 @@ void main() {
       );
     });
 
-    test('creating a thread at 100 is refused and deletes nothing', () async {
+    test('creating a thread at 150 is allowed and deletes nothing', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final seeded = await SharedPreferences.getInstance();
       await PrefsConversationStore(seeded).saveAll(<Conversation>[
-        for (var i = 0; i < 100; i++)
+        for (var i = 0; i < 150; i++)
           Conversation(
             id: 'c$i',
             messages: const <Message>[],
@@ -210,28 +226,43 @@ void main() {
         for (final conversation in c.read(chatProvider).conversations)
           conversation.id,
       };
-      expect(before, hasLength(100));
+      expect(before, hasLength(150));
 
       final bool created = notifier.newConversation();
 
-      expect(created, isFalse);
-      expect(c.read(chatProvider).conversations, hasLength(100));
+      expect(created, isTrue);
+      final state = c.read(chatProvider);
+      expect(state.conversations, hasLength(151));
+      expect(state.messages, isEmpty);
+      expect(state.activeId, isNotNull);
+      expect(
+        state.activeId,
+        isNot(isIn(before)),
+        reason: 'the new thread must be a new id, not a reused one',
+      );
+      expect(
+        state.conversations.first.id,
+        state.activeId,
+        reason: 'the new thread is active and newest-first',
+      );
       expect(
         <String>{
-          for (final conversation in c.read(chatProvider).conversations)
-            conversation.id,
-        },
-        before,
-        reason: 'a refused creation must not evict the oldest thread',
+          for (final conversation in state.conversations) conversation.id,
+        }.containsAll(before),
+        isTrue,
+        reason: 'a new thread must never evict an existing one',
       );
 
       await pumpEventQueue();
-      expect(perThreadKeys(seeded), hasLength(100));
+      expect(perThreadKeys(seeded), hasLength(151));
       final reloaded = PrefsConversationStore(seeded).loadAll();
-      expect(reloaded, hasLength(100));
-      expect(<String>{
-        for (final conversation in reloaded) conversation.id,
-      }, before);
+      expect(reloaded, hasLength(151));
+      expect(
+        <String>{
+          for (final conversation in reloaded) conversation.id,
+        }.containsAll(before),
+        isTrue,
+      );
     });
 
     test('creating a thread below the limit succeeds', () async {
@@ -289,16 +320,18 @@ void main() {
     test('newConversation adds and activates an empty thread', () async {
       final c = await container();
       await c.read(chatProvider.notifier).send('first');
+      final before = <String>{
+        for (final conversation in c.read(chatProvider).conversations)
+          conversation.id,
+      };
 
       c.read(chatProvider.notifier).newConversation();
       final state = c.read(chatProvider);
-      expect(state.conversations, hasLength(2));
+      expect(state.conversations, hasLength(before.length + 1));
       expect(state.messages, isEmpty);
-      expect(
-        state.activeId,
-        isNot(state.conversations.last.id),
-        reason: 'the new thread is the active one',
-      );
+      expect(state.activeId, isNotNull);
+      expect(state.activeId, isNot(isIn(before)));
+      expect(state.conversations.first.id, state.activeId);
     });
 
     test('open switches threads; delete falls back to the newest', () async {
@@ -400,7 +433,7 @@ void main() {
       expect(container.read(chatProvider).messages.first.text, 'alpha chat');
     });
 
-    testWidgets('shows the empty state when nothing is saved', (tester) async {
+    testWidgets('delete-all leaves the fresh thread listed', (tester) async {
       final container = await buildChatContainer();
       await container.read(chatProvider.notifier).deleteAllConversations();
 
@@ -417,11 +450,13 @@ void main() {
       await tester.pump();
 
       // deleteAll always leaves one fresh thread, so the list is never empty;
-      // the guard exists so a future change cannot render a blank screen.
+      // assert the real surface instead of an OR that always passes.
+      expect(find.text(enL10n.noConversations), findsNothing);
+      expect(find.byType(ListTile), findsOneWidget);
       expect(
-        find.text(enL10n.noConversations).evaluate().length +
-            find.byType(ListTile).evaluate().length,
-        greaterThan(0),
+        container.read(chatProvider).conversations,
+        hasLength(1),
+        reason: 'the fresh thread is the only saved thread',
       );
     });
   });

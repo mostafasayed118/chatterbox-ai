@@ -132,8 +132,12 @@ class ChatTurnRunner {
     return ChatTurnAnswer(
       text: capture.text,
       reasoning: capture.reasoningText,
-      // The provider cut the answer off at the token budget.
-      truncated: capture.finishReason == 'length',
+      // `length` is the provider's own budget stop; a stream that ended
+      // without a terminal frame was cut off mid-answer.
+      truncated:
+          capture.truncated ||
+          !capture.doneSeen ||
+          capture.finishReason == 'length',
     );
   }
 
@@ -162,21 +166,20 @@ class ChatTurnRunner {
         // Accumulate BEFORE the done check: the terminal event can carry the
         // last deltas, and dropping them truncates the answer by a word.
         capture.consume(event);
+        // Mirror every delta into the live bubble, including the terminal one:
+        // stop() builds the partial answer from the bubble, so a stop that
+        // lands at the terminal boundary must see the last delta.
+        streaming.update(
+          requestId,
+          text: capture.text,
+          reasoning: capture.reasoningText,
+        );
         if (event.done) {
           // A provider may keep the socket open after its terminal event; the
           // old `await for` broke out and cancelled it, so do the same.
           unawaited(subscription.cancel());
           if (!finished.isCompleted) finished.complete();
           return;
-        }
-        if (event.contentDelta.isNotEmpty || event.reasoningDelta.isNotEmpty) {
-          // Only the streaming bubble rebuilds; ChatState is untouched until
-          // the terminal event.
-          streaming.update(
-            requestId,
-            text: capture.text,
-            reasoning: capture.reasoningText,
-          );
         }
       },
       onError: (Object error, StackTrace stackTrace) {

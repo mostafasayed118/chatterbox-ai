@@ -52,7 +52,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final bool confirmed = await confirmDeleteConversation(context);
     if (!mounted) return;
     if (confirmed) {
-      ref.read(chatProvider.notifier).deleteConversation(id);
+      await ref.read(chatProvider.notifier).deleteConversation(id).done;
     }
   }
 
@@ -86,13 +86,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           IconButton(
             tooltip: l10n.newChat,
             onPressed: () {
-              final created = ref.read(chatProvider.notifier).newConversation();
-              if (!created) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(SnackBar(content: Text(l10n.chatLimitReached)));
-                return;
-              }
+              ref.read(chatProvider.notifier).newConversation();
               Navigator.of(context).pop();
             },
             icon: const Icon(Icons.add_comment_outlined),

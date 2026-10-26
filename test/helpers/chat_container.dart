@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,9 @@ Future<ProviderContainer> buildChatContainer({
   final ProviderContainer container = ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(preferences),
+      conversationStoreProvider.overrideWithValue(
+        PrefsConversationStore(preferences),
+      ),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       aiServiceProvider.overrideWithValue(fake ?? FakeAiService()),
       ...extraOverrides,

@@ -162,6 +162,86 @@ void main() {
       },
     );
 
+    test(
+      'the deltas carried by the terminal event reach the live bubble',
+      () async {
+        final source = StreamController<AiStreamEvent>();
+        addTearDown(source.close);
+        final (ProviderContainer container, _) = await _containerWith(
+          FakeAiService(streamController: source),
+        );
+        final List<String?> seen = <String?>[];
+        final ProviderSubscription<StreamingAnswer?> recorder = container
+            .listen<StreamingAnswer?>(
+              streamingAnswerProvider,
+              (StreamingAnswer? previous, StreamingAnswer? next) =>
+                  seen.add(next?.text),
+              fireImmediately: true,
+            );
+        addTearDown(recorder.close);
+
+        final Future<void> sending = container
+            .read(chatProvider.notifier)
+            .send('hi');
+        await pumpEventQueue();
+        source.add(const AiStreamEvent(contentDelta: 'Hel'));
+        await pumpEventQueue();
+        source.add(
+          const AiStreamEvent(
+            contentDelta: 'lo',
+            done: true,
+            finishReason: 'stop',
+          ),
+        );
+        await sending;
+        await pumpEventQueue();
+
+        expect(
+          seen,
+          contains('Hello'),
+          reason:
+              'a stop at the terminal boundary must not lose the last delta',
+        );
+        expect(container.read(chatProvider).messages.last.text, 'Hello');
+      },
+    );
+
+    test('a second attach stops the request it replaces', () async {
+      final StreamController<AiStreamEvent> first =
+          StreamController<AiStreamEvent>();
+      final StreamController<AiStreamEvent> second =
+          StreamController<AiStreamEvent>();
+      var firstCancelled = false;
+      first.onCancel = () => firstCancelled = true;
+      addTearDown(first.close);
+      addTearDown(second.close);
+
+      final ActiveRequest request = ActiveRequest();
+      final StreamSubscription<AiStreamEvent> firstSubscription = first.stream
+          .listen(null);
+      final StreamSubscription<AiStreamEvent> secondSubscription = second.stream
+          .listen(null);
+      final Completer<void> firstDone = Completer<void>();
+      final Completer<void> secondDone = Completer<void>();
+
+      request.attach(firstSubscription, 1, firstDone);
+      request.attach(secondSubscription, 2, secondDone);
+
+      expect(
+        firstCancelled,
+        isTrue,
+        reason: 'the replaced subscription must be stopped, not leaked',
+      );
+      expect(
+        firstDone.isCompleted,
+        isTrue,
+        reason: 'the replaced caller must be released',
+      );
+      expect(secondDone.isCompleted, isFalse);
+      expect(request.owns(secondSubscription), isTrue);
+      expect(request.owns(firstSubscription), isFalse);
+    });
+
     testWidgets('switching threads hides another thread\'s streaming answer', (
       WidgetTester tester,
     ) async {

@@ -13,4 +13,26 @@ void main() {
     expect(state.copyWith(activeId: 'thread-2').activeId, 'thread-2');
     expect(state.copyWith(clearSending: true).sendingConversationId, isNull);
   });
+
+  test('isActiveSending is false when nothing is sending', () {
+    expect(const ChatState(activeId: 'thread').isActiveSending, isFalse);
+    expect(const ChatState().isActiveSending, isFalse);
+  });
+
+  test('isActiveSending only matches the sending thread', () {
+    expect(
+      const ChatState(
+        activeId: 'a',
+        sendingConversationId: 'a',
+      ).isActiveSending,
+      isTrue,
+    );
+    expect(
+      const ChatState(
+        activeId: 'a',
+        sendingConversationId: 'b',
+      ).isActiveSending,
+      isFalse,
+    );
+  });
 }

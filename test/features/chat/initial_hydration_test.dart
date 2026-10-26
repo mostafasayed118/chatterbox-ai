@@ -47,6 +47,7 @@ void main() {
           records: recordsOf(<Conversation>[old, new_]),
           legacy: null,
           activeId: 'old',
+          tombstones: const <String>{},
         ));
 
         expect(decoded.conversations.map((c) => c.id), <String>['new', 'old']);
@@ -66,6 +67,7 @@ void main() {
         records: const <String, String>{},
         legacy: legacy,
         activeId: 'missing',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations.map((c) => c.id), <String>[
@@ -87,6 +89,7 @@ void main() {
         records: recordsOf(<Conversation>[newer, recordOnly]),
         legacy: legacy,
         activeId: 'same',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations.map((c) => c.id), <String>[
@@ -94,6 +97,36 @@ void main() {
         'record-only',
       ]);
       expect(decoded.conversations.first.messages.single.text, 'new');
+    });
+
+    test('a tombstoned thread is filtered from the legacy fallback', () {
+      final gone = thread('gone', updatedAtMs: 2);
+      final keep = thread('keep', updatedAtMs: 1);
+      final decoded = decodeHydrationPayload((
+        index: '[]',
+        records: const <String, String>{},
+        legacy: Conversation.encodeAll(<Conversation>[gone, keep]),
+        activeId: 'gone',
+        tombstones: const <String>{'gone'},
+      ));
+
+      expect(decoded.conversations.map((c) => c.id), <String>['keep']);
+      expect(decoded.activeId, 'keep');
+    });
+
+    test('a tombstoned thread is filtered from the legacy merge', () {
+      final gone = thread('gone', updatedAtMs: 2, text: 'deleted');
+      final keep = thread('keep', updatedAtMs: 1);
+      final decoded = decodeHydrationPayload((
+        index: null,
+        records: recordsOf(<Conversation>[keep]),
+        legacy: Conversation.encodeAll(<Conversation>[gone, keep]),
+        activeId: 'gone',
+        tombstones: const <String>{'gone'},
+      ));
+
+      expect(decoded.conversations.map((c) => c.id), <String>['keep']);
+      expect(decoded.activeId, 'keep');
     });
 
     test('skips corrupt records and keeps the rest', () {
@@ -104,6 +137,7 @@ void main() {
         records: <String, String>{'good': good.encode(), 'broken': 'not-json'},
         legacy: null,
         activeId: 'broken',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations.map((c) => c.id), <String>['good']);
@@ -120,6 +154,7 @@ void main() {
         records: recordsOf(conversations),
         legacy: null,
         activeId: null,
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations, hasLength(150));
@@ -136,6 +171,7 @@ void main() {
         records: recordsOf(<Conversation>[indexed, unindexed]),
         legacy: null,
         activeId: 'unindexed',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations.map((c) => c.id), <String>[
@@ -151,6 +187,7 @@ void main() {
         records: recordsOf(<Conversation>[thread('a', updatedAtMs: 3)]),
         legacy: null,
         activeId: 'gone',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.activeId, 'a');
@@ -162,6 +199,7 @@ void main() {
         records: const <String, String>{},
         legacy: null,
         activeId: null,
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations, isEmpty);
@@ -177,6 +215,7 @@ void main() {
         ]),
         legacy: null,
         activeId: 'two',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.conversations.map((c) => c.id), <String>['two', 'one']);
@@ -191,6 +230,7 @@ void main() {
         ]),
         legacy: null,
         activeId: 'a',
+        tombstones: const <String>{},
       ));
 
       expect(decoded.activeId, 'a');
@@ -337,7 +377,7 @@ void main() {
     );
 
     test(
-      'the first save completes the legacy migration the snapshot skipped',
+      'the first save writes per-thread records but keeps the legacy blob',
       () async {
         SharedPreferences.setMockInitialValues(<String, Object>{
           ConversationStore.conversationsKey: Conversation.encodeAll(
@@ -360,7 +400,11 @@ void main() {
         await container.read(chatProvider.notifier).send('new');
         await pumpEventQueue();
 
-        expect(prefs.getString(ConversationStore.conversationsKey), isNull);
+        expect(
+          prefs.getString(ConversationStore.conversationsKey),
+          isNotNull,
+          reason: 'saveAll cannot prove the blob is fully represented',
+        );
         expect(
           prefs.getString(ConversationStore.conversationKey('legacy')),
           isNotNull,

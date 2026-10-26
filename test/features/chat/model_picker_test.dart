@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/widgets/model_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/chat_container.dart';
 import '../../helpers/fake_ai_service.dart';
@@ -15,9 +16,13 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 Future<ProviderContainer> _pumpPicker(
   WidgetTester tester,
-  FakeAiService fake,
-) async {
-  final ProviderContainer container = await buildChatContainer(fake: fake);
+  FakeAiService fake, {
+  SharedPreferences? prefs,
+}) async {
+  final ProviderContainer container = await buildChatContainer(
+    fake: fake,
+    prefs: prefs,
+  );
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -114,6 +119,33 @@ void main() {
       expect(container.read(selectedModelProvider), 'zai-org/GLM-5.3-Flash');
     });
 
+    testWidgets('a failed model write shows persistence feedback', (
+      tester,
+    ) async {
+      final container = await _pumpPicker(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        prefs: _RefusingPreferences(),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      await tester.tap(find.byType(DropdownButton<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('GLM').last);
+      await tester.pump();
+
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+      expect(
+        container.read(selectedModelProvider),
+        'zai-org/GLM-5.3-Flash',
+        reason: 'the in-memory choice still serves the current session',
+      );
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('marks a vision and reasoning model with capability icons', (
       tester,
     ) async {
@@ -156,4 +188,30 @@ void main() {
       expect(find.byTooltip(enL10n.modelCapabilityReasoning), findsNothing);
     });
   });
+}
+
+/// Preferences whose platform writes are always refused.
+class _RefusingPreferences implements SharedPreferences {
+  final Map<String, Object> _values = <String, Object>{};
+
+  @override
+  Object? get(String key) => _values[key];
+
+  @override
+  String? getString(String key) => _values[key] as String?;
+
+  @override
+  Set<String> getKeys() => Set<String>.from(_values.keys);
+
+  @override
+  bool containsKey(String key) => _values.containsKey(key);
+
+  @override
+  Future<bool> setString(String key, String value) async => false;
+
+  @override
+  Future<bool> remove(String key) async => false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

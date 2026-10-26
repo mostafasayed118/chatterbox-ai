@@ -20,6 +20,8 @@ class ConversationRepository {
   final ConversationStore _store;
   final ConversationWriter _writer;
 
+  /// Historical creation guidance; not enforced. Threads are never capped, so
+  /// a loaded history at or above this number still accepts new threads.
   static const int maxConversations = maxHydratedConversations;
 
   /// Monotonic suffix that keeps ids unique within this repository instance.
@@ -97,9 +99,7 @@ class ConversationRepository {
     return ChatState(conversations: saved, activeId: activeId);
   }
 
-  /// Adds [conversation] at the front and activates it.
-  ///
-  /// The caller enforces [maxConversations]; this method never drops an older
+  /// Adds [conversation] at the front and activates it. Never drops an older
   /// thread to make room.
   ChatState withConversation(ChatState state, Conversation conversation) {
     final conversations = sorted(<Conversation>[
@@ -213,15 +213,30 @@ class ConversationRepository {
       ChatHistoryWindow.build(messages);
 
   /// Delegates to [ConversationWriter.persistAsync]: one full-file write at a
-  /// time, with a single queued follow-up for the latest state.
-  Future<void> persistAsync(ChatSnapshot Function() read) =>
+  /// time, with a single queued follow-up for the latest state. Returns false
+  /// when the durable write failed.
+  Future<bool> persistAsync(ChatSnapshot Function() read) =>
       _writer.persistAsync(read);
 
+  /// Registers the writer's one-shot failure notification.
+  void setWriteFailureListener(void Function()? listener) {
+    _writer.onWriteFailed = listener;
+  }
+
+  /// Clears [listener] only when it is still the installed one, so a disposing
+  /// notifier cannot silence its replacement.
+  void clearWriteFailureListener(void Function() listener) {
+    if (identical(_writer.onWriteFailed, listener)) {
+      _writer.onWriteFailed = null;
+    }
+  }
+
   /// Writes only the active id; the transcripts are left untouched.
-  Future<void> persistActiveId(String? id) => _writer.persistActiveId(id);
+  Future<bool> persistActiveId(String? id) => _writer.persistActiveId(id);
 
   /// Deletes every stored thread, then writes [read]'s fresh snapshot once.
-  Future<void> clearAll(ChatSnapshot Function() read) => _writer.clearAll(read);
+  /// Returns false when any durable step failed.
+  Future<bool> clearAll(ChatSnapshot Function() read) => _writer.clearAll(read);
 }
 
 /// One repository per provider scope: the coalesced write and the monotonic

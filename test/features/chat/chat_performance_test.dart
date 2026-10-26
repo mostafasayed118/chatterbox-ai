@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/providers/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/widgets/composer.dart';
 import 'package:flutter/material.dart';
@@ -136,6 +138,57 @@ void main() {
         hasLength(10),
         reason: 'trimming only affects the request, not the transcript',
       );
+    });
+  });
+
+  group('ChatHistoryWindow boundaries', () {
+    Message user(String text) => Message(text: text, role: MessageRole.user);
+    Message ai(String text, {bool error = false}) => Message(
+      text: text,
+      role: MessageRole.assistant,
+      status: error ? MessageStatus.error : MessageStatus.sent,
+    );
+
+    test('an empty transcript yields no turns', () {
+      expect(ChatHistoryWindow.build(const <Message>[]), isEmpty);
+    });
+
+    test('an all-error transcript yields no turns', () {
+      expect(
+        ChatHistoryWindow.build(<Message>[
+          ai('boom', error: true),
+          ai('again', error: true),
+        ]),
+        isEmpty,
+      );
+    });
+
+    test('a single message over the cap is still included', () {
+      final turns = ChatHistoryWindow.build(<Message>[user('x' * 30000)]);
+
+      expect(turns, hasLength(1));
+      expect(turns.single.role, 'user');
+    });
+
+    test('a lone assistant answer over the cap is dropped as an orphan', () {
+      expect(
+        ChatHistoryWindow.build(<Message>[ai('x' * 30000)]),
+        isEmpty,
+        reason: 'a reply without its question must not be sent',
+      );
+    });
+
+    test('a window that starts on an assistant drops that orphan', () {
+      final turns = ChatHistoryWindow.build(<Message>[
+        user('a' * 20000),
+        ai('b' * 5000),
+        user('newest question'),
+        ai('newest answer'),
+      ]);
+
+      expect(turns.map((t) => t.role), <String>['user', 'assistant']);
+      expect(turns.first.content, 'newest question');
+      expect(turns.last.content, 'newest answer');
     });
   });
 

@@ -3,12 +3,18 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
+import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/chat_container.dart';
+import '../../helpers/counting_conversation_store.dart';
 import '../../helpers/fake_ai_service.dart';
 
 void main() {
@@ -192,4 +198,159 @@ void main() {
       ]);
     });
   });
+
+  group('persistence failures are visible', () {
+    Future<ProviderContainer> failingContainer(ConversationStore store) {
+      return buildChatContainer(
+        extraOverrides: <Override>[
+          conversationStoreProvider.overrideWithValue(store),
+        ],
+      );
+    }
+
+    test('a failed fire-and-forget write bumps the status counter', () async {
+      final store = ScriptedConversationStore(saveResult: false);
+      final container = await failingContainer(store);
+      expect(container.read(persistenceStatusProvider), 0);
+
+      await container.read(chatProvider.notifier).send('hello');
+      await pumpEventQueue();
+
+      expect(
+        container.read(persistenceStatusProvider),
+        greaterThan(0),
+        reason: 'a lost write must not be silent',
+      );
+    });
+
+    test('clear reports false when the durable write fails', () async {
+      final store = ScriptedConversationStore(saveResult: false);
+      final container = await failingContainer(store);
+
+      final bool cleared =
+          await container.read(chatProvider.notifier).clear().done;
+
+      expect(cleared, isFalse);
+      expect(container.read(persistenceStatusProvider), greaterThan(0));
+    });
+
+    test('deleteConversation reports false when the write fails', () async {
+      final store = ScriptedConversationStore(saveResult: false);
+      final container = await failingContainer(store);
+      final notifier = container.read(chatProvider.notifier);
+      final id = container.read(chatProvider).activeId!;
+
+      final bool deleted = await notifier.deleteConversation(id).done;
+
+      expect(deleted, isFalse);
+      expect(container.read(persistenceStatusProvider), greaterThan(0));
+    });
+
+    test('overlapping saves report one failure per failed write', () async {
+      final store = _GatedFailingStore()..gate = Completer<void>();
+      final container = await failingContainer(store);
+      final notifier = container.read(chatProvider.notifier);
+
+      final Future<void> sending = notifier.send('hello');
+      await pumpEventQueue();
+      final ChatWrite cleared = notifier.clear();
+      await pumpEventQueue();
+      store.gate!.complete();
+
+      await sending;
+      expect(await cleared.done, isFalse);
+      expect(
+        container.read(persistenceStatusProvider),
+        1,
+        reason: 'one coalesced failed write must surface exactly one report',
+      );
+    });
+
+    test('deleteAllConversations reports false when the clear fails', () async {
+      final store = ScriptedConversationStore(clearResult: false);
+      final container = await failingContainer(store);
+
+      final bool cleared =
+          await container.read(chatProvider.notifier).deleteAllConversations();
+
+      expect(cleared, isFalse);
+      expect(container.read(persistenceStatusProvider), greaterThan(0));
+    });
+
+    test('two distinct failed writes report twice', () async {
+      final store = ScriptedConversationStore(saveResult: false);
+      final container = await failingContainer(store);
+      final notifier = container.read(chatProvider.notifier);
+
+      await notifier.clear().done;
+      await notifier.clear().done;
+
+      expect(
+        container.read(persistenceStatusProvider),
+        2,
+        reason: 'each failed underlying write needs its own report',
+      );
+    });
+  });
+
+  group('provider disposal', () {
+    test('invalidating mid-stream clears the in-flight bubble', () async {
+      final StreamController<AiStreamEvent> source =
+          StreamController<AiStreamEvent>();
+      addTearDown(source.close);
+      final FakeAiService fake = FakeAiService(streamController: source);
+      final container = await buildChatContainer(fake: fake);
+      final notifier = container.read(chatProvider.notifier);
+
+      final Future<void> pending = notifier.send('hi');
+      await pumpEventQueue();
+      source.add(const AiStreamEvent(contentDelta: 'partial'));
+      await pumpEventQueue();
+      expect(container.read(streamingAnswerProvider)?.text, 'partial');
+
+      container.invalidate(chatProvider);
+      await pumpEventQueue();
+
+      expect(
+        container.read(streamingAnswerProvider),
+        isNull,
+        reason: 'a disposed request must not leave its bubble on screen',
+      );
+
+      // A stale notifier must not touch state or ask the provider again.
+      await notifier.send('after dispose');
+      notifier.clear();
+      expect(fake.calls, hasLength(1));
+      await pending;
+    });
+  });
+}
+
+/// A store whose coalesced save can be held open and always fails.
+class _GatedFailingStore implements ConversationStore {
+  Completer<void>? gate;
+  int saveCalls = 0;
+
+  @override
+  List<Conversation> loadAll() => const <Conversation>[];
+
+  @override
+  Future<bool> saveAll(List<Conversation> conversations) async {
+    saveCalls++;
+    final Completer<void>? held = gate;
+    if (held != null) await held.future;
+    return false;
+  }
+
+  @override
+  String? loadActiveId() => null;
+
+  @override
+  Future<bool> saveActiveId(String? id) async => true;
+
+  @override
+  Future<bool> clear() async => true;
+
+  @override
+  Future<bool> migrateToEncrypted() async => true;
 }

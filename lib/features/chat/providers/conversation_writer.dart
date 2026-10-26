@@ -23,15 +23,23 @@ class ConversationWriter {
 
   /// The in-flight disk write, if any. New saves reuse it instead of starting
   /// a second full-file write; [_saveQueued] asks it to write the latest state
-  /// once more before it finishes.
-  Future<void>? _saveInFlight;
+  /// once more before it finishes. Completes with whether the write succeeded.
+  Future<bool>? _saveInFlight;
   bool _saveQueued = false;
+
+  /// Notified exactly once per coalesced write that failed.
+  ///
+  /// A listener avoids the generation race where two distinct failed writes
+  /// complete before a caller reads the counter, collapsing two reports into
+  /// one. Multiple callers joining the same write still notify once.
+  void Function()? onWriteFailed;
 
   /// Serializes disk writes: a call that arrives while a write is running
   /// queues one follow-up write of the latest state instead of starting a
-  /// concurrent full-file write.
-  Future<void> persistAsync(ChatSnapshot Function() read) {
-    final inFlight = _saveInFlight;
+  /// concurrent full-file write. Returns false when any queued or in-flight
+  /// write failed.
+  Future<bool> persistAsync(ChatSnapshot Function() read) {
+    final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       _saveQueued = true;
       return inFlight;
@@ -41,36 +49,45 @@ class ConversationWriter {
     return save;
   }
 
-  Future<void> _writeLatest(ChatSnapshot Function() read) async {
+  Future<bool> _writeLatest(ChatSnapshot Function() read) async {
+    var written = true;
     try {
       do {
         _saveQueued = false;
         try {
           final snapshot = read();
-          await _store.saveAll(snapshot.conversations);
-          await _store.saveActiveId(snapshot.activeId);
+          final bool saved = await _store.saveAll(snapshot.conversations);
+          final bool activeSaved = await _store.saveActiveId(snapshot.activeId);
+          if (!saved || !activeSaved) {
+            written = false;
+            _logPersistenceFailure();
+          }
         } catch (error, stackTrace) {
           // Losing the write must not take the chat down; the in-memory state
           // is still correct for this session.
+          written = false;
           _logPersistenceFailure();
           debugLog('Conversation write failed', error, stackTrace);
         }
       } while (_saveQueued);
     } catch (error, stackTrace) {
       // A disposed provider must not surface an unhandled async error.
+      written = false;
       _logPersistenceFailure();
       debugLog('Conversation writer failed', error, stackTrace);
     } finally {
       _saveInFlight = null;
     }
+    if (!written) onWriteFailed?.call();
+    return written;
   }
 
   /// Writes only the active id; the transcripts are left untouched.
   ///
   /// Switching threads used to persist the full history just to change one
   /// value. Waiting for an in-flight write keeps the newest id last.
-  Future<void> persistActiveId(String? id) async {
-    final inFlight = _saveInFlight;
+  Future<bool> persistActiveId(String? id) async {
+    final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       try {
         await inFlight;
@@ -79,20 +96,24 @@ class ConversationWriter {
       }
     }
     try {
-      await _store.saveActiveId(id);
+      final bool written = await _store.saveActiveId(id);
+      if (!written) _logPersistenceFailure();
+      return written;
     } catch (error, stackTrace) {
       // Same policy as a lost snapshot: keep the session usable.
       _logPersistenceFailure();
       debugLog('Active conversation write failed', error, stackTrace);
+      return false;
     }
   }
 
   /// Deletes every stored thread, then writes [read]'s fresh snapshot once.
   ///
   /// The in-flight save is awaited first: it could otherwise land after the
-  /// clear and resurrect a history the user asked to delete.
-  Future<void> clearAll(ChatSnapshot Function() read) async {
-    final inFlight = _saveInFlight;
+  /// clear and resurrect a history the user asked to delete. Returns false when
+  /// the clear or the fresh write failed.
+  Future<bool> clearAll(ChatSnapshot Function() read) async {
+    final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       try {
         await inFlight;
@@ -104,17 +125,23 @@ class ConversationWriter {
     final clearing = _clearThenWrite(read);
     _saveInFlight = clearing;
     try {
-      await clearing;
+      return await clearing;
     } finally {
       if (identical(_saveInFlight, clearing)) _saveInFlight = null;
     }
   }
 
-  Future<void> _clearThenWrite(ChatSnapshot Function() read) async {
+  Future<bool> _clearThenWrite(ChatSnapshot Function() read) async {
+    var written = true;
     try {
-      await _store.clear();
+      final bool cleared = await _store.clear();
+      if (!cleared) {
+        written = false;
+        _logPersistenceFailure();
+      }
     } catch (error, stackTrace) {
       // A store that cannot clear must not block the fresh thread.
+      written = false;
       _logPersistenceFailure();
       debugLog('Conversation clear failed', error, stackTrace);
     }
@@ -123,13 +150,20 @@ class ConversationWriter {
       do {
         _saveQueued = false;
         final snapshot = read();
-        await _store.saveAll(snapshot.conversations);
-        await _store.saveActiveId(snapshot.activeId);
+        final bool saved = await _store.saveAll(snapshot.conversations);
+        final bool activeSaved = await _store.saveActiveId(snapshot.activeId);
+        if (!saved || !activeSaved) {
+          written = false;
+          _logPersistenceFailure();
+        }
       } while (_saveQueued);
     } catch (error, stackTrace) {
       // Losing the write must not take the chat down.
+      written = false;
       _logPersistenceFailure();
       debugLog('Conversation write after clear failed', error, stackTrace);
     }
+    if (!written) onWriteFailed?.call();
+    return written;
   }
 }

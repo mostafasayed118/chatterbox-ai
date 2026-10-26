@@ -140,9 +140,17 @@ class _ModelDropdown extends ConsumerWidget {
                 child: _ModelItem(model: model),
               ),
           ],
-          onChanged: (id) {
-            if (id != null) {
-              ref.read(selectedModelProvider.notifier).select(id);
+          onChanged: (id) async {
+            if (id == null) return;
+            final bool saved = await ref
+                .read(selectedModelProvider.notifier)
+                .select(id);
+            if (!saved && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(AppLocalizations.of(context).persistenceFailed),
+                ),
+              );
             }
           },
         ),

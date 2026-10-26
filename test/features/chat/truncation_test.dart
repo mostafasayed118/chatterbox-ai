@@ -71,6 +71,43 @@ void main() {
       expect(container.read(chatProvider).messages.last.truncated, isTrue);
     });
 
+    test('a stream that ends without a terminal event is cut off', () async {
+      final FakeAiService fake = FakeAiService(
+        streamChunks: const <AiStreamEvent>[
+          AiStreamEvent(contentDelta: 'half an answer'),
+        ],
+      );
+      final (ProviderContainer container, _) = await _containerWith(fake);
+
+      await container.read(chatProvider.notifier).send('hi');
+
+      final Message answer = container.read(chatProvider).messages.last;
+      expect(answer.text, 'half an answer');
+      expect(
+        answer.truncated,
+        isTrue,
+        reason: 'no terminal event means the provider was cut off',
+      );
+    });
+
+    test('a terminal event flagged truncated marks the answer', () async {
+      // The pump flags a stream that stopped before the provider's [DONE].
+      final FakeAiService fake = FakeAiService(
+        streamChunks: const <AiStreamEvent>[
+          AiStreamEvent(contentDelta: 'cut'),
+          AiStreamEvent(done: true, truncated: true, finishReason: 'stop'),
+        ],
+      );
+      final (ProviderContainer container, _) = await _containerWith(fake);
+
+      await container.read(chatProvider.notifier).send('hi');
+
+      final Message answer = container.read(chatProvider).messages.last;
+      expect(answer.text, 'cut');
+      expect(answer.truncated, isTrue);
+      expect(answer.isError, isFalse);
+    });
+
     test('a normal stop finish leaves truncated false', () async {
       final FakeAiService fake = FakeAiService(
         streamChunks: const <AiStreamEvent>[
@@ -85,6 +122,26 @@ void main() {
       final Message answer = container.read(chatProvider).messages.last;
       expect(answer.text, 'complete');
       expect(answer.truncated, isFalse);
+    });
+
+    test('a length finish without a DONE flag is still truncated', () async {
+      final FakeAiService fake = FakeAiService(
+        streamChunks: const <AiStreamEvent>[
+          AiStreamEvent(contentDelta: 'cut'),
+          AiStreamEvent(done: true, finishReason: 'length'),
+        ],
+      );
+      final (ProviderContainer container, _) = await _containerWith(fake);
+
+      await container.read(chatProvider.notifier).send('hi');
+
+      final Message answer = container.read(chatProvider).messages.last;
+      expect(answer.text, 'cut');
+      expect(
+        answer.truncated,
+        isTrue,
+        reason: 'the runner must map a length finish to truncation',
+      );
     });
 
     test('the flag is stored only when true and parsed defensively', () {

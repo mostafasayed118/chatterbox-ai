@@ -4,16 +4,22 @@ import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_turn_runner.dart';
 import 'package:chat_ai_app/features/chat/providers/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Owns the conversation threads and drives the AI backend.
 class ChatNotifier extends Notifier<ChatState> {
   late ConversationRepository _repository;
+
+  /// The streaming-bubble owner captured at build time so disposal can clear a
+  /// bubble left behind by an abandoned request without touching `ref` late.
+  late final StreamingAnswerNotifier _streamingAnswers;
 
   /// Set when the provider is disposed, so a stream that ends afterwards does
   /// not touch state that no longer exists.
@@ -26,6 +32,10 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Runs the provider stream and classifies its terminal outcome.
   final ChatTurnRunner _runner = ChatTurnRunner();
+
+  /// The writer's stable failure callback, so disposal can clear exactly the
+  /// listener this notifier installed.
+  late final void Function() _onWriteFailed = _reportPersistenceFailure;
 
   /// Bumped for every request, so a late stream from an older request can
   /// never update or clear a newer request's bubble.
@@ -45,6 +55,9 @@ class ChatNotifier extends Notifier<ChatState> {
   ChatState build() {
     _disposed = false;
     _repository = ref.read(conversationRepositoryProvider);
+    _repository.setWriteFailureListener(_onWriteFailed);
+    ref.onDispose(() => _repository.clearWriteFailureListener(_onWriteFailed));
+    _streamingAnswers = ref.read(streamingAnswerProvider.notifier);
     ref.onDispose(_disposeActiveStream);
     final snapshot = ref.read(initialChatSnapshotProvider);
     return snapshot == null
@@ -56,6 +69,7 @@ class ChatNotifier extends Notifier<ChatState> {
   ///
   /// Never throws: failures become an error message in the transcript.
   Future<void> send(String text) async {
+    if (_disposed) return;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     await _beginTurn(<Message>[
@@ -67,16 +81,20 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Drops the last assistant answer and asks the model again.
   ///
   /// Only the last turn is dropped - a Retry button on a stale error bubble
-  /// must not delete a newer answer.
+  /// must not delete a newer answer. Refuses when that would leave a transcript
+  /// with no user turn at all: a reply has nothing to answer.
   Future<void> retry() async {
+    if (_disposed) return;
     final messages = <Message>[...state.messages];
     if (messages.isEmpty) return;
     if (messages.last.role == MessageRole.assistant) messages.removeLast();
+    if (!messages.any((message) => message.isUser)) return;
     await _beginTurn(messages);
   }
 
   /// Claims the global send slot and starts a request for [messages].
   Future<void> _beginTurn(List<Message> messages) async {
+    if (_disposed) return;
     // The global slot, not the active thread, decides whether a send is
     // allowed: a request in another thread still holds it.
     if (state.isSending) return;
@@ -94,9 +112,13 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   /// Empties the active thread and cancels its in-flight answer.
-  void clear() {
+  ///
+  /// The state change is applied immediately; await [ChatWrite.done] for
+  /// whether the durable write succeeded.
+  ChatWrite clear() {
+    if (_disposed) return ChatWrite(Future<bool>.value(false));
     final conversationId = state.activeId;
-    if (conversationId == null) return;
+    if (conversationId == null) return ChatWrite(Future<bool>.value(true));
     _bumpGeneration(conversationId);
     _cancelInFlight(conversationId: conversationId);
     state = _repository.apply(
@@ -106,13 +128,19 @@ class ChatNotifier extends Notifier<ChatState> {
       releaseSending: true,
       clearTitle: true,
     );
-    _persist();
+    return ChatWrite(_persistAsync());
   }
 
   /// Releases the stream when the provider goes away.
   void _disposeActiveStream() {
+    final int? requestId = _runner.stop();
     _disposed = true;
-    _runner.stop();
+    try {
+      // The request is abandoned; its bubble must not outlive this notifier.
+      _streamingAnswers.clear(requestId: requestId);
+    } catch (_) {
+      // The whole provider scope may be tearing down with it.
+    }
   }
 
   /// Cancels the in-flight answer, keeping the text received so far.
@@ -123,18 +151,23 @@ class ChatNotifier extends Notifier<ChatState> {
   ///
   /// Does not bump the generation: the request legitimately ended here.
   void stop() {
+    if (_disposed) return;
     if (!_runner.isRunning) return;
     final int? requestId = _runner.stop();
 
     final String? conversationId = state.sendingConversationId;
-    if (!_disposed && conversationId != null) {
+    if (conversationId != null) {
       final StreamingAnswer? answer = ref.read(streamingAnswerProvider);
       final messages = <Message>[
         ..._repository.messagesOf(state, conversationId),
       ];
-      if (answer != null &&
+      // A reasoning-only partial is still an answer worth keeping; only a
+      // whitespace/no-content stream must not leave a blank bubble.
+      final bool hasContent =
+          answer != null &&
           answer.conversationId == conversationId &&
-          answer.text.isNotEmpty) {
+          (answer.text.trim().isNotEmpty || answer.reasoning.trim().isNotEmpty);
+      if (hasContent) {
         messages.add(
           Message(
             text: answer.text,
@@ -158,17 +191,15 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Creates and activates a new empty thread.
   ///
-  /// Returns false, changing nothing, once the [ConversationRepository
-  /// .maxConversations] limit is reached. The limit is a creation guard only:
-  /// an existing thread is never deleted to make room.
+  /// Loading and creation are never capped: a history at or above the old
+  /// creation limit still gets a new thread. The limit constant remains as
+  /// guidance for any future retention policy; it is not enforced here.
   ///
   /// Does NOT bump the generation: an in-flight answer still belongs to the
   /// thread that asked for it, and lands there (in the background) rather than
   /// being thrown away.
   bool newConversation() {
-    if (state.conversations.length >= ConversationRepository.maxConversations) {
-      return false;
-    }
+    if (_disposed) return false;
     _clearStaleStreaming();
     // The sending id is kept so a request in the old thread still reports as
     // "sending" globally and cannot be double-submitted.
@@ -186,14 +217,19 @@ class ChatNotifier extends Notifier<ChatState> {
   /// switching threads cannot misplace it. Only the active id is written; the
   /// transcripts are not re-encoded.
   void open(String id) {
+    if (_disposed) return;
     if (!state.conversations.any((c) => c.id == id)) return;
     _clearStaleStreaming();
     state = state.copyWith(activeId: id);
-    unawaited(_repository.persistActiveId(id));
+    unawaited(_persistActiveId(id));
   }
 
   /// Deletes a thread. Deleting the active one activates the newest survivor.
-  void deleteConversation(String id) {
+  ///
+  /// Applies the state immediately; await [ChatWrite.done] for whether the
+  /// durable write succeeded.
+  ChatWrite deleteConversation(String id) {
+    if (_disposed) return ChatWrite(Future<bool>.value(false));
     // Forgetting the generation is enough to abandon an in-flight request for
     // this id (abandoned() also checks that the thread still exists), and it
     // bounds the map to live conversations instead of the whole process.
@@ -204,20 +240,29 @@ class ChatNotifier extends Notifier<ChatState> {
     final bool ownedSlot = state.sendingConversationId == id;
     state = _repository.withoutConversation(state, id);
     if (ownedSlot) state = state.copyWith(clearSending: true);
-    _persist();
+    return ChatWrite(_persistAsync());
   }
 
   /// Removes every saved thread and starts over.
   ///
   /// The store clear is awaited so a legacy whole-history blob cannot survive,
-  /// and the fresh snapshot is written exactly once after it.
-  Future<void> deleteAllConversations() async {
+  /// and the fresh snapshot is written exactly once after it. Returns false
+  /// when the durable clear failed.
+  Future<bool> deleteAllConversations() async {
+    if (_disposed) return false;
     _cancelInFlight();
     _generations.clear();
-    if (!_disposed) ref.read(streamingAnswerProvider.notifier).clear();
+    ref.read(streamingAnswerProvider.notifier).clear();
     state = _repository.restarted();
-    await _repository.clearAll(
-      () => (conversations: state.conversations, activeId: state.activeId),
+    final snapshot = (
+      conversations: state.conversations,
+      activeId: state.activeId,
+    );
+    return _repository.clearAll(
+      () =>
+          _disposed
+              ? snapshot
+              : (conversations: state.conversations, activeId: state.activeId),
     );
   }
 
@@ -311,9 +356,41 @@ class ChatNotifier extends Notifier<ChatState> {
     unawaited(_persistAsync());
   }
 
-  Future<void> _persistAsync() => _repository.persistAsync(
-    () => (conversations: state.conversations, activeId: state.activeId),
-  );
+  /// Fire-and-forget active-id write; a failure still reaches the UI.
+  Future<void> _persistActiveId(String id) async {
+    final bool saved = await _repository.persistActiveId(id);
+    if (!saved) _reportPersistenceFailure();
+  }
+
+  /// Writes the current state and reports whether the write succeeded.
+  Future<bool> _persistAsync() {
+    if (_disposed) return Future<bool>.value(true);
+    // Captured now so a queued follow-up after disposal cannot read a dead
+    // notifier. While alive, the writer re-reads the live state as before.
+    final fallback = (
+      conversations: state.conversations,
+      activeId: state.activeId,
+    );
+    return _persistSnapshot(fallback);
+  }
+
+  Future<bool> _persistSnapshot(
+    ({List<Conversation> conversations, String? activeId}) fallback,
+  ) {
+    // The writer's listener reports a failed coalesced write exactly once;
+    // reading a generation here would collapse two fast failures into one.
+    return _repository.persistAsync(
+      () =>
+          _disposed
+              ? fallback
+              : (conversations: state.conversations, activeId: state.activeId),
+    );
+  }
+
+  void _reportPersistenceFailure() {
+    if (_disposed) return;
+    ref.read(persistenceStatusProvider.notifier).reportFailure();
+  }
 }
 
 final chatProvider = NotifierProvider<ChatNotifier, ChatState>(

@@ -9,12 +9,17 @@ import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import '../../helpers/chat_container.dart';
 import '../../helpers/fake_ai_service.dart';
+import '../../helpers/home_harness.dart';
+import '../../helpers/l10n.dart';
 
 /// Server-sent-event frames exactly as River emits them.
 String _sse(List<String> frames) {
@@ -337,7 +342,7 @@ void main() {
     );
   });
 
-  test('the default stream() wraps complete() so fakes stay simple', () async {
+  test('the fake streams the configured reply as one terminal event', () async {
     final fake = FakeAiService();
     final events =
         await fake
@@ -351,5 +356,64 @@ void main() {
     expect(events.single.contentDelta, FakeAiService.defaultReplyContent);
     expect(events.single.done, isTrue);
     expect(fake.calls, hasLength(1));
+  });
+
+  group('composer while another thread is generating', () {
+    testWidgets(
+      'a background request reads as busy, the active one as stuck-in',
+      (WidgetTester tester) async {
+        final StreamController<AiStreamEvent> source =
+            StreamController<AiStreamEvent>();
+        addTearDown(source.close);
+        await pumpHomeScreen(
+          tester,
+          FakeAiService(
+            models: FakeAiService.widgetModels,
+            streamController: source,
+          ),
+        );
+
+        await sendMessage(tester, 'hi');
+        source.add(const AiStreamEvent(contentDelta: 'working'));
+        await settle(tester);
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
+        );
+        final String firstId = container.read(chatProvider).activeId!;
+        container.read(chatProvider.notifier).newConversation();
+        await tester.pump();
+
+        // Background thread: the composer must explain itself rather than look
+        // frozen, must refuse a second send, and must not offer stop.
+        final Finder busySend = find.byTooltip(enL10n.generatingInAnotherChat);
+        expect(busySend, findsOneWidget);
+        final IconButton busyButton = tester.widget<IconButton>(
+          find.ancestor(of: busySend, matching: find.byType(IconButton)).first,
+        );
+        expect(busyButton.onPressed, isNull);
+        expect(find.byIcon(Icons.stop_circle_outlined), findsNothing);
+        expect(
+          find.byType(CircularProgressIndicator),
+          findsNothing,
+          reason: 'the spinner belongs to the thread that owns the request',
+        );
+
+        // Back on the owning thread: stop and spinner come back.
+        container.read(chatProvider.notifier).open(firstId);
+        await tester.pump();
+
+        expect(tester.widget<IconButton>(sendButton()).onPressed, isNull);
+        expect(
+          tester.widget<IconButton>(sendButton()).tooltip,
+          enL10n.sendMessage,
+        );
+        expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        source.add(const AiStreamEvent(done: true, finishReason: 'stop'));
+        await settle(tester);
+      },
+    );
   });
 }

@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
 import 'package:chat_ai_app/features/notifications/reminder_store.dart';
@@ -208,6 +210,95 @@ void main() {
     });
   });
 
+  group('stop keeps what arrived', () {
+    test('a reasoning-only partial is preserved', () async {
+      final source = StreamController<AiStreamEvent>();
+      addTearDown(source.close);
+      final fake = FakeAiService(streamController: source);
+      final container = await buildChatContainer(fake: fake);
+      final notifier = container.read(chatProvider.notifier);
+
+      final Future<void> pending = notifier.send('think');
+      await pumpEventQueue();
+      source.add(const AiStreamEvent(reasoningDelta: 'because'));
+      await pumpEventQueue();
+
+      notifier.stop();
+      await pending;
+      await pumpEventQueue();
+
+      final messages = container.read(chatProvider).messages;
+      expect(messages, hasLength(2));
+      expect(messages.last.role, MessageRole.assistant);
+      expect(messages.last.reasoning, 'because');
+      expect(messages.last.text, isEmpty);
+      expect(messages.last.isError, isFalse);
+      expect(container.read(chatProvider).isSending, isFalse);
+      expect(
+        PrefsConversationStore(
+          container.read(sharedPreferencesProvider),
+        ).loadAll().single.messages.last.reasoning,
+        'because',
+      );
+    });
+
+    test('a whitespace-only partial leaves no blank bubble', () async {
+      final source = StreamController<AiStreamEvent>();
+      addTearDown(source.close);
+      final fake = FakeAiService(streamController: source);
+      final container = await buildChatContainer(fake: fake);
+      final notifier = container.read(chatProvider.notifier);
+
+      final Future<void> pending = notifier.send('hi');
+      await pumpEventQueue();
+      source.add(const AiStreamEvent(contentDelta: '   '));
+      await pumpEventQueue();
+
+      notifier.stop();
+      await pending;
+      await pumpEventQueue();
+
+      final messages = container.read(chatProvider).messages;
+      expect(messages, hasLength(1), reason: 'only the user turn remains');
+      expect(
+        messages.where((m) => m.role == MessageRole.assistant),
+        isEmpty,
+        reason: 'a blank assistant bubble must never be persisted',
+      );
+    });
+  });
+
+  group('retry needs a user turn', () {
+    test('an assistant-only transcript is refused unchanged', () async {
+      final fake = FakeAiService();
+      final container = await buildChatContainer(
+        fake: fake,
+        extraOverrides: <Override>[
+          initialChatSnapshotProvider.overrideWithValue((
+            conversations: <Conversation>[
+              const Conversation(
+                id: 'orphan',
+                messages: <Message>[
+                  Message(text: 'orphan answer', role: MessageRole.assistant),
+                ],
+                updatedAtMs: 1,
+              ),
+            ],
+            activeId: 'orphan',
+          )),
+        ],
+      );
+
+      await container.read(chatProvider.notifier).retry();
+
+      expect(fake.calls, isEmpty, reason: 'there is no question to re-ask');
+      final messages = container.read(chatProvider).messages;
+      expect(messages, hasLength(1));
+      expect(messages.single.text, 'orphan answer');
+      expect(container.read(chatProvider).isSending, isFalse);
+    });
+  });
+
   group('reminder never claims to be on when it is not', () {
     test('a failed permission cancels any previous reminder', () async {
       final platform = FakeNotificationPlatform(permissionResult: false);
@@ -227,7 +318,7 @@ void main() {
     });
 
     test('a scheduling failure leaves it disabled', () async {
-      final platform = FakeNotificationPlatform(throwOnEverything: true);
+      final platform = FakeNotificationPlatform(failScheduling: true);
       final container = await buildChatContainer(
         extraOverrides: <Override>[
           notificationPlatformProvider.overrideWithValue(platform),
@@ -241,7 +332,7 @@ void main() {
         container
             .read(sharedPreferencesProvider)
             .getBool(ReminderStore.enabledKey),
-        isFalse,
+        isNot(true),
       );
     });
 

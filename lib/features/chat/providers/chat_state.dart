@@ -41,8 +41,10 @@ class ChatState {
   bool get isSending => sendingConversationId != null;
 
   /// The ACTIVE thread has a request in flight. Drives the composer spinner:
-  /// a request running in another thread must not disable this one.
-  bool get isActiveSending => sendingConversationId == activeId;
+  /// a request running in another thread must not disable this one. With no
+  /// request at all this is false even when the active id is null.
+  bool get isActiveSending =>
+      sendingConversationId != null && sendingConversationId == activeId;
 
   ChatState copyWith({String? activeId, bool clearSending = false}) {
     return ChatState(

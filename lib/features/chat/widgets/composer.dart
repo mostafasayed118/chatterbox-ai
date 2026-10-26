@@ -152,6 +152,10 @@ class _ComposerActions extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
+    // The single global request may belong to another thread. The composer
+    // must then say so: a disabled button with a bright send arrow reads as a
+    // frozen app.
+    final bool backgroundSending = isSending && !isActiveSending;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -177,9 +181,15 @@ class _ComposerActions extends ConsumerWidget {
             ),
           ),
         Semantics(
-          label: l10n.sendMessage,
+          label:
+              backgroundSending
+                  ? l10n.generatingInAnotherChat
+                  : l10n.sendMessage,
           child: IconButton(
-            tooltip: l10n.sendMessage,
+            tooltip:
+                backgroundSending
+                    ? l10n.generatingInAnotherChat
+                    : l10n.sendMessage,
             onPressed: isSending ? null : () => onSend(),
             icon:
                 isActiveSending
@@ -193,7 +203,12 @@ class _ComposerActions extends ConsumerWidget {
                         ),
                       ),
                     )
-                    : Icon(Icons.send, color: colors.primary),
+                    : Icon(
+                      Icons.send,
+                      // Leaving the colour to the button lets the disabled
+                      // (background-request) state dim the arrow.
+                      color: backgroundSending ? null : colors.primary,
+                    ),
           ),
         ),
       ],

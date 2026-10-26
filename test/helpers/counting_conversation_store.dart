@@ -8,8 +8,56 @@ class CountingConversationStore extends PrefsConversationStore {
   int saves = 0;
 
   @override
-  Future<void> saveAll(List<Conversation> conversations) {
+  Future<bool> saveAll(List<Conversation> conversations) {
     saves++;
     return super.saveAll(conversations);
   }
+}
+
+/// An in-memory store whose writes can be made to fail.
+class ScriptedConversationStore implements ConversationStore {
+  ScriptedConversationStore({this.saveResult = true, this.clearResult = true});
+
+  bool saveResult;
+  bool clearResult;
+  int saveCalls = 0;
+  int clearCalls = 0;
+  final List<Conversation> saved = <Conversation>[];
+  String? activeId;
+
+  @override
+  List<Conversation> loadAll() => List<Conversation>.of(saved);
+
+  @override
+  Future<bool> saveAll(List<Conversation> conversations) async {
+    saveCalls++;
+    if (saveResult) {
+      saved
+        ..clear()
+        ..addAll(conversations);
+    }
+    return saveResult;
+  }
+
+  @override
+  String? loadActiveId() => activeId;
+
+  @override
+  Future<bool> saveActiveId(String? id) async {
+    activeId = id;
+    return saveResult;
+  }
+
+  @override
+  Future<bool> clear() async {
+    clearCalls++;
+    if (clearResult) {
+      saved.clear();
+      activeId = null;
+    }
+    return clearResult;
+  }
+
+  @override
+  Future<bool> migrateToEncrypted() async => true;
 }

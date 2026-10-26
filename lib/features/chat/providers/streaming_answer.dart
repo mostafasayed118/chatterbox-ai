@@ -94,6 +94,12 @@ class StreamCapture {
   AiException? aiFailure;
   Object? otherFailure;
 
+  /// Whether the stream delivered any terminal event at all.
+  bool doneSeen = false;
+
+  /// Whether the terminal event said the connection was cut off.
+  bool truncated = false;
+
   String get text => _content.toString();
   String get reasoningText => _reasoning.toString();
 
@@ -102,6 +108,10 @@ class StreamCapture {
     if (event.contentDelta.isNotEmpty) _content.write(event.contentDelta);
     final String? reason = event.finishReason;
     if (reason != null && reason.isNotEmpty) finishReason = reason;
+    if (event.done) {
+      doneSeen = true;
+      if (event.truncated) truncated = true;
+    }
   }
 
   void fail(Object error) {
@@ -122,11 +132,17 @@ class ActiveRequest {
 
   bool get isRunning => _subscription != null || _done != null;
 
+  /// Makes [subscription] the current request.
+  ///
+  /// A request that is still running is stopped first: otherwise its
+  /// subscription would keep streaming into a bubble that no longer owns it
+  /// and its awaiting caller would never be released.
   void attach(
     StreamSubscription<AiStreamEvent> subscription,
     int requestId,
     Completer<void> done,
   ) {
+    if (isRunning) stop();
     _subscription = subscription;
     _requestId = requestId;
     _done = done;

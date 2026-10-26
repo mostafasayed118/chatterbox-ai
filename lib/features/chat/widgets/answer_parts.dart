@@ -67,8 +67,15 @@ class CopyAnswerButton extends ConsumerWidget {
         // 48x48 minimum tap target (house rule).
         constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         onPressed: () async {
-          await ref.read(clipboardServiceProvider).setText(text);
-          if (!context.mounted) return;
+          final bool copied;
+          try {
+            copied = await ref.read(clipboardServiceProvider).setText(text);
+          } on Object {
+            // A misbehaving platform implementation must not leave an
+            // unhandled async error behind a tap handler.
+            return;
+          }
+          if (!copied || !context.mounted) return;
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
