@@ -1,0 +1,179 @@
+import 'package:chat_ai_app/core/services/clipboard_service.dart';
+import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Settings entry for the one-time conversation recovery code.
+///
+/// Hidden when conversations are not encrypted. The tile itself never reads or
+/// keeps key bytes: [RecoveryCodeService] wraps the live key and stores only the
+/// envelope.
+class RecoveryCodeTile extends ConsumerStatefulWidget {
+  const RecoveryCodeTile({super.key});
+
+  @override
+  ConsumerState<RecoveryCodeTile> createState() => _RecoveryCodeTileState();
+}
+
+class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
+  Future<void> _openDialog() async {
+    final RecoveryCodeService service = ref.read(recoveryCodeServiceProvider);
+    await showDialog<bool>(
+      context: context,
+      builder: (_) => _RecoveryCodeDialog(service: service),
+    );
+    // A save inside the dialog (or a dismissal after one) changes the stored
+    // envelope behind this widget's back.
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final RecoveryCodeService service = ref.watch(recoveryCodeServiceProvider);
+    if (service.cipher == null) return const SizedBox.shrink();
+
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool configured = service.isConfigured;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.key_outlined),
+      title: Text(
+        l10n.settingsRecovery,
+        style: Theme.of(context).textTheme.bodyMedium,
+      ),
+      subtitle: Text(
+        configured
+            ? l10n.settingsRecoveryConfigured
+            : l10n.recoveryCodeSkipWarning,
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+      trailing: TextButton(
+        onPressed: _openDialog,
+        child: Text(
+          configured
+              ? l10n.settingsRecoveryRegenerate
+              : l10n.settingsRecoverySetUp,
+        ),
+      ),
+    );
+  }
+}
+
+/// Shows one fresh code and stores the envelope only after the user saves it.
+class _RecoveryCodeDialog extends ConsumerStatefulWidget {
+  const _RecoveryCodeDialog({required this.service});
+
+  final RecoveryCodeService service;
+
+  @override
+  ConsumerState<_RecoveryCodeDialog> createState() =>
+      _RecoveryCodeDialogState();
+}
+
+class _RecoveryCodeDialogState extends ConsumerState<_RecoveryCodeDialog> {
+  late final String _code;
+  bool _saved = false;
+  bool _failed = false;
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _code = widget.service.generateCode();
+  }
+
+  Future<void> _copy() async {
+    final bool copied = await ref.read(clipboardServiceProvider).setText(_code);
+    if (!mounted || !copied) return;
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).recoveryCodeCopied),
+        ),
+      );
+  }
+
+  Future<void> _save() async {
+    if (_submitting || _saved) return;
+    setState(() {
+      _submitting = true;
+      _failed = false;
+    });
+    final bool saved = await widget.service.configure(_code);
+    if (!mounted) return;
+    setState(() {
+      _submitting = false;
+      _saved = saved;
+      _failed = !saved;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return AlertDialog(
+      title: Text(l10n.settingsRecovery),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(l10n.recoveryCodeBody, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: SelectableText(
+                _code,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  letterSpacing: 1.2,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+            ),
+            if (_saved) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                l10n.settingsRecoveryConfigured,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
+            if (_failed) ...<Widget>[
+              const SizedBox(height: 12),
+              Text(
+                l10n.persistenceFailed,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(_saved),
+          child: Text(_saved ? l10n.done : l10n.cancel),
+        ),
+        if (!_saved)
+          TextButton(onPressed: _copy, child: Text(l10n.recoveryCodeCopy)),
+        if (!_saved)
+          FilledButton(
+            onPressed: _submitting ? null : _save,
+            child: Text(l10n.recoveryCodeSaved),
+          ),
+      ],
+    );
+  }
+}

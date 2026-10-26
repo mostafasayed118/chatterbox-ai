@@ -1,0 +1,122 @@
+import 'package:chat_ai_app/app/app.dart';
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
+import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_ai_service.dart';
+import '../helpers/l10n.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'onboarding.completed': true,
+    });
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final ProviderContainer container = ProviderContainer(
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        conversationStoreProvider.overrideWithValue(
+          PrefsConversationStore(prefs),
+        ),
+        keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+        aiServiceProvider.overrideWithValue(
+          FakeAiService(models: FakeAiService.widgetModels),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(container: container, child: const MyApp()),
+    );
+    await tester.pump();
+    await tester.pump();
+    return container;
+  }
+
+  void reportFailure(ProviderContainer container) {
+    container.read(persistenceStatusProvider.notifier).reportFailure();
+  }
+
+  testWidgets('reports a failure while the settings route is current', (
+    tester,
+  ) async {
+    final ProviderContainer container = await pumpApp(tester);
+
+    await tester.tap(find.byTooltip(enL10n.settingsTitle));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+
+    reportFailure(container);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+    expect(container.read(persistenceStatusProvider), 1);
+  });
+
+  testWidgets('reports a failure while the model picker is open', (
+    tester,
+  ) async {
+    final ProviderContainer container = await pumpApp(tester);
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+
+    reportFailure(container);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(container.read(persistenceStatusProvider), 1);
+  });
+
+  testWidgets('two increments replace the snackbar and keep the count', (
+    tester,
+  ) async {
+    final ProviderContainer container = await pumpApp(tester);
+
+    reportFailure(container);
+    await tester.pumpAndSettle();
+    reportFailure(container);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(container.read(persistenceStatusProvider), 2);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(
+      find.byType(SnackBar),
+      findsNothing,
+      reason: 'the second report must replace, not queue behind, the first',
+    );
+  });
+
+  testWidgets('the chat route shows exactly one snackbar', (tester) async {
+    final ProviderContainer container = await pumpApp(tester);
+
+    reportFailure(container);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+    expect(container.read(persistenceStatusProvider), 1);
+  });
+}

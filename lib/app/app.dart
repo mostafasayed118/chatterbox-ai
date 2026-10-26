@@ -1,3 +1,5 @@
+import 'package:chat_ai_app/app/persistence_failure_listener.dart';
+import 'package:chat_ai_app/app/reminder_reconciler.dart';
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
@@ -7,22 +9,45 @@ import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
 import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
+import 'package:chat_ai_app/features/recovery/recovery_code_gate.dart';
+import 'package:chat_ai_app/features/recovery/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class MyApp extends ConsumerWidget {
+class MyApp extends ConsumerStatefulWidget {
   const MyApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends ConsumerState<MyApp> {
+  final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeProvider);
     final onboarded = ref.watch(onboardingCompletedProvider);
     final locale = ref.watch(localeProvider);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _scaffoldMessengerKey,
+      // Below Localizations, above the Navigator: the recovery gate can use
+      // the generated strings, and failures are reported even when settings or
+      // a popup route is current.
+      builder:
+          (context, child) => RecoveryCodeGate(
+            child: PersistenceFailureListener(
+              messengerKey: _scaffoldMessengerKey,
+              child: ReminderReconciler(
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
       // NOTE: this build runs ABOVE the MaterialApp, so AppLocalizations is not
       // in scope here - `onGenerateTitle` is the hook that runs below the
       // delegates with a context that can resolve them.
@@ -41,7 +66,11 @@ class MyApp extends ConsumerWidget {
         AppRoutes.conversations: (_) => const ConversationsScreen(),
         AppRoutes.settings:
             (_) => const SettingsScreen(
-              extraTiles: <Widget>[ChatDataTile(), ReminderSettingsTile()],
+              extraTiles: <Widget>[
+                ChatDataTile(),
+                ReminderSettingsTile(),
+                RecoveryCodeTile(),
+              ],
             ),
       },
     );

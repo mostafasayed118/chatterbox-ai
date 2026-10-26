@@ -1,0 +1,118 @@
+import 'dart:typed_data';
+
+import 'package:chat_ai_app/app/app.dart';
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/core/storage/secret_wrap.dart';
+import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
+import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../helpers/fake_ai_service.dart';
+import '../helpers/l10n.dart';
+
+Future<SharedPreferences> _prefsWith(Map<String, Object> values) async {
+  SharedPreferences.setMockInitialValues(values);
+  return SharedPreferences.getInstance();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> pumpApp(
+    WidgetTester tester,
+    SharedPreferences prefs, {
+    AiService? service,
+  }) {
+    return tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          conversationStoreProvider.overrideWithValue(
+            PrefsConversationStore(prefs),
+          ),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          if (service != null) aiServiceProvider.overrideWithValue(service),
+        ],
+        child: const MyApp(),
+      ),
+    );
+  }
+
+  testWidgets('starts on onboarding until it has been completed', (
+    tester,
+  ) async {
+    final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+
+    await pumpApp(tester, prefs);
+    await tester.pump();
+
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
+  });
+
+  testWidgets('starts on the chat once onboarding is completed', (
+    tester,
+  ) async {
+    final SharedPreferences prefs = await _prefsWith(<String, Object>{
+      'onboarding.completed': true,
+    });
+
+    await pumpApp(
+      tester,
+      prefs,
+      service: FakeAiService(models: FakeAiService.widgetModels),
+    );
+    await tester.pump();
+
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+  });
+
+  testWidgets('the recovery gate replaces the app until a code is saved', (
+    tester,
+  ) async {
+    final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+    final ConversationCipher cipher = ConversationCipher(
+      Uint8List.fromList(<int>[for (var i = 0; i < 32; i++) i]),
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: <Override>[
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          conversationStoreProvider.overrideWithValue(
+            PrefsConversationStore(prefs),
+          ),
+          keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          conversationCipherProvider.overrideWithValue(cipher),
+          recoveryCodeServiceProvider.overrideWithValue(
+            RecoveryCodeService(
+              cipher: cipher,
+              preferences: prefs,
+              keyWrap: KeyWrap(iterations: 7),
+            ),
+          ),
+        ],
+        child: const MyApp(),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text(enL10n.recoveryCodeTitle), findsOneWidget);
+    expect(find.byType(OnboardingScreen), findsNothing);
+
+    await tester.tap(find.text(enL10n.recoveryCodeSaved));
+    await tester.pump();
+
+    expect(find.text(enL10n.recoveryCodeTitle), findsNothing);
+    expect(find.byType(OnboardingScreen), findsOneWidget);
+  });
+}
