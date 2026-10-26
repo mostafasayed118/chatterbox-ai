@@ -1,6 +1,6 @@
 # Privacy Policy — ChatterBox AI
 
-**Last updated:** 21 October 2026
+**Last updated:** 25 October 2026
 **Applies to:** the ChatterBox AI mobile, desktop and web application (the "app").
 
 > **Before you publish this policy**, replace the single contact line in
@@ -61,7 +61,7 @@ provider never sees your key.
 | Data | Where it is stored | Encrypted at rest? |
 |---|---|---|
 | API key | Platform secure storage — Android Keystore-backed, iOS Keychain. On the web: page memory only, never browser storage | **Yes**, by the OS on mobile/desktop; **no** on the web (session-only) |
-| Saved conversations (titles, message text, model reasoning text, error text) | Private app preferences (Android SharedPreferences / iOS NSUserDefaults); browser `localStorage` on the web | **No** |
+| Saved conversations (titles, message text, model reasoning text, error text) | Private app preferences (Android SharedPreferences / iOS NSUserDefaults) on native; browser `localStorage` on the web — ciphertext envelopes, never message plaintext | **Yes** — AES-256-GCM on native and on web when passphrase encryption is enabled. Session-only web mode writes nothing |
 | Selected model, base URL | Private app preferences | No |
 | Theme choice | Private app preferences | No |
 | Language choice | Private app preferences | No |
@@ -70,13 +70,17 @@ provider never sees your key.
 
 Two consequences worth stating plainly:
 
-- **The conversation history is not encrypted.** The app sets
+- **The conversation history is encrypted at rest.** Native builds store each
+  thread as an AES-256-GCM envelope whose key lives in platform secure storage.
+  Web builds encrypt with a key derived from a passphrase that is never stored,
+  or write nothing at all in session-only mode. The app sets
   `android:allowBackup="false"`, so it is not copied off the device by Android
   cloud or ADB backup. On Android 12+ the app also ships
   `data_extraction_rules.xml`, which excludes app preferences, databases and
   files from **both** cloud backup and device-to-device transfer. iOS does not
-  back it up beyond the normal device backup. But anyone with file-system
-  access to an unlocked, rooted or jailbroken device can read it.
+  back it up beyond the normal device backup. Encryption does not protect data
+  on a device while the app is unlocked or compromised, and losing both the
+  encryption key and the recovery code makes the saved history unreadable.
 - **The API key survives an iOS uninstall.** Keychain items are not removed when
   an app is deleted. Use **Settings → Remove key** before uninstalling if that
   matters to you.
@@ -86,12 +90,18 @@ Two consequences worth stating plainly:
   lost, and the app reports that it could not persist the key. The key is still
   sent only to the configured base URL.
 
-**On the web build** there is no OS-protected key store. The key you enter is
-held in page memory for the current session only: it is never written to
-`localStorage` or another persistent store, so reopening the tab requires
-re-entering it. Conversations and settings *are* stored in the browser's
-`localStorage`, which any script running in the page — including an XSS payload —
-can read. On Android and iOS the key is held in the OS-protected key store
+**On the web build** there is no OS-protected key store. On first use the app
+asks you to set a passphrase, derives a key from it with PBKDF2, and uses that
+key only in page memory; the passphrase-wrapped conversation key, the ciphertext,
+and (once configured) the wrapped recovery envelope and a skip marker are written
+to `localStorage`. You may instead choose session-only mode, which writes no
+conversation data at all, though unrelated settings such as theme and language
+may still be stored. Reopening the tab requires the passphrase, a one-time
+recovery code, or a destructive reset. Settings and the API key follow the same
+browser-storage rules as before. A script running in the
+page — including an XSS payload — can read in-memory plaintext/key material while
+the app is unlocked, but the data written to `localStorage` is ciphertext, not
+message text. On Android and iOS the key is held in the OS-protected key store
 (Keystore / Keychain) and local data is app-private.
 
 ## 4. What we do not collect
@@ -158,10 +168,14 @@ What the app does:
 - Keeps the API key in platform secure storage on mobile and desktop, never in
   the source code and normally not in plaintext preferences. On the web the key
   is kept in page memory only, never in browser storage — but that does not
-  protect it from cross-site scripting, and the conversations held in
-  `localStorage` remain readable by injected script. If the OS keychain is
-  unavailable, the key stays in private preferences for that build/session and
-  is used from memory; the app reports that it could not persist the key.
+  protect it from cross-site scripting. If the OS keychain is unavailable, the
+  key stays in private preferences for that build/session and is used from
+  memory; the app reports that it could not persist the key.
+- Encrypts saved conversations with AES-256-GCM. Native keys live in platform
+  secure storage; web keys are derived from a passphrase and exist only in page
+  memory, with the wrapped key and ciphertext in `localStorage`. A one-time
+  recovery code can restore a lost native key. Message plaintext is not written
+  to the system log.
 - Accepts HTTPS base URLs only. `http://` is rejected in Settings and on every
   read of a stored, legacy or build-time value, with one documented development
   exception: the loopback hosts `localhost` and `127.0.0.1` may use plain HTTP
@@ -180,8 +194,10 @@ What the app does:
   a real Android 14 device, so the release build is not obfuscated.
 - Writes no message content to the system log.
 
-What it does **not** do: it does not encrypt the local conversation history, and
-it does not protect data on a compromised device.
+What it does **not** do: it does not protect data on a compromised or unlocked
+device, and it cannot protect in-memory plaintext from script running in the
+page while the web app is unlocked. It also cannot recover history if both the
+encryption key and the recovery code are lost.
 
 ## 11. International transfers
 
