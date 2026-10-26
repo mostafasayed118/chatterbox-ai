@@ -17,6 +17,40 @@ class _MinimalService extends AiService {
   }) async => const AiReply(content: '');
 }
 
+/// Overrides [AiService.complete] only, so [AiService.stream] runs for real.
+class _CompleteOnlyService extends AiService {
+  _CompleteOnlyService(this.reply);
+
+  final AiReply reply;
+
+  @override
+  Future<List<AiModel>> listModels() async => const <AiModel>[];
+
+  @override
+  Future<AiReply> complete({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async => reply;
+}
+
+/// Fails every completion, still leaving [AiService.stream] as the default.
+class _FailingCompleteService extends AiService {
+  _FailingCompleteService(this.failure);
+
+  final AiException failure;
+
+  @override
+  Future<List<AiModel>> listModels() async => const <AiModel>[];
+
+  @override
+  Future<AiReply> complete({
+    required String modelId,
+    required List<AiTurn> history,
+    int maxTokens = 1024,
+  }) async => throw failure;
+}
+
 void main() {
   group('AiTurn', () {
     test('keeps the role and the content', () {
@@ -162,6 +196,69 @@ void main() {
 
       expect(models, hasLength(1));
       expect(fake.listModelsCalls, 1);
+    });
+  });
+
+  group('AiService.stream (production default)', () {
+    test('wraps complete() in exactly one terminal event', () async {
+      final _CompleteOnlyService service = _CompleteOnlyService(
+        const AiReply(
+          content: 'the answer',
+          reasoning: 'the thinking',
+          finishReason: 'stop',
+        ),
+      );
+
+      final List<AiStreamEvent> events =
+          await service
+              .stream(
+                modelId: 'zai-org/GLM-5.3-Flash',
+                history: const <AiTurn>[AiTurn(role: 'user', content: 'Hi')],
+                maxTokens: 64,
+              )
+              .toList();
+
+      expect(events, hasLength(1));
+      final AiStreamEvent event = events.single;
+      expect(event.contentDelta, 'the answer');
+      expect(event.reasoningDelta, 'the thinking');
+      expect(event.finishReason, 'stop');
+      expect(event.done, isTrue);
+    });
+
+    test('reports a missing reasoning trace as an empty delta', () async {
+      final _CompleteOnlyService service = _CompleteOnlyService(
+        const AiReply(content: 'plain'),
+      );
+
+      final List<AiStreamEvent> events =
+          await service
+              .stream(
+                modelId: 'zai-org/GLM-5.3-Flash',
+                history: const <AiTurn>[AiTurn(role: 'user', content: 'Hi')],
+              )
+              .toList();
+
+      expect(events.single.reasoningDelta, isEmpty);
+      expect(events.single.finishReason, isNull);
+    });
+
+    test('propagates a complete() failure instead of swallowing it', () async {
+      const AiException failure = AiException(
+        AiErrorType.rateLimited,
+        'slow down',
+      );
+      final _FailingCompleteService service = _FailingCompleteService(failure);
+
+      await expectLater(
+        service
+            .stream(
+              modelId: 'zai-org/GLM-5.3-Flash',
+              history: const <AiTurn>[AiTurn(role: 'user', content: 'Hi')],
+            )
+            .toList(),
+        throwsA(failure),
+      );
     });
   });
 }

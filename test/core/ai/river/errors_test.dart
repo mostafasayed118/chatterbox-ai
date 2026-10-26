@@ -389,5 +389,33 @@ void main() {
       expect(error.type, AiErrorType.invalidRequest);
       expect(error.message, 'The provider returned HTTP 400.');
     });
+
+    test('a stalled error body times out and is cancelled', () async {
+      var cancelled = false;
+      final StreamController<List<int>> body = StreamController<List<int>>(
+        onCancel: () => cancelled = true,
+      );
+      addTearDown(body.close);
+      final RiverAiService service = RiverAiService(
+        config: riverConfig,
+        timeout: const Duration(milliseconds: 50),
+        httpClient: MockClient.streaming(
+          (request, bodyStream) async =>
+              http.StreamedResponse(body.stream, 500),
+        ),
+      );
+      addTearDown(service.dispose);
+
+      final AiException error = await expectAiException(
+        () => service.listModels(),
+      );
+
+      expect(error.type, AiErrorType.network);
+      expect(
+        cancelled,
+        isTrue,
+        reason: 'the stalled error-body subscription must be released',
+      );
+    });
   });
 }

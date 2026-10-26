@@ -1,18 +1,67 @@
+import 'dart:async';
+
 import 'package:chat_ai_app/core/ai/ai_model.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/river_ai_service.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+// The platform store is already pinned by shared_preferences; importing it
+// directly in a test is what lets us fail an individual platform write.
+import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../../helpers/fake_ai_service.dart';
 
 Future<SharedPreferences> _prefsWith(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
+  return SharedPreferences.getInstance();
+}
+
+/// Preferences whose platform writes can be made to fail on demand.
+///
+/// [SharedPreferences] updates its cache before the platform call, so only the
+/// returned bool reveals the failure; this store exercises exactly that path.
+class _ControllablePrefsStore extends InMemorySharedPreferencesStore {
+  _ControllablePrefsStore(super.data) : super.withData();
+
+  bool failWrites = false;
+  bool failRemovals = false;
+
+  @override
+  Future<bool> setValue(String valueType, String key, Object value) async {
+    if (failWrites) return false;
+    return super.setValue(valueType, key, value);
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    if (failRemovals) return false;
+    return super.remove(key);
+  }
+}
+
+Future<(SharedPreferences, _ControllablePrefsStore)> _prefsWithFailures(
+  Map<String, Object> values,
+) async {
+  SharedPreferences.setMockInitialValues(<String, Object>{});
+  final _ControllablePrefsStore store =
+      _ControllablePrefsStore(<String, Object>{
+        for (final MapEntry<String, Object> entry in values.entries)
+          'flutter.${entry.key}': entry.value,
+      });
+  SharedPreferencesStorePlatform.instance = store;
+  final SharedPreferences prefs = await SharedPreferences.getInstance();
+  return (prefs, store);
+}
+
+/// Simulates the next launch reading what actually reached the platform store.
+Future<SharedPreferences> _restartPreferences() async {
+  SharedPreferences.resetStatic();
   return SharedPreferences.getInstance();
 }
 
@@ -172,6 +221,152 @@ void main() {
     });
   });
 
+  group('api-key trimming', () {
+    test(
+      'trims a padded initial key before the request config sees it',
+      () async {
+        final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+        container = ProviderContainer(
+          overrides: <Override>[
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+            initialApiKeyProvider.overrideWithValue('  rv_padded  '),
+          ],
+        );
+
+        expect(container!.read(apiKeyProvider), 'rv_padded');
+        final ApiConfig config = container!.read(apiConfigProvider);
+        expect(config.apiKey, 'rv_padded');
+        expect(config.hasApiKey, isTrue);
+      },
+    );
+  });
+
+  group('api-key removal durability', () {
+    test(
+      'clear returns true only after delete, legacy and tombstone',
+      () async {
+        final SharedPreferences prefs = await _prefsWith(<String, Object>{
+          'ai.api_key': 'rv_legacy',
+        });
+        final MemoryKeyStore store = MemoryKeyStore('rv_current');
+        container = _containerWith(prefs, keyStore: store);
+
+        final bool cleared =
+            await container!.read(apiKeyProvider.notifier).clear();
+
+        expect(cleared, isTrue);
+        expect(store.value, isNull);
+        expect(prefs.getString(SecureKeyStore.legacyPreferencesKey), isNull);
+        expect(prefs.getBool(SecureKeyStore.clearedPreferencesKey), isTrue);
+        expect(container!.read(keyStorageFailedProvider), isFalse);
+      },
+    );
+
+    test('clear returns false when the secure delete stays behind', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      container = _containerWith(
+        prefs,
+        keyStore: _StickyKeyStore('rv_residual'),
+      );
+
+      final bool cleared =
+          await container!.read(apiKeyProvider.notifier).clear();
+
+      expect(cleared, isFalse);
+      expect(container!.read(keyStorageFailedProvider), isTrue);
+      expect(
+        prefs.getBool(SecureKeyStore.clearedPreferencesKey),
+        isTrue,
+        reason: 'the user decision still wins on the next launch',
+      );
+    });
+
+    test('clear returns false when the tombstone write fails', () async {
+      final (
+        SharedPreferences prefs,
+        _ControllablePrefsStore store,
+      ) = await _prefsWithFailures(<String, Object>{});
+      store.failWrites = true;
+      container = _containerWith(prefs, keyStore: MemoryKeyStore('rv_key'));
+
+      final bool cleared =
+          await container!.read(apiKeyProvider.notifier).clear();
+
+      expect(cleared, isFalse);
+      expect(container!.read(keyStorageFailedProvider), isTrue);
+    });
+
+    test('save returns false when the write does not read back', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      container = _containerWith(prefs, keyStore: _UnpersistedKeyStore());
+
+      final bool saved = await container!
+          .read(apiKeyProvider.notifier)
+          .save('rv_new');
+
+      expect(saved, isFalse);
+      expect(container!.read(keyStorageFailedProvider), isTrue);
+      expect(
+        container!.read(apiKeyProvider),
+        'rv_new',
+        reason: 'the key still works for this session',
+      );
+    });
+
+    test(
+      'a failed tombstone removal falls back to false so the next launch keeps'
+      ' the saved key',
+      () async {
+        final (
+          SharedPreferences prefs,
+          _ControllablePrefsStore store,
+        ) = await _prefsWithFailures(<String, Object>{
+          SecureKeyStore.clearedPreferencesKey: true,
+        });
+        store.failRemovals = true;
+        final MemoryKeyStore keyStore = MemoryKeyStore();
+        container = _containerWith(prefs, keyStore: keyStore);
+
+        final bool saved = await container!
+            .read(apiKeyProvider.notifier)
+            .save('rv_new');
+
+        expect(saved, isTrue);
+        expect(keyStore.value, 'rv_new');
+
+        final SharedPreferences restarted = await _restartPreferences();
+        expect(
+          restarted.getBool(SecureKeyStore.clearedPreferencesKey) ?? false,
+          isFalse,
+          reason: 'a false tombstone means the verified save must win',
+        );
+      },
+    );
+
+    test(
+      'save reports failure when prefs cannot record the tombstone',
+      () async {
+        final (
+          SharedPreferences prefs,
+          _ControllablePrefsStore store,
+        ) = await _prefsWithFailures(<String, Object>{
+          SecureKeyStore.clearedPreferencesKey: true,
+        });
+        store.failRemovals = true;
+        store.failWrites = true;
+        container = _containerWith(prefs, keyStore: MemoryKeyStore());
+
+        final bool saved = await container!
+            .read(apiKeyProvider.notifier)
+            .save('rv_new');
+
+        expect(saved, isFalse);
+        expect(container!.read(keyStorageFailedProvider), isTrue);
+      },
+    );
+  });
+
   group('baseUrlProvider', () {
     test('falls back to ApiConfig.environmentBaseUrl', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
@@ -244,6 +439,51 @@ void main() {
 
       expect(result.saved, isTrue);
       expect(container!.read(baseUrlProvider), 'https://api.river.ai/v2');
+    });
+
+    test(
+      'reports a failed base URL write instead of claiming success',
+      () async {
+        final (
+          SharedPreferences prefs,
+          _ControllablePrefsStore store,
+        ) = await _prefsWithFailures(<String, Object>{});
+        store.failWrites = true;
+        container = _containerWith(prefs);
+
+        final BaseUrlSaveResult result = await container!
+            .read(baseUrlProvider.notifier)
+            .save('https://api.river.ai/v2');
+
+        expect(result.saved, isFalse);
+        expect(result.persistenceFailed, isTrue);
+        expect(container!.read(baseUrlProvider), 'https://api.river.ai/v2');
+
+        final SharedPreferences restarted = await _restartPreferences();
+        expect(
+          restarted.getString(BaseUrlNotifier.storageKey),
+          isNull,
+          reason: 'the failed write must not be presented as persisted',
+        );
+      },
+    );
+
+    test('reports a failed reset instead of claiming success', () async {
+      final (
+        SharedPreferences prefs,
+        _ControllablePrefsStore store,
+      ) = await _prefsWithFailures(<String, Object>{
+        BaseUrlNotifier.storageKey: 'https://proxy.example/v1',
+      });
+      store.failRemovals = true;
+      container = _containerWith(prefs);
+
+      final BaseUrlSaveResult result = await container!
+          .read(baseUrlProvider.notifier)
+          .save('', confirmOriginChange: true);
+
+      expect(result.saved, isFalse);
+      expect(result.persistenceFailed, isTrue);
     });
 
     test('a reset needs confirmation when it changes origin', () async {
@@ -404,10 +644,11 @@ void main() {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
       container = _containerWith(prefs);
 
-      await container!
+      final bool persisted = await container!
           .read(selectedModelProvider.notifier)
           .select('zai-org/GLM-5.3-Flash');
 
+      expect(persisted, isTrue);
       expect(container!.read(selectedModelProvider), 'zai-org/GLM-5.3-Flash');
 
       final ProviderContainer second = _containerWith(prefs);
@@ -416,6 +657,26 @@ void main() {
         second.read(selectedModelProvider),
         'zai-org/GLM-5.3-Flash',
         reason: 'the chosen model must survive a restart',
+      );
+    });
+
+    test('select reports a failed write instead of claiming success', () async {
+      final (
+        SharedPreferences prefs,
+        _ControllablePrefsStore store,
+      ) = await _prefsWithFailures(<String, Object>{});
+      store.failWrites = true;
+      container = _containerWith(prefs);
+
+      final bool persisted = await container!
+          .read(selectedModelProvider.notifier)
+          .select('zai-org/GLM-5.3-Flash');
+
+      expect(persisted, isFalse);
+      expect(
+        container!.read(selectedModelProvider),
+        'zai-org/GLM-5.3-Flash',
+        reason: 'the session still uses the model the user tapped',
       );
     });
   });
@@ -463,6 +724,85 @@ void main() {
 
       expect(local.read(aiServiceProvider), isA<RiverAiService>());
       expect(local.dispose, returnsNormally);
+    });
+  });
+
+  group('effectiveModelProvider', () {
+    test('uses the saved model while discovery is still loading', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      final Completer<List<AiModel>> gate = Completer<List<AiModel>>();
+      final FakeAiService fake = FakeAiService(
+        models: const <AiModel>[AiModel(id: 'only/model')],
+        modelsGate: gate,
+      );
+      container = _containerWith(prefs, service: fake);
+      await container!
+          .read(selectedModelProvider.notifier)
+          .select('saved/model');
+
+      expect(container!.read(effectiveModelProvider), 'saved/model');
+
+      final Future<List<AiModel>> loading = container!.read(
+        aiModelsProvider.future,
+      );
+      gate.complete(const <AiModel>[AiModel(id: 'only/model')]);
+      await loading;
+    });
+
+    test('uses the saved model when discovery failed', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      final FakeAiService fake = FakeAiService(
+        error: const AiException(AiErrorType.network, 'offline'),
+      );
+      container = _containerWith(prefs, service: fake);
+      await container!
+          .read(selectedModelProvider.notifier)
+          .select('saved/model');
+
+      try {
+        await container!.read(aiModelsProvider.future);
+      } on AiException {
+        // Expected: the list could not be fetched.
+      }
+
+      expect(container!.read(effectiveModelProvider), 'saved/model');
+    });
+
+    test('replaces a stale saved id once the model list arrives', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      final FakeAiService fake = FakeAiService(
+        models: const <AiModel>[AiModel(id: 'only/model')],
+      );
+      container = _containerWith(prefs, service: fake);
+      await container!
+          .read(selectedModelProvider.notifier)
+          .select('retired/model');
+
+      await container!.read(aiModelsProvider.future);
+
+      expect(
+        container!.read(effectiveModelProvider),
+        'only/model',
+        reason: 'the picker and the request must not submit a retired id',
+      );
+    });
+
+    test('prefers the default model over the first served model', () async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+      final FakeAiService fake = FakeAiService(
+        models: const <AiModel>[
+          AiModel(id: 'other/model'),
+          AiModel(id: AiModel.defaultId),
+        ],
+      );
+      container = _containerWith(prefs, service: fake);
+      await container!
+          .read(selectedModelProvider.notifier)
+          .select('retired/model');
+
+      await container!.read(aiModelsProvider.future);
+
+      expect(container!.read(effectiveModelProvider), AiModel.defaultId);
     });
   });
 
@@ -518,4 +858,18 @@ void main() {
 class _FailingKeyStore extends MemoryKeyStore {
   @override
   Future<bool> write(String value) async => false;
+}
+
+/// A key store whose delete silently cannot be confirmed.
+class _StickyKeyStore extends MemoryKeyStore {
+  _StickyKeyStore(super.value);
+
+  @override
+  Future<bool> delete() async => false;
+}
+
+/// A key store that claims a successful write without persisting it.
+class _UnpersistedKeyStore extends MemoryKeyStore {
+  @override
+  Future<bool> write(String value) async => true;
 }

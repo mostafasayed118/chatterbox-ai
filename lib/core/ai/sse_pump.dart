@@ -33,7 +33,10 @@ class SsePump {
   final Duration timeout;
 
   /// Builds the request lazily, on first listen.
-  final http.Request Function() newRequest;
+  ///
+  /// The pump hands over a trigger that completes when the caller cancels, so
+  /// an in-flight send is aborted instead of being left on the wire.
+  final http.BaseRequest Function(Future<void> abortTrigger) newRequest;
 
   /// Runs before the request is sent; throws [AiException] to fail closed.
   final void Function()? validate;
@@ -55,9 +58,12 @@ class SsePump {
   // ignore: cancel_subscriptions
   StreamSubscription<String>? _lineSubscription;
   late final StreamController<AiStreamEvent> _controller;
+  final Completer<void> _abort = Completer<void>();
   var _cancelled = false;
   var _requestBegun = false;
   var _requestEnded = false;
+  var _sawDone = false;
+  var _sawFinishReason = false;
   var _streamedChars = 0;
 
   /// Starts the pump. Nothing is sent until the returned stream is listened to.
@@ -80,7 +86,17 @@ class SsePump {
     _requestBegun = true;
     onBegin();
     try {
-      final response = await client.send(newRequest()).timeout(timeout);
+      final response = await client
+          .send(newRequest(_abort.future))
+          .timeout(
+            timeout,
+            onTimeout: () {
+              // The send is still on the wire; abort it instead of leaving
+              // the request alive after the caller was told it timed out.
+              if (!_abort.isCompleted) _abort.complete();
+              throw TimeoutException('The request timed out.');
+            },
+          );
       if (_cancelled) {
         // The listener went away while the headers were in flight; do not
         // read the body at all.
@@ -131,9 +147,12 @@ class SsePump {
         _fail(HttpErrorMapper.mapTransportError(error), stackTrace);
       },
       onDone: () {
-        // A provider that closes the stream without [DONE] still counts as
-        // done.
-        _emitEvent(const AiStreamEvent(done: true));
+        // A provider that closes the stream without its terminal frame cut
+        // the answer off only when it never reported a finish_reason either;
+        // `stop` is complete, and `length` is classified by the caller.
+        _emitEvent(
+          AiStreamEvent(done: true, truncated: !_sawDone && !_sawFinishReason),
+        );
         _closeIfOpen();
         _endRequestOnce();
       },
@@ -168,8 +187,13 @@ class SsePump {
       _fail(SseProtocol.tooLarge(), StackTrace.current);
       return;
     }
+    final String? finishReason = event.finishReason;
+    if (finishReason != null && finishReason.isNotEmpty) {
+      _sawFinishReason = true;
+    }
     _emitEvent(event);
     if (event.done) {
+      _sawDone = true;
       _stopReading();
       _closeIfOpen();
       _endRequestOnce();
@@ -178,6 +202,10 @@ class SsePump {
 
   Future<void>? _cancel() {
     _cancelled = true;
+    // Aborts a send that has not produced headers yet. Without this the
+    // request stays on the wire until the provider answers; the shared client
+    // does not need to be closed for it.
+    if (!_abort.isCompleted) _abort.complete();
     _endRequestOnce();
     final StreamSubscription<String>? subscription = _lineSubscription;
     _lineSubscription = null;

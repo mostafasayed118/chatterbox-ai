@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Clipboard writes behind an interface so widget tests never touch a
 /// platform channel.
 abstract interface class ClipboardService {
-  Future<void> setText(String text);
+  /// Writes [text] and reports whether the platform accepted it.
+  Future<bool> setText(String text);
 }
 
 /// Writes to the system clipboard.
@@ -12,8 +13,15 @@ class SystemClipboardService implements ClipboardService {
   const SystemClipboardService();
 
   @override
-  Future<void> setText(String text) =>
-      Clipboard.setData(ClipboardData(text: text));
+  Future<bool> setText(String text) async {
+    try {
+      await Clipboard.setData(ClipboardData(text: text));
+      return true;
+    } on PlatformException {
+      // A denied or missing clipboard channel is a failed copy, not a crash.
+      return false;
+    }
+  }
 }
 
 /// The clipboard the app uses; tests override it with a fake.

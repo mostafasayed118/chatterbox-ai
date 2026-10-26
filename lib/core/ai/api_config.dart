@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 import 'base_url.dart';
 
 /// Runtime configuration for the AI backend.
@@ -25,6 +27,22 @@ class ApiConfig {
   static const String environmentApiKey = String.fromEnvironment(
     'RIVER_API_KEY',
   );
+
+  /// [environmentApiKey] trimmed and safe to send.
+  ///
+  /// A build-time credential is a debug/proxy convenience, never a store
+  /// release credential: a key compiled into a distributed binary can be
+  /// extracted. Release builds therefore ignore it unless the build explicitly
+  /// opts in with `--dart-define=ALLOW_RIVER_API_KEY_IN_RELEASE=true`.
+  /// Debug and test runs are unaffected.
+  static String get usableEnvironmentApiKey {
+    final String key = environmentApiKey.trim();
+    if (key.isEmpty) return '';
+    if (!kReleaseMode) return key;
+    return const bool.fromEnvironment('ALLOW_RIVER_API_KEY_IN_RELEASE')
+        ? key
+        : '';
+  }
 
   /// Base URL supplied at build time, mainly for pointing at a local proxy.
   static const String environmentBaseUrl = String.fromEnvironment(

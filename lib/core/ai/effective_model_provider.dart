@@ -7,6 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// A saved id the provider no longer serves used to be displayed as the
 /// fallback while [send] still submitted the stale id. Both sides now read this
 /// provider, so the label and the request can never disagree.
+///
+/// Discovery states deliberately keep the saved id: while the list is loading
+/// or failed there is no verified replacement, and silently switching to
+/// `AiModel.defaultId` would change what the user asked for without evidence
+/// that the saved model is gone. Once the list arrives, a stale id is replaced.
 final effectiveModelProvider = Provider<String>((ref) {
   final String selected = ref.watch(selectedModelProvider);
   return ref

@@ -98,6 +98,7 @@ class AiStreamEvent {
     this.reasoningDelta = '',
     this.done = false,
     this.finishReason,
+    this.truncated = false,
   });
 
   /// Text appended to the visible answer.
@@ -112,8 +113,14 @@ class AiStreamEvent {
   /// Provider `finish_reason`, when the provider reported one.
   final String? finishReason;
 
+  /// The connection ended without the provider's terminal frame, so the
+  /// answer was cut off rather than finished.
+  final bool truncated;
+
   @override
-  String toString() => 'AiStreamEvent(+${contentDelta.length}, done: $done)';
+  String toString() =>
+      'AiStreamEvent(+${contentDelta.length}, done: $done'
+      '${truncated ? ', truncated' : ''})';
 }
 
 /// Provider-agnostic AI backend.

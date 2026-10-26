@@ -227,8 +227,12 @@ class RiverAiService implements AiService {
         _requireBaseUrl();
       },
       newRequest:
-          () =>
-              http.Request('POST', _uri('/chat/completions'))
+          (Future<void> abortTrigger) =>
+              http.AbortableRequest(
+                  'POST',
+                  _uri('/chat/completions'),
+                  abortTrigger: abortTrigger,
+                )
                 ..headers.addAll(_headers)
                 ..body = jsonEncode(<String, Object?>{
                   'model': modelId,
@@ -256,7 +260,8 @@ class RiverAiService implements AiService {
     }
     final result = await HttpErrorMapper.readErrorBodyBounded(
       response.stream,
-    ).timeout(_timeout);
+      timeout: _timeout,
+    );
     return HttpErrorMapper.errorForStatus(
       response.statusCode,
       result.truncated ? '' : result.body,

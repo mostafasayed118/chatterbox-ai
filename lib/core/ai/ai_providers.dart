@@ -47,45 +47,57 @@ class ApiKeyNotifier extends Notifier<String> {
   String build() {
     final initial = ref.read(initialApiKeyProvider).trim();
     if (initial.isNotEmpty) return initial;
-    return ApiConfig.environmentApiKey;
+    return ApiConfig.usableEnvironmentApiKey;
   }
 
-  /// Saves [key] and reports whether secure storage accepted it.
+  /// Saves [key] and reports whether the key will survive a restart.
   ///
   /// The in-memory state always updates so the key works for this session;
-  /// `false` means the keychain write failed and the key will not survive a
-  /// restart. [keyStorageFailedProvider] carries the same signal to the UI.
+  /// `false` means the keychain write, its read-back, or the tombstone clear
+  /// could not be confirmed. [keyStorageFailedProvider] carries the signal to
+  /// the UI.
   Future<bool> save(String key) async {
     final trimmed = key.trim();
     state = trimmed;
-    final failure = ref.read(keyStorageFailedProvider.notifier);
-    final bool stored = await ref.read(keyStoreProvider).write(trimmed);
-    failure.report(!stored);
-    // An explicit, confirmed save supersedes an earlier removal. If the secure
-    // write failed, keep the tombstone so a later launch cannot resurrect an
-    // old plaintext key in place of the key the user just tried to save.
-    if (stored) {
-      await ref
-          .read(sharedPreferencesProvider)
-          .remove(SecureKeyStore.clearedPreferencesKey);
-    }
-    return stored;
+    final KeyStore store = ref.read(keyStoreProvider);
+    final KeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
+    final bool written = await store.write(trimmed);
+    final KeyReadResult stored =
+        written ? await store.readWithStatus() : const KeyReadResult.missing();
+    final bool confirmed = written && !stored.failed && stored.value == trimmed;
+    // An explicit, confirmed save supersedes an earlier removal. A failed clear
+    // would make the next launch ignore this key, so it is part of success.
+    final bool tombstoneCleared =
+        confirmed && await keyPreferences.clearRemovalTombstone();
+    final bool ok = confirmed && tombstoneCleared;
+    ref.read(keyStorageFailedProvider.notifier).report(!ok);
+    return ok;
   }
 
   /// Deletes the saved key and records that the user removed it.
   ///
   /// The tombstone is what stops [migrateLegacyKey] from re-importing the old
   /// plaintext copy on the next launch; the plaintext key itself is removed
-  /// here as well so no readable copy is left behind.
-  Future<void> clear() async {
-    final prefs = ref.read(sharedPreferencesProvider);
-    final bool deleted = await ref.read(keyStoreProvider).delete();
-    await prefs.remove(SecureKeyStore.legacyPreferencesKey);
-    await prefs.setBool(SecureKeyStore.clearedPreferencesKey, true);
+  /// here as well so no readable copy is left behind. Success is reported only
+  /// after the secure delete, the legacy removal and the tombstone are all
+  /// confirmed; otherwise the UI must not claim the key was removed.
+  Future<bool> clear() async {
+    final KeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
+    final KeyStore store = ref.read(keyStoreProvider);
+    final bool deleted = await store.delete();
+    final KeyReadResult after = await store.readWithStatus();
+    final bool removed =
+        deleted &&
+        !after.failed &&
+        (after.value == null || after.value!.trim().isEmpty);
+    final bool legacyRemoved = await keyPreferences.removeLegacyKey();
+    final bool tombstoned = await keyPreferences.writeRemovalTombstone();
+    final bool ok = removed && legacyRemoved && tombstoned;
     // A failed delete leaves the credential in the OS store; tell the UI it
-    // was not a confirmed wipe.
-    ref.read(keyStorageFailedProvider.notifier).report(!deleted);
-    state = ApiConfig.environmentApiKey;
+    // was not a confirmed wipe. The tombstone still stops its use.
+    ref.read(keyStorageFailedProvider.notifier).report(!ok);
+    state = ApiConfig.usableEnvironmentApiKey;
+    return ok;
   }
 }
 
@@ -99,6 +111,7 @@ class BaseUrlSaveResult {
     required this.saved,
     this.error,
     this.pendingOrigin,
+    this.persistenceFailed = false,
   });
 
   const BaseUrlSaveResult.saved() : this._(saved: true);
@@ -108,6 +121,10 @@ class BaseUrlSaveResult {
 
   const BaseUrlSaveResult.pending(Uri origin)
     : this._(saved: false, pendingOrigin: origin);
+
+  /// The value was valid but the preference write could not be confirmed.
+  const BaseUrlSaveResult.notPersisted()
+    : this._(saved: false, persistenceFailed: true);
 
   /// Whether the value was written and the state updated.
   final bool saved;
@@ -120,6 +137,9 @@ class BaseUrlSaveResult {
   /// Set when nothing was written because the caller must first confirm that
   /// the API key may move to a new scheme/host/port.
   final Uri? pendingOrigin;
+
+  /// True when [saved] is false only because the preference write failed.
+  final bool persistenceFailed;
 }
 
 /// The backend base URL the user saved, falling back to the build-time URL.
@@ -130,7 +150,8 @@ class BaseUrlNotifier extends Notifier<String> {
   @override
   String build() {
     final prefs = ref.read(sharedPreferencesProvider);
-    final stored = prefs.getString(storageKey);
+    final Object? storedValue = prefs.get(storageKey);
+    final String? stored = storedValue is String ? storedValue : null;
     if (stored != null && stored.trim().isNotEmpty) {
       final String? normalized = normalizeBaseUrl(stored);
       if (normalized != null) return normalized;
@@ -166,12 +187,23 @@ class BaseUrlNotifier extends Notifier<String> {
       return BaseUrlSaveResult.pending(Uri.parse(target));
     }
     if (validation.isReset) {
-      await clear();
-    } else {
-      state = target;
-      await ref.read(sharedPreferencesProvider).setString(storageKey, target);
+      final bool cleared = await clear();
+      return cleared
+          ? const BaseUrlSaveResult.saved()
+          : const BaseUrlSaveResult.notPersisted();
     }
-    return const BaseUrlSaveResult.saved();
+    state = target;
+    final bool persisted = await _persist(target);
+    return persisted
+        ? const BaseUrlSaveResult.saved()
+        : const BaseUrlSaveResult.notPersisted();
+  }
+
+  /// Writes [value] and confirms the preference store kept it.
+  Future<bool> _persist(String value) async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final bool accepted = await prefs.setString(storageKey, value);
+    return accepted && prefs.getString(storageKey) == value;
   }
 
   /// Whether moving from [current] to [target] changes the credential scope.
@@ -185,9 +217,15 @@ class BaseUrlNotifier extends Notifier<String> {
   }
 
   /// Resets to the build-time default.
-  Future<void> clear() async {
-    await ref.read(sharedPreferencesProvider).remove(storageKey);
+  ///
+  /// Returns whether the stored value was verifiably removed; a failed
+  /// removal is reported so the caller does not claim the reset was saved.
+  Future<bool> clear() async {
+    final prefs = ref.read(sharedPreferencesProvider);
+    final bool removed = await prefs.remove(storageKey);
+    final bool confirmed = removed && prefs.get(storageKey) == null;
     state = ApiConfig.resolvedEnvironmentBaseUrl;
+    return confirmed;
   }
 }
 
@@ -199,7 +237,9 @@ final baseUrlProvider = NotifierProvider<BaseUrlNotifier, String>(
 final apiConfigProvider = Provider<ApiConfig>(
   (ref) => ApiConfig(
     baseUrl: ref.watch(baseUrlProvider),
-    apiKey: ref.watch(apiKeyProvider),
+    // The Authorization header uses this value verbatim; a build-time or
+    // pasted key with surrounding whitespace must never reach the wire.
+    apiKey: ref.watch(apiKeyProvider).trim(),
   ),
 );
 
@@ -225,14 +265,22 @@ class SelectedModelNotifier extends Notifier<String> {
 
   @override
   String build() {
-    final stored = ref.read(sharedPreferencesProvider).getString(storageKey);
-    if (stored != null && stored.trim().isNotEmpty) return stored;
+    final Object? storedValue = ref
+        .read(sharedPreferencesProvider)
+        .get(storageKey);
+    final String? stored = storedValue is String ? storedValue : null;
+    if (stored != null && stored.trim().isNotEmpty) return stored.trim();
     return AiModel.defaultId;
   }
 
-  Future<void> select(String id) async {
+  /// Persists [id]; returns false when the preference write was not confirmed.
+  ///
+  /// The in-memory choice still updates so the current session uses it.
+  Future<bool> select(String id) async {
     state = id;
-    await ref.read(sharedPreferencesProvider).setString(storageKey, id);
+    final prefs = ref.read(sharedPreferencesProvider);
+    final bool accepted = await prefs.setString(storageKey, id);
+    return accepted && prefs.getString(storageKey) == id;
   }
 }
 

@@ -70,14 +70,23 @@ abstract final class SseProtocol {
     if (decoded is! Map<String, dynamic>) return null;
     final error = decoded['error'];
     if (error != null) {
-      final String message =
-          error is Map
-              ? HttpErrorMapper.sanitizeMessage(
-                asString(error['message']) ?? '',
-              )
-              : HttpErrorMapper.sanitizeMessage(error.toString());
+      final String message;
+      var type = AiErrorType.server;
+      if (error is Map) {
+        message = HttpErrorMapper.sanitizeMessage(
+          asString(error['message']) ?? '',
+        );
+        // A 200 response can still carry a rate-limit or auth failure in its
+        // body; the code is the only status signal available.
+        type = HttpErrorMapper.providerErrorType(
+          code: error['code'],
+          type: error['type'],
+        );
+      } else {
+        message = HttpErrorMapper.sanitizeMessage(error.toString());
+      }
       throw AiException(
-        AiErrorType.server,
+        type,
         message.isEmpty ? 'The provider reported an error.' : message,
       );
     }
@@ -86,13 +95,17 @@ abstract final class SseProtocol {
     final choice = choices.first;
     if (choice is! Map<String, dynamic>) return null;
     final delta = choice['delta'];
-    if (delta is! Map<String, dynamic>) return null;
-    final content = delta['content'];
-    final reasoning = delta['reasoning_content'];
+    final String? finishReason = asString(choice['finish_reason']);
+    // A terminal chunk may carry only finish_reason; dropping it would make a
+    // complete answer look cut off when the provider omits [DONE].
+    if (delta is! Map<String, dynamic> && finishReason == null) return null;
+    final content = delta is Map<String, dynamic> ? delta['content'] : null;
+    final reasoning =
+        delta is Map<String, dynamic> ? delta['reasoning_content'] : null;
     return AiStreamEvent(
       contentDelta: asString(content) ?? '',
       reasoningDelta: asString(reasoning) ?? '',
-      finishReason: asString(choice['finish_reason']),
+      finishReason: finishReason,
     );
   }
 }

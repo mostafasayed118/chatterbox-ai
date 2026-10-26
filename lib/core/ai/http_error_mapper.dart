@@ -26,7 +26,12 @@ abstract final class HttpErrorMapper {
     final String collapsed =
         buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
     if (collapsed.length <= 500) return collapsed;
-    return '${collapsed.substring(0, 499)}…';
+    var end = 499;
+    // Never cut between a surrogate pair: the orphaned half is not a
+    // character and would render as a replacement glyph.
+    final int lastKept = collapsed.codeUnitAt(end - 1);
+    if (lastKept >= 0xD800 && lastKept <= 0xDBFF) end--;
+    return '${collapsed.substring(0, end)}…';
   }
 
   /// Reads at most [maxErrorBodyBytes] from an error response body and reports
@@ -36,12 +41,28 @@ abstract final class HttpErrorMapper {
   /// hostile endpoint cannot make the app buffer an unbounded error page. A
   /// truncated body is not valid JSON in practice, so callers must not surface
   /// a detail parsed from it.
+  ///
+  /// [timeout] bounds the read itself. Applying it to the returned future
+  /// instead would leave the body subscription alive after the caller gave up.
   static Future<({String body, bool truncated})> readErrorBodyBounded(
-    Stream<List<int>> source,
-  ) async {
+    Stream<List<int>> source, {
+    Duration? timeout,
+  }) async {
+    final Stream<List<int>> body =
+        timeout == null
+            ? source
+            : source.timeout(
+              timeout,
+              onTimeout: (EventSink<List<int>> sink) {
+                sink.addError(
+                  TimeoutException('The provider stopped sending data.'),
+                );
+                sink.close();
+              },
+            );
     final List<int> bytes = <int>[];
     var truncated = false;
-    await for (final List<int> chunk in source) {
+    await for (final List<int> chunk in body) {
       if (bytes.length + chunk.length > maxErrorBodyBytes) {
         bytes.addAll(chunk.take(maxErrorBodyBytes - bytes.length));
         truncated = true;
@@ -78,6 +99,58 @@ abstract final class HttpErrorMapper {
       'The provider sent an unexpected response.',
     );
   }
+
+  /// Classifies an error the provider streamed inside a 200 response.
+  ///
+  /// In-stream errors carry no HTTP status, so the provider's own `code` /
+  /// `type` is the only signal. An unrecognised code is a server failure.
+  static AiErrorType providerErrorType({Object? code, Object? type}) {
+    final int? numeric = switch (code) {
+      final num value => value.toInt(),
+      _ => switch (type) {
+        final num value => value.toInt(),
+        _ => null,
+      },
+    };
+    if (numeric == 429) return AiErrorType.rateLimited;
+    if (numeric == 401 || numeric == 403) return AiErrorType.unauthorized;
+    final String key =
+        '${_asToken(code)} ${_asToken(type)}'.trim().toLowerCase();
+    if (key.isEmpty) return AiErrorType.server;
+    if (_containsAny(key, _rateLimitHints)) return AiErrorType.rateLimited;
+    if (_containsAny(key, _authHints)) return AiErrorType.unauthorized;
+    if (_containsAny(key, _requestHints)) return AiErrorType.invalidRequest;
+    return AiErrorType.server;
+  }
+
+  static const List<String> _rateLimitHints = <String>[
+    'rate_limit',
+    'rate limit',
+    'quota',
+    'too_many_requests',
+  ];
+
+  static const List<String> _authHints = <String>[
+    'api_key',
+    'api key',
+    'authentication',
+    'unauthorized',
+    'permission',
+    'forbidden',
+  ];
+
+  static const List<String> _requestHints = <String>[
+    'invalid_request',
+    'invalid request',
+    'bad_request',
+    'context_length',
+    'context length',
+  ];
+
+  static String _asToken(Object? value) => value is String ? value : '';
+
+  static bool _containsAny(String key, List<String> hints) =>
+      hints.any(key.contains);
 
   /// Classifies a non-200 response and extracts a bounded error message.
   ///
