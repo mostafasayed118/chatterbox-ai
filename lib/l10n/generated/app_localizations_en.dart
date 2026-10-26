@@ -315,6 +315,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The key could not be stored securely on this device. It will be used only for this session.';
 
   @override
+  String get settingsEncryptionMigrationFailed =>
+      'Some saved chats couldn\'t be encrypted. Retry to secure them.';
+
+  @override
   String get notificationsUnsupported =>
       'Reminders are not available on this platform.';
 
@@ -324,4 +328,123 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get clearConversationConfirmBody =>
       'This deletes the messages in this chat. This cannot be undone.';
+
+  @override
+  String get persistenceFailed =>
+      'Couldn\'t save your changes. Please try again.';
+
+  @override
+  String get settingsSaved => 'Saved';
+
+  @override
+  String get generatingInAnotherChat => 'Finishing a reply in another chat…';
+
+  @override
+  String get reminderUpdateFailed =>
+      'Couldn\'t update the reminder. Please try again.';
+
+  @override
+  String get startupErrorTitle => 'Couldn\'t start the app';
+
+  @override
+  String get startupErrorBody =>
+      'Your saved data is safe on this device. Retry to continue.';
+
+  @override
+  String get recoveryCodeTitle => 'Save your recovery code';
+
+  @override
+  String get recoveryCodeBody =>
+      'This one-time code restores your encrypted chats if this device loses its key. Write it down and keep it somewhere safe. We won\'t show it again.';
+
+  @override
+  String get recoveryCodeCopy => 'Copy code';
+
+  @override
+  String get recoveryCodeCopied => 'Copied';
+
+  @override
+  String get recoveryCodeSaved => 'I saved it';
+
+  @override
+  String get recoveryCodeSkip => 'Skip for now';
+
+  @override
+  String get recoveryCodeSkipWarning =>
+      'Without a recovery code, losing this device\'s key means your saved chats can\'t be restored.';
+
+  @override
+  String get recoveryCodeUse => 'Use recovery code';
+
+  @override
+  String get recoveryCodeEnterTitle => 'Enter recovery code';
+
+  @override
+  String get recoveryCodeInvalid =>
+      'That code doesn\'t match. Check it and try again.';
+
+  @override
+  String get settingsRecovery => 'Chat recovery';
+
+  @override
+  String get settingsRecoverySetUp => 'Set up recovery code';
+
+  @override
+  String get settingsRecoveryConfigured => 'Recovery code is configured';
+
+  @override
+  String get settingsRecoveryRegenerate => 'Replace recovery code';
+
+  @override
+  String get webSetupTitle => 'Encrypt your chats';
+
+  @override
+  String get webSetupBody =>
+      'Choose a passphrase to encrypt chats saved in this browser. The passphrase is never stored and the key stays in memory only for this visit.';
+
+  @override
+  String get webPassphrase => 'Passphrase';
+
+  @override
+  String get webPassphraseConfirm => 'Confirm passphrase';
+
+  @override
+  String get webPassphraseTooShort => 'Use at least 8 characters.';
+
+  @override
+  String get webPassphraseMismatch => 'The passphrases don\'t match.';
+
+  @override
+  String get webSetupAction => 'Encrypt and continue';
+
+  @override
+  String get webUnlockTitle => 'Unlock your chats';
+
+  @override
+  String get webUnlockBody =>
+      'Enter your passphrase to decrypt the chats saved in this browser.';
+
+  @override
+  String get webUnlockAction => 'Unlock';
+
+  @override
+  String get webWrongPassphrase => 'That passphrase didn\'t work. Try again.';
+
+  @override
+  String get webSessionOnly => 'Continue without saving';
+
+  @override
+  String get webSessionOnlyWarning =>
+      'Conversations from this session won\'t be saved. Existing encrypted chats stay untouched and will need the passphrase or recovery code next time. Other app settings may still be stored.';
+
+  @override
+  String get webRecoveredSetPassphrase =>
+      'Recovery code accepted. Set a new passphrase.';
+
+  @override
+  String get webResetHistory => 'Reset encrypted history';
+
+  @override
+  String get webEncryptionConflict =>
+      'This browser already has encrypted chats. Unlock with the recovery code or reset them.';
 }

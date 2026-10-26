@@ -662,6 +662,12 @@ abstract class AppLocalizations {
   /// **'The key could not be stored securely on this device. It will be used only for this session.'**
   String get settingsKeyStorageFailed;
 
+  /// No description provided for @settingsEncryptionMigrationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some saved chats couldn\'t be encrypted. Retry to secure them.'**
+  String get settingsEncryptionMigrationFailed;
+
   /// No description provided for @notificationsUnsupported.
   ///
   /// In en, this message translates to:
@@ -679,6 +685,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This deletes the messages in this chat. This cannot be undone.'**
   String get clearConversationConfirmBody;
+
+  /// No description provided for @persistenceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save your changes. Please try again.'**
+  String get persistenceFailed;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get settingsSaved;
+
+  /// No description provided for @generatingInAnotherChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Finishing a reply in another chat…'**
+  String get generatingInAnotherChat;
+
+  /// No description provided for @reminderUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the reminder. Please try again.'**
+  String get reminderUpdateFailed;
+
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start the app'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your saved data is safe on this device. Retry to continue.'**
+  String get startupErrorBody;
+
+  /// No description provided for @recoveryCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your recovery code'**
+  String get recoveryCodeTitle;
+
+  /// No description provided for @recoveryCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This one-time code restores your encrypted chats if this device loses its key. Write it down and keep it somewhere safe. We won\'t show it again.'**
+  String get recoveryCodeBody;
+
+  /// No description provided for @recoveryCodeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get recoveryCodeCopy;
+
+  /// No description provided for @recoveryCodeCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get recoveryCodeCopied;
+
+  /// No description provided for @recoveryCodeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'I saved it'**
+  String get recoveryCodeSaved;
+
+  /// No description provided for @recoveryCodeSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip for now'**
+  String get recoveryCodeSkip;
+
+  /// No description provided for @recoveryCodeSkipWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a recovery code, losing this device\'s key means your saved chats can\'t be restored.'**
+  String get recoveryCodeSkipWarning;
+
+  /// No description provided for @recoveryCodeUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use recovery code'**
+  String get recoveryCodeUse;
+
+  /// No description provided for @recoveryCodeEnterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter recovery code'**
+  String get recoveryCodeEnterTitle;
+
+  /// No description provided for @recoveryCodeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'That code doesn\'t match. Check it and try again.'**
+  String get recoveryCodeInvalid;
+
+  /// No description provided for @settingsRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat recovery'**
+  String get settingsRecovery;
+
+  /// No description provided for @settingsRecoverySetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up recovery code'**
+  String get settingsRecoverySetUp;
+
+  /// No description provided for @settingsRecoveryConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code is configured'**
+  String get settingsRecoveryConfigured;
+
+  /// No description provided for @settingsRecoveryRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace recovery code'**
+  String get settingsRecoveryRegenerate;
+
+  /// No description provided for @webSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt your chats'**
+  String get webSetupTitle;
+
+  /// No description provided for @webSetupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a passphrase to encrypt chats saved in this browser. The passphrase is never stored and the key stays in memory only for this visit.'**
+  String get webSetupBody;
+
+  /// No description provided for @webPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase'**
+  String get webPassphrase;
+
+  /// No description provided for @webPassphraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm passphrase'**
+  String get webPassphraseConfirm;
+
+  /// No description provided for @webPassphraseTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters.'**
+  String get webPassphraseTooShort;
+
+  /// No description provided for @webPassphraseMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passphrases don\'t match.'**
+  String get webPassphraseMismatch;
+
+  /// No description provided for @webSetupAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypt and continue'**
+  String get webSetupAction;
+
+  /// No description provided for @webUnlockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock your chats'**
+  String get webUnlockTitle;
+
+  /// No description provided for @webUnlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your passphrase to decrypt the chats saved in this browser.'**
+  String get webUnlockBody;
+
+  /// No description provided for @webUnlockAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get webUnlockAction;
+
+  /// No description provided for @webWrongPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'That passphrase didn\'t work. Try again.'**
+  String get webWrongPassphrase;
+
+  /// No description provided for @webSessionOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without saving'**
+  String get webSessionOnly;
+
+  /// No description provided for @webSessionOnlyWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations from this session won\'t be saved. Existing encrypted chats stay untouched and will need the passphrase or recovery code next time. Other app settings may still be stored.'**
+  String get webSessionOnlyWarning;
+
+  /// No description provided for @webRecoveredSetPassphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code accepted. Set a new passphrase.'**
+  String get webRecoveredSetPassphrase;
+
+  /// No description provided for @webResetHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset encrypted history'**
+  String get webResetHistory;
+
+  /// No description provided for @webEncryptionConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This browser already has encrypted chats. Unlock with the recovery code or reset them.'**
+  String get webEncryptionConflict;
 }
 
 class _AppLocalizationsDelegate

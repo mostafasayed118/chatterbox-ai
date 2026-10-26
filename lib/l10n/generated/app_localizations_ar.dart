@@ -309,6 +309,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'مش قادرين نخزّن المفتاح بشكل آمن على الجهاز ده. هيتستخدم في الجلسة الحالية بس.';
 
   @override
+  String get settingsEncryptionMigrationFailed =>
+      'بعض المحادثات المحفوظة لم يتم تشفيرها. جرّب تاني لتأمينها.';
+
+  @override
   String get notificationsUnsupported => 'التذكيرات مش متاحة على النظام ده.';
 
   @override
@@ -317,4 +321,120 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get clearConversationConfirmBody =>
       'هيتم مسح رسائل المحادثة دي. مش هينفع ترجع تاني.';
+
+  @override
+  String get persistenceFailed => 'تعذر حفظ التغييرات. جرّب تاني.';
+
+  @override
+  String get settingsSaved => 'تم الحفظ';
+
+  @override
+  String get generatingInAnotherChat => 'بيخلص رد في محادثة تانية…';
+
+  @override
+  String get reminderUpdateFailed => 'تعذر تحديث التذكير. جرّب تاني.';
+
+  @override
+  String get startupErrorTitle => 'تعذر تشغيل التطبيق';
+
+  @override
+  String get startupErrorBody =>
+      'بياناتك المحفوظة سليمة على الجهاز. حاول تاني للمتابعة.';
+
+  @override
+  String get recoveryCodeTitle => 'احفظ كود الاسترداد';
+
+  @override
+  String get recoveryCodeBody =>
+      'الكود ده بيتستخدم مرة واحدة لاسترجاع محادثاتك المشفرة لو مفتاح الجهاز ضاع. اكتبه واحفظه في مكان آمن. مش هنعرضه تاني.';
+
+  @override
+  String get recoveryCodeCopy => 'نسخ الكود';
+
+  @override
+  String get recoveryCodeCopied => 'تم النسخ';
+
+  @override
+  String get recoveryCodeSaved => 'حفظته';
+
+  @override
+  String get recoveryCodeSkip => 'تخطي دلوقتي';
+
+  @override
+  String get recoveryCodeSkipWarning =>
+      'من غير كود استرداد، لو مفتاح الجهاز ضاع مش هينفع ترجّع محادثاتك المحفوظة.';
+
+  @override
+  String get recoveryCodeUse => 'استخدم كود الاسترداد';
+
+  @override
+  String get recoveryCodeEnterTitle => 'اكتب كود الاسترداد';
+
+  @override
+  String get recoveryCodeInvalid => 'الكود مش مطابق. راجعه وجرّب تاني.';
+
+  @override
+  String get settingsRecovery => 'استرداد المحادثات';
+
+  @override
+  String get settingsRecoverySetUp => 'إعداد كود الاسترداد';
+
+  @override
+  String get settingsRecoveryConfigured => 'كود الاسترداد متظبط';
+
+  @override
+  String get settingsRecoveryRegenerate => 'استبدال كود الاسترداد';
+
+  @override
+  String get webSetupTitle => 'شفّر محادثاتك';
+
+  @override
+  String get webSetupBody =>
+      'اختار كلمة مرور لتشفير المحادثات المحفوظة في المتصفح ده. كلمة المرور مش بتتخزن، والمفتاح بيفضل في الذاكرة للزيارة دي بس.';
+
+  @override
+  String get webPassphrase => 'كلمة المرور';
+
+  @override
+  String get webPassphraseConfirm => 'تأكيد كلمة المرور';
+
+  @override
+  String get webPassphraseTooShort => 'استخدم ٨ حروف على الأقل.';
+
+  @override
+  String get webPassphraseMismatch => 'كلمتا المرور مش متطابقتين.';
+
+  @override
+  String get webSetupAction => 'شفّر وكمّل';
+
+  @override
+  String get webUnlockTitle => 'افتح محادثاتك';
+
+  @override
+  String get webUnlockBody =>
+      'اكتب كلمة المرور عشان نفك تشفير المحادثات المحفوظة في المتصفح ده.';
+
+  @override
+  String get webUnlockAction => 'فتح';
+
+  @override
+  String get webWrongPassphrase => 'كلمة المرور مش صح. جرّب تاني.';
+
+  @override
+  String get webSessionOnly => 'كمّل من غير حفظ';
+
+  @override
+  String get webSessionOnlyWarning =>
+      'محادثات الجلسة دي مش هتتحفظ. المحادثات المشفرة الموجودة هتفضل زي ما هي وهتحتاج كلمة المرور أو كود الاسترداد المرة الجاية. باقي إعدادات التطبيق ممكن تتحفظ.';
+
+  @override
+  String get webRecoveredSetPassphrase =>
+      'كود الاسترداد مقبول. اختار كلمة مرور جديدة.';
+
+  @override
+  String get webResetHistory => 'مسح المحادثات المشفرة';
+
+  @override
+  String get webEncryptionConflict =>
+      'المتصفح ده فيه محادثات مشفرة بالفعل. افتحها بكود الاسترداد أو امسحها.';
 }
