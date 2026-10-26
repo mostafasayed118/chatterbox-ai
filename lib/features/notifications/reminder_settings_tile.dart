@@ -19,20 +19,60 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!ref.read(notificationServiceProvider).isSupported) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
-    // Rebuilds schedule with the current copy only when the resolved language
-    // differs from the one stored with the existing reminder.
+    final String languageCode = Localizations.localeOf(context).languageCode;
     unawaited(
-      ref
-          .read(reminderSettingsProvider.notifier)
-          .syncLocalizedCopy(
-            title: l10n.reminderNotificationTitle,
-            body: l10n.reminderNotificationBody,
-            channelName: l10n.reminderToggle,
-            languageCode: Localizations.localeOf(context).languageCode,
-          ),
+      _reconcile(
+        l10n,
+        title: l10n.reminderNotificationTitle,
+        body: l10n.reminderNotificationBody,
+        channelName: l10n.reminderToggle,
+        languageCode: languageCode,
+      ),
     );
+  }
+
+  Future<void> _reconcile(
+    AppLocalizations l10n, {
+    required String title,
+    required String body,
+    required String channelName,
+    required String languageCode,
+  }) async {
+    final bool reconciled = await ref
+        .read(reminderSettingsProvider.notifier)
+        .reconcile(
+          title: title,
+          body: body,
+          channelName: channelName,
+          languageCode: languageCode,
+        );
+    if (!reconciled) _showUpdateFailed(l10n);
+  }
+
+  Future<void> _setEnabled(bool enabled, AppLocalizations l10n) async {
+    final String languageCode = Localizations.localeOf(context).languageCode;
+    final bool updated = await ref
+        .read(reminderSettingsProvider.notifier)
+        .setEnabled(
+          enabled,
+          title: l10n.reminderNotificationTitle,
+          body: l10n.reminderNotificationBody,
+          channelName: l10n.reminderToggle,
+          languageCode: languageCode,
+        );
+    if (!updated) _showUpdateFailed(l10n);
+  }
+
+  void _showUpdateFailed(AppLocalizations l10n) {
+    if (!mounted) return;
+    final String message = l10n.reminderUpdateFailed;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
+    });
   }
 
   @override
@@ -53,10 +93,6 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
       );
     }
 
-    final ReminderSettingsNotifier notifier = ref.read(
-      reminderSettingsProvider.notifier,
-    );
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -65,15 +101,7 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
           subtitle: Text(l10n.reminderDescription),
           value: settings.enabled,
           onChanged: (bool value) {
-            unawaited(
-              notifier.setEnabled(
-                value,
-                title: l10n.reminderNotificationTitle,
-                body: l10n.reminderNotificationBody,
-                channelName: l10n.reminderToggle,
-                languageCode: Localizations.localeOf(context).languageCode,
-              ),
-            );
+            unawaited(_setEnabled(value, l10n));
           },
         ),
         if (settings.enabled)
@@ -88,7 +116,7 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
               ),
             ),
             onTap: () {
-              unawaited(_pickTime(context, l10n, notifier, settings));
+              unawaited(_pickTime(context, l10n, settings));
             },
           ),
         if (settings.permissionDenied)
@@ -108,7 +136,6 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
   Future<void> _pickTime(
     BuildContext context,
     AppLocalizations l10n,
-    ReminderSettingsNotifier notifier,
     ReminderSettings settings,
   ) async {
     final String languageCode = Localizations.localeOf(context).languageCode;
@@ -120,13 +147,16 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
       confirmText: l10n.done,
     );
     if (picked == null) return;
-    await notifier.setTime(
-      picked.hour,
-      picked.minute,
-      title: l10n.reminderNotificationTitle,
-      body: l10n.reminderNotificationBody,
-      channelName: l10n.reminderToggle,
-      languageCode: languageCode,
-    );
+    final bool updated = await ref
+        .read(reminderSettingsProvider.notifier)
+        .setTime(
+          picked.hour,
+          picked.minute,
+          title: l10n.reminderNotificationTitle,
+          body: l10n.reminderNotificationBody,
+          channelName: l10n.reminderToggle,
+          languageCode: languageCode,
+        );
+    if (!updated) _showUpdateFailed(l10n);
   }
 }

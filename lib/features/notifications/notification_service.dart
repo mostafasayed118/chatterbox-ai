@@ -65,11 +65,44 @@ class NotificationService {
 
   /// Asks for the OS notification permission. Never requests at app launch;
   /// the reminder tile calls this only when the user turns the reminder on.
-  Future<bool> requestPermission() async {
+  ///
+  /// [channelName] is applied before the prompt, so the channel Android creates
+  /// on the first prompt carries the localised name.
+  Future<bool> requestPermission({String? channelName}) async {
+    if (!isSupported) return false;
+    await init(channelName: channelName ?? _channelName);
+    try {
+      return await _platform.requestPermission();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Reads the OS permission state without prompting.
+  ///
+  /// Null means the platform call itself failed, so the permission state is
+  /// unknown. Callers must not treat that as a confirmed denial: doing so
+  /// could disarm a reminder the OS would still allow to fire.
+  Future<bool?> checkPermissionOrNull() async {
     if (!isSupported) return false;
     await init(channelName: _channelName);
     try {
-      return await _platform.requestPermission();
+      return await _platform.checkPermission();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Reads the OS permission state without prompting; false when unavailable.
+  Future<bool> checkPermission() async =>
+      await checkPermissionOrNull() ?? false;
+
+  /// Whether reminder id 1001 is registered with the OS right now.
+  Future<bool> isReminderScheduled() async {
+    if (!isSupported) return false;
+    await init(channelName: _channelName);
+    try {
+      return await _platform.isReminderScheduled();
     } catch (_) {
       return false;
     }
@@ -102,13 +135,17 @@ class NotificationService {
     }
   }
 
-  Future<void> cancelReminder() async {
-    if (!isSupported) return;
+  /// Returns whether the reminder is guaranteed to be cancelled.
+  ///
+  /// An unsupported platform has nothing scheduled, so it counts as success.
+  Future<bool> cancelReminder() async {
+    if (!isSupported) return true;
     await init(channelName: _channelName);
     try {
-      await _platform.cancel();
+      return await _platform.cancel();
     } catch (_) {
-      // Cancelling is best effort; a failure must not break the UI.
+      // Cancelling is best effort; the caller must not claim it succeeded.
+      return false;
     }
   }
 }

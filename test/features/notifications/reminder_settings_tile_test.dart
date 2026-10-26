@@ -114,6 +114,7 @@ void main() {
         platform = FakeNotificationPlatform(supported: false);
 
         await pumpTile(tester);
+        await tester.pumpAndSettle();
 
         expect(find.text(l10n.notificationsUnsupported), findsOneWidget);
         expect(find.text(l10n.reminderTime), findsNothing);
@@ -121,8 +122,144 @@ void main() {
           find.byType(SwitchListTile),
         );
         expect(tile.value, isFalse);
+        expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
       },
     );
+
+    testWidgets('opening settings restores a missing OS alarm', (
+      WidgetTester tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ReminderStore.enabledKey: true,
+        ReminderStore.hourKey: 8,
+        ReminderStore.minuteKey: 30,
+        ReminderStore.languageKey: 'en',
+      });
+      prefs = await SharedPreferences.getInstance();
+      platform = FakeNotificationPlatform();
+
+      await pumpTile(tester);
+      await tester.pumpAndSettle();
+
+      expect(platform.scheduled, hasLength(1));
+      expect(platform.scheduled.single.hour, 8);
+      expect(platform.scheduled.single.minute, 30);
+      expect(platform.initialisedChannelName, l10n.reminderToggle);
+      expect(platform.initCalls, 1);
+      expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isTrue);
+    });
+
+    testWidgets(
+      'opening settings turns off a reminder whose permission was revoked',
+      (WidgetTester tester) async {
+        SharedPreferences.setMockInitialValues(<String, Object>{
+          ReminderStore.enabledKey: true,
+          ReminderStore.hourKey: 8,
+          ReminderStore.minuteKey: 30,
+          ReminderStore.languageKey: 'en',
+        });
+        prefs = await SharedPreferences.getInstance();
+        platform = FakeNotificationPlatform(
+          permissionGranted: false,
+          reminderScheduledOnOs: true,
+        );
+
+        await pumpTile(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.text(l10n.notificationPermissionDenied), findsOneWidget);
+        final SwitchListTile tile = tester.widget<SwitchListTile>(
+          find.byType(SwitchListTile),
+        );
+        expect(tile.value, isFalse);
+        expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
+      },
+    );
+
+    testWidgets('a scheduling failure shows the update failure message', (
+      WidgetTester tester,
+    ) async {
+      platform = FakeNotificationPlatform(failScheduling: true);
+      await pumpTile(tester);
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.reminderUpdateFailed), findsOneWidget);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isFalse);
+    });
+
+    testWidgets('a failed cancel keeps the toggle on and shows the failure', (
+      WidgetTester tester,
+    ) async {
+      await pumpTile(tester);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
+
+      platform.cancelResult = false;
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.reminderUpdateFailed), findsOneWidget);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isTrue);
+      expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
+    });
+
+    testWidgets('a failed time update shows the update failure message', (
+      WidgetTester tester,
+    ) async {
+      await pumpTile(tester);
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      platform.failScheduling = true;
+
+      await tester.tap(find.widgetWithText(ListTile, l10n.reminderTime));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l10n.done));
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.reminderUpdateFailed), findsOneWidget);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isTrue);
+    });
+
+    testWidgets('a failed reconcile shows the update failure message', (
+      WidgetTester tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        ReminderStore.enabledKey: true,
+        ReminderStore.hourKey: 8,
+        ReminderStore.minuteKey: 30,
+      });
+      prefs = await SharedPreferences.getInstance();
+      platform = FakeNotificationPlatform(
+        failScheduling: true,
+        reminderScheduledOnOs: true,
+      );
+
+      await pumpTile(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text(l10n.reminderUpdateFailed), findsOneWidget);
+      final SwitchListTile tile = tester.widget<SwitchListTile>(
+        find.byType(SwitchListTile),
+      );
+      expect(tile.value, isFalse);
+      expect(prefs.getBool(ReminderStore.enabledKey), isFalse);
+    });
 
     testWidgets('schedules the English localized copy', (
       WidgetTester tester,
@@ -136,6 +273,7 @@ void main() {
       expect(platform.scheduled.single.title, en.reminderNotificationTitle);
       expect(platform.scheduled.single.body, en.reminderNotificationBody);
       expect(platform.initialisedChannelName, en.reminderToggle);
+      expect(platform.initCalls, 1);
     });
 
     testWidgets('schedules the Arabic localized copy', (
@@ -150,6 +288,7 @@ void main() {
       expect(platform.scheduled.single.title, ar.reminderNotificationTitle);
       expect(platform.scheduled.single.body, ar.reminderNotificationBody);
       expect(platform.initialisedChannelName, ar.reminderToggle);
+      expect(platform.initCalls, 1);
       expect(find.text(ar.reminderToggle), findsOneWidget);
     });
 

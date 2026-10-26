@@ -140,10 +140,81 @@ void main() {
         platform: platform,
       );
 
-      await service.cancelReminder();
-
+      expect(await service.cancelReminder(), isTrue);
       expect(platform.cancelCalls, 1);
     });
+
+    test(
+      'cancelReminder reports a rejected cancel instead of claiming it',
+      () async {
+        final FakeNotificationPlatform platform = FakeNotificationPlatform(
+          cancelResult: false,
+        );
+        final NotificationService service = NotificationService(
+          platform: platform,
+        );
+
+        expect(await service.cancelReminder(), isFalse);
+
+        platform.throwOnEverything = true;
+        expect(await service.cancelReminder(), isFalse);
+      },
+    );
+
+    test(
+      'checkPermission reports the OS permission and fails closed',
+      () async {
+        final FakeNotificationPlatform platform = FakeNotificationPlatform();
+        final NotificationService service = NotificationService(
+          platform: platform,
+        );
+
+        expect(await service.checkPermission(), isTrue);
+        platform.permissionGranted = false;
+        expect(await service.checkPermission(), isFalse);
+
+        platform.throwOnEverything = true;
+        expect(await service.checkPermission(), isFalse);
+      },
+    );
+
+    test(
+      'isReminderScheduled reports the pending alarm and fails closed',
+      () async {
+        final FakeNotificationPlatform platform = FakeNotificationPlatform();
+        final NotificationService service = NotificationService(
+          platform: platform,
+        );
+
+        expect(await service.isReminderScheduled(), isFalse);
+        platform.reminderScheduledOnOs = true;
+        expect(await service.isReminderScheduled(), isTrue);
+
+        platform.throwOnEverything = true;
+        expect(await service.isReminderScheduled(), isFalse);
+      },
+    );
+
+    test(
+      'unsupported platforms never claim permission or a schedule',
+      () async {
+        final FakeNotificationPlatform platform = FakeNotificationPlatform(
+          supported: false,
+          permissionGranted: true,
+          reminderScheduledOnOs: true,
+        );
+        final NotificationService service = NotificationService(
+          platform: platform,
+        );
+
+        expect(await service.checkPermission(), isFalse);
+        expect(await service.isReminderScheduled(), isFalse);
+        expect(await service.cancelReminder(), isTrue);
+        expect(platform.permissionChecks, 0);
+        expect(platform.scheduledChecks, 0);
+        expect(platform.cancelCalls, 0);
+      },
+    );
 
     test('requestPermission returns the platform result', () async {
       final FakeNotificationPlatform platform = FakeNotificationPlatform();
@@ -202,7 +273,7 @@ void main() {
       expect(platform.scheduled, isEmpty);
     });
 
-    test('the real platform supports only Android and iOS', () {
+    test('the real platform supports Android, iOS and macOS', () {
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
 
       debugDefaultTargetPlatformOverride = TargetPlatform.android;
@@ -211,9 +282,11 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       expect(FlutterLocalNotificationsPlatform().isSupported, isTrue);
 
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      expect(FlutterLocalNotificationsPlatform().isSupported, isTrue);
+
       for (final TargetPlatform unsupported in <TargetPlatform>[
         TargetPlatform.windows,
-        TargetPlatform.macOS,
         TargetPlatform.linux,
         TargetPlatform.fuchsia,
       ]) {
