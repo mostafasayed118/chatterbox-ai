@@ -42,9 +42,23 @@ class Conversation {
       if (!message.isUser) continue;
       final text = message.text.trim().replaceAll(RegExp(r'\s+'), ' ');
       if (text.isEmpty) continue;
-      return text.length <= 48 ? text : '${text.substring(0, 47)}…';
+      return _truncate(text);
     }
     return null;
+  }
+
+  /// Caps [text] at 48 UTF-16 units including the ellipsis without cutting a
+  /// surrogate pair (an emoji would otherwise render as a replacement glyph).
+  static String _truncate(String text) {
+    const int maxLength = 48;
+    if (text.length <= maxLength) return text;
+    var end = maxLength - 1;
+    final int last = text.codeUnitAt(end - 1);
+    final int next = text.codeUnitAt(end);
+    final bool splitsPair =
+        last >= 0xD800 && last <= 0xDBFF && next >= 0xDC00 && next <= 0xDFFF;
+    if (splitsPair) end--;
+    return '${text.substring(0, end)}…';
   }
 
   Map<String, Object?> toJson() => <String, Object?>{

@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
 
 /// The preference-key prefix under which each encoded thread is stored.
 const String conversationStorageKeyPrefix = 'chat.conversation.';
@@ -17,6 +19,7 @@ typedef ConversationHydrationPayload =
       Map<String, String> records,
       String? legacy,
       String? activeId,
+      Set<String> tombstones,
     });
 
 /// A decoded chat history, ready to seed the first state before the frame runs.
@@ -59,23 +62,60 @@ class HydrationResult {
 /// their key are skipped; the result is newest-first and carries a valid active
 /// id.
 HydratedConversations decodeHydrationPayload(
-  ConversationHydrationPayload payload,
-) {
-  final hydrated = hydrateConversations(payload);
+  ConversationHydrationPayload payload, {
+  Uint8List? key,
+}) {
+  final hydrated = hydrateConversations(payload, key: key);
   return (conversations: hydrated.conversations, activeId: hydrated.activeId);
 }
 
+/// The message [compute] carries when the history must be decrypted too.
+///
+/// Raw key bytes travel instead of a [ConversationCipher] because isolates
+/// cannot share the object, and [decodeHydrationPayload] itself must keep its
+/// single-argument shape for the plaintext path.
+typedef ConversationDecodeRequest =
+    ({ConversationHydrationPayload payload, Uint8List? key});
+
+/// Decode entry point for `compute` when a conversation key is present.
+HydratedConversations decodeHydrationPayloadWithKey(
+  ConversationDecodeRequest request,
+) => decodeHydrationPayload(request.payload, key: request.key);
+
 /// The full decode result, including what the prefs store must persist.
-HydrationResult hydrateConversations(ConversationHydrationPayload payload) {
+HydrationResult hydrateConversations(
+  ConversationHydrationPayload payload, {
+  Uint8List? key,
+}) {
+  final ConversationCipher? cipher =
+      key == null ? null : ConversationCipher(key);
+  // A corrupt or wrong-key envelope returns null and becomes a stale key; the
+  // store preserves that ciphertext instead of deleting it. Envelope-like data
+  // is never passed through as legacy plaintext, even on the plaintext path.
+  // Non-envelope data is plaintext.
+  String? decodeRecord(String raw) {
+    if (cipher != null) return cipher.decryptRecord(raw);
+    return ConversationCipher.looksLikeEnvelopeLike(raw) ? null : raw;
+  }
+
+  // The blob itself may be encrypted (an incomplete migration encrypts it in
+  // place). Undecryptable envelope-like blobs yield null and are preserved by
+  // the store, never decoded as plaintext.
+  final legacy = _decodeLegacyBlob(payload.legacy, cipher);
+  final hasLegacy = legacy != null && legacy.isNotEmpty;
+
   final indexIds = decodeIndexIds(payload.index);
-  final hasLegacy = payload.legacy != null && payload.legacy!.isNotEmpty;
   var conversations = <Conversation>[];
   var usedLegacy = false;
   var needsRepair = false;
   final staleKeys = <String>[];
 
   if (indexIds != null) {
-    final indexed = _decodeIndexedRecords(payload.records, indexIds);
+    final indexed = _decodeIndexedRecords(
+      payload.records,
+      indexIds,
+      decodeRecord,
+    );
     conversations = indexed.conversations;
     staleKeys.addAll(indexed.staleKeys);
     needsRepair = indexed.needsRepair;
@@ -87,7 +127,9 @@ HydrationResult hydrateConversations(ConversationHydrationPayload payload) {
     for (final entry in payload.records.entries) {
       if (indexedIds.contains(entry.key)) continue;
       needsRepair = true;
-      final conversation = Conversation.decode(entry.value);
+      final decoded = decodeRecord(entry.value);
+      final conversation =
+          decoded == null ? null : Conversation.decode(decoded);
       if (conversation == null || conversation.id != entry.key) {
         staleKeys.add(conversationStorageKey(entry.key));
         continue;
@@ -95,22 +137,46 @@ HydrationResult hydrateConversations(ConversationHydrationPayload payload) {
       conversations.add(conversation);
     }
 
-    if (conversations.isEmpty && hasLegacy) {
-      conversations = Conversation.decodeAll(payload.legacy!);
-      usedLegacy = true;
-      // The per-thread keys were not usable; the legacy blob is the source of
-      // truth and the migration will rewrite the records.
-      staleKeys.clear();
-      needsRepair = false;
+    if (hasLegacy) {
+      final legacyConversations = Conversation.decodeAll(legacy);
+      if (conversations.isEmpty) {
+        conversations = legacyConversations;
+        usedLegacy = true;
+        // The per-thread keys were not usable; the legacy blob is the source
+        // of truth and the migration will rewrite the records.
+        staleKeys.clear();
+        needsRepair = false;
+      } else {
+        // The index may be authoritative, but the blob can still hold a thread
+        // the index dropped or a newer copy. Merge by id so saveAll (which no
+        // longer deletes the blob) cannot strand data that only lives there.
+        final merged = <String, Conversation>{
+          for (final conversation in conversations)
+            conversation.id: conversation,
+        };
+        var mergedLegacy = false;
+        for (final old in legacyConversations) {
+          final current = merged[old.id];
+          if (current == null || old.updatedAtMs > current.updatedAtMs) {
+            merged[old.id] = old;
+            mergedLegacy = true;
+          }
+        }
+        if (mergedLegacy) {
+          conversations = merged.values.toList();
+          usedLegacy = true;
+          needsRepair = true;
+        }
+      }
     }
   } else if (hasLegacy) {
     // No usable index, but per-thread records may be newer than the legacy
     // blob (a crash between the first post-upgrade record write and the index
     // write). Merge by id, keeping the newest copy, and let the migration write
     // the merged set once.
-    final recovered = _recoverRecords(payload.records);
+    final recovered = _recoverRecords(payload.records, decodeRecord);
     final merged = <String, Conversation>{
-      for (final conversation in Conversation.decodeAll(payload.legacy!))
+      for (final conversation in Conversation.decodeAll(legacy))
         conversation.id: conversation,
     };
     for (final conversation in recovered.conversations) {
@@ -125,13 +191,16 @@ HydrationResult hydrateConversations(ConversationHydrationPayload payload) {
     usedLegacy = true;
     needsRepair = true;
   } else {
-    final records = _recoverRecords(payload.records);
+    final records = _recoverRecords(payload.records, decodeRecord);
     conversations = records.conversations;
     staleKeys.addAll(records.staleKeys);
     needsRepair = true;
   }
 
-  final sorted = newestFirst(conversations);
+  final sorted = newestFirst(<Conversation>[
+    for (final conversation in conversations)
+      if (!payload.tombstones.contains(conversation.id)) conversation,
+  ]);
   return HydrationResult(
     conversations: sorted,
     activeId: _resolveActiveId(payload.activeId, sorted),
@@ -150,7 +219,11 @@ List<Conversation> newestFirst(List<Conversation> conversations) {
 }
 
 ({List<Conversation> conversations, List<String> staleKeys, bool needsRepair})
-_decodeIndexedRecords(Map<String, String> records, List<String> ids) {
+_decodeIndexedRecords(
+  Map<String, String> records,
+  List<String> ids,
+  String? Function(String) decodeRecord,
+) {
   final conversations = <Conversation>[];
   final staleKeys = <String>[];
   var needsRepair = false;
@@ -167,7 +240,8 @@ _decodeIndexedRecords(Map<String, String> records, List<String> ids) {
       needsRepair = true;
       continue;
     }
-    final conversation = Conversation.decode(raw);
+    final decoded = decodeRecord(raw);
+    final conversation = decoded == null ? null : Conversation.decode(decoded);
     if (conversation == null || conversation.id != id) {
       // A payload that does not name its own key is not trustworthy.
       staleKeys.add(conversationStorageKey(id));
@@ -185,11 +259,13 @@ _decodeIndexedRecords(Map<String, String> records, List<String> ids) {
 
 ({List<Conversation> conversations, List<String> staleKeys}) _recoverRecords(
   Map<String, String> records,
+  String? Function(String) decodeRecord,
 ) {
   final conversations = <Conversation>[];
   final staleKeys = <String>[];
   for (final entry in records.entries) {
-    final conversation = Conversation.decode(entry.value);
+    final decoded = decodeRecord(entry.value);
+    final conversation = decoded == null ? null : Conversation.decode(decoded);
     if (conversation == null || conversation.id != entry.key) {
       staleKeys.add(conversationStorageKey(entry.key));
       continue;
@@ -197,6 +273,19 @@ _decodeIndexedRecords(Map<String, String> records, List<String> ids) {
     conversations.add(conversation);
   }
   return (conversations: conversations, staleKeys: staleKeys);
+}
+
+/// Returns the plaintext legacy array, decrypting an encrypted blob first.
+///
+/// Envelope-like blobs that cannot be decrypted return null: they are kept on
+/// disk by the store, but they are not a readable source of conversations.
+String? _decodeLegacyBlob(String? legacy, ConversationCipher? cipher) {
+  if (legacy == null || legacy.isEmpty) return null;
+  if (cipher == null) {
+    return ConversationCipher.looksLikeEnvelopeLike(legacy) ? null : legacy;
+  }
+  if (!cipher.isEnvelopeLike(legacy)) return legacy;
+  return cipher.decryptRecord(legacy);
 }
 
 /// Decodes the id index, keeping only non-empty string ids.

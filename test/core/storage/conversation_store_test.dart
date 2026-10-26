@@ -437,6 +437,224 @@ void main() {
     );
   });
 
+  group('deletion durability', () {
+    test(
+      'a deleted thread cannot reappear when its key removal fails',
+      () async {
+        final prefs = _RemoveFailingPreferences();
+        final gone = thread('gone', updatedAtMs: 2, text: 'deleted');
+        final keep = thread('keep', updatedAtMs: 1, text: 'kept');
+        prefs.values
+          ..[ConversationStore.conversationIdsKey] = '["gone","keep"]'
+          ..[ConversationStore.activeIdKey] = 'gone'
+          ..[key('gone')] = gone.encode()
+          ..[key('keep')] = keep.encode();
+        prefs.failRemoveKeys.add(key('gone'));
+
+        final store = PrefsConversationStore(prefs);
+        expect(store.loadAll().map((c) => c.id), <String>['gone', 'keep']);
+
+        await store.saveAll(<Conversation>[keep]);
+
+        // Restart: a fresh store over the same preferences.
+        final restarted = PrefsConversationStore(prefs);
+        expect(restarted.loadAll().map((c) => c.id), <String>[
+          'keep',
+        ], reason: 'a thread the user deleted must not be resurrected');
+        expect(
+          restarted.readHydrationPayload().records.keys,
+          isNot(contains('gone')),
+          reason: 'hydration must skip a tombstoned record',
+        );
+      },
+    );
+
+    test(
+      'a tombstoned chat is hidden from the hydrated snapshot too',
+      () async {
+        final gone = thread('gone', updatedAtMs: 2, text: 'deleted');
+        final keep = thread('keep', updatedAtMs: 1, text: 'kept');
+        final prefs = _RemoveFailingPreferences();
+        prefs.values
+          ..[ConversationStore.deletedConversationIdsKey] = '["gone"]'
+          ..[ConversationStore.conversationsKey] = Conversation.encodeAll(
+            <Conversation>[gone, keep],
+          )
+          ..[key('keep')] = keep.encode();
+
+        final store = PrefsConversationStore(prefs);
+
+        expect(store.loadAll().map((c) => c.id), <String>['keep']);
+        expect(
+          decodeHydrationPayload(
+            store.readHydrationPayload(),
+          ).conversations.map((c) => c.id),
+          <String>['keep'],
+          reason: 'the boot snapshot must apply the same tombstones as loadAll',
+        );
+      },
+    );
+
+    test('clear-all tombstones a record whose key removal fails', () async {
+      final prefs = _RemoveFailingPreferences();
+      final legacy = Conversation.encodeAll(<Conversation>[
+        thread('a', updatedAtMs: 2, text: 'one'),
+      ]);
+      prefs.values
+        ..[ConversationStore.conversationIdsKey] = '["a","b"]'
+        ..[ConversationStore.activeIdKey] = 'a'
+        ..[ConversationStore.conversationsKey] = legacy
+        ..[key('a')] = thread('a', updatedAtMs: 2, text: 'one').encode()
+        ..[key('b')] = thread('b', updatedAtMs: 1, text: 'two').encode();
+      prefs.failRemoveKeys.add(key('a'));
+
+      final store = PrefsConversationStore(prefs);
+      await store.clear();
+
+      final restarted = PrefsConversationStore(prefs);
+      expect(
+        restarted.loadAll(),
+        isEmpty,
+        reason: 'delete-all must not resurrect a record it could not remove',
+      );
+      expect(
+        restarted.readHydrationPayload().records,
+        isEmpty,
+        reason: 'hydration must skip the tombstoned record',
+      );
+    });
+
+    test('a throwing removal still tombstones the deleted thread', () async {
+      final prefs = _RemoveFailingPreferences();
+      final gone = thread('gone', updatedAtMs: 2, text: 'deleted');
+      final keep = thread('keep', updatedAtMs: 1, text: 'kept');
+      prefs.values
+        ..[ConversationStore.conversationIdsKey] = '["gone","keep"]'
+        ..[ConversationStore.activeIdKey] = 'gone'
+        ..[key('gone')] = gone.encode()
+        ..[key('keep')] = keep.encode();
+      prefs.throwRemoveKeys.add(key('gone'));
+
+      final store = PrefsConversationStore(prefs);
+      expect(store.loadAll().map((c) => c.id), <String>['gone', 'keep']);
+
+      final bool saved = await store.saveAll(<Conversation>[keep]);
+
+      expect(saved, isFalse);
+      final restarted = PrefsConversationStore(prefs);
+      expect(restarted.loadAll().map((c) => c.id), <String>[
+        'keep',
+      ], reason: 'a throwing removal must tombstone the deleted thread');
+      expect(
+        restarted.readHydrationPayload().records.keys,
+        isNot(contains('gone')),
+      );
+    });
+
+    test('clear-all tombstones a record whose removal throws', () async {
+      final prefs = _RemoveFailingPreferences();
+      final legacy = Conversation.encodeAll(<Conversation>[
+        thread('a', updatedAtMs: 2, text: 'one'),
+      ]);
+      prefs.values
+        ..[ConversationStore.conversationIdsKey] = '["a","b"]'
+        ..[ConversationStore.activeIdKey] = 'a'
+        ..[ConversationStore.conversationsKey] = legacy
+        ..[key('a')] = thread('a', updatedAtMs: 2, text: 'one').encode()
+        ..[key('b')] = thread('b', updatedAtMs: 1, text: 'two').encode();
+      prefs.throwRemoveKeys.add(key('a'));
+
+      final store = PrefsConversationStore(prefs);
+      final bool cleared = await store.clear();
+
+      expect(cleared, isFalse);
+      final restarted = PrefsConversationStore(prefs);
+      expect(
+        restarted.loadAll(),
+        isEmpty,
+        reason: 'delete-all must not resurrect a record it could not remove',
+      );
+      expect(restarted.readHydrationPayload().records, isEmpty);
+    });
+
+    test(
+      'a successful removal prunes the tombstone and new ids still save',
+      () async {
+        final prefs = _RemoveFailingPreferences();
+        final gone = thread('gone', updatedAtMs: 2, text: 'deleted');
+        final keep = thread('keep', updatedAtMs: 1, text: 'kept');
+        prefs.values
+          ..[ConversationStore.conversationIdsKey] = '["gone","keep"]'
+          ..[key('gone')] = gone.encode()
+          ..[key('keep')] = keep.encode();
+        prefs.failRemoveKeys.add(key('gone'));
+        final first = PrefsConversationStore(prefs);
+        first.loadAll();
+        await first.saveAll(<Conversation>[keep]);
+
+        final store = PrefsConversationStore(prefs);
+        store.loadAll();
+        expect(
+          prefs.getString(ConversationStore.deletedConversationIdsKey),
+          isNotNull,
+          reason: 'the failed removal must stay tombstoned across a restart',
+        );
+        prefs.failRemoveKeys.clear();
+        final fresh = thread('fresh', updatedAtMs: 3, text: 'new');
+        final saved = await store.saveAll(<Conversation>[fresh, keep]);
+
+        final reloaded = PrefsConversationStore(prefs);
+        expect(reloaded.loadAll().map((c) => c.id), <String>[
+          'fresh',
+          'keep',
+        ], reason: 'the tombstone must not block ids that are not deleted');
+        expect(prefs.getString(key('gone')), isNull);
+        expect(
+          prefs.getString(ConversationStore.deletedConversationIdsKey),
+          isNull,
+          reason: 'a successful removal prunes its tombstone',
+        );
+        expect(saved, isTrue);
+      },
+    );
+  });
+
+  group('durable write reporting', () {
+    test('saveAll reports a failed record write', () async {
+      final prefs = _FailingPreferences();
+      final store = PrefsConversationStore(prefs);
+      prefs.succeed = false;
+
+      expect(await store.saveAll(<Conversation>[thread('a')]), isFalse);
+
+      prefs.succeed = true;
+      expect(await store.saveAll(<Conversation>[thread('a')]), isTrue);
+    });
+
+    test('saveActiveId reports a failed write', () async {
+      final prefs = _FailingPreferences();
+      final store = PrefsConversationStore(prefs);
+
+      prefs.succeed = false;
+      expect(await store.saveActiveId('a'), isFalse);
+
+      prefs.succeed = true;
+      expect(await store.saveActiveId('a'), isTrue);
+    });
+
+    test('clear reports a failed removal', () async {
+      final prefs = _FailingPreferences();
+      final store = PrefsConversationStore(prefs);
+      await store.saveAll(<Conversation>[thread('a')]);
+
+      prefs.succeed = false;
+      expect(await store.clear(), isFalse);
+
+      prefs.succeed = true;
+      expect(await store.clear(), isTrue);
+    });
+  });
+
   group('PrefsConversationStore active id writes', () {
     test('a failed write leaves the cache unchanged so it retries', () async {
       final prefs = _FailingPreferences();
@@ -501,6 +719,41 @@ class _FailingPreferences implements SharedPreferences {
   @override
   Future<bool> remove(String key) async {
     if (!succeed) return false;
+    values.remove(key);
+    return true;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// A [SharedPreferences] fake whose removals fail for selected keys.
+class _RemoveFailingPreferences implements SharedPreferences {
+  final Map<String, Object> values = <String, Object>{};
+  final Set<String> failRemoveKeys = <String>{};
+  final Set<String> throwRemoveKeys = <String>{};
+
+  @override
+  String? getString(String key) => values[key] as String?;
+
+  @override
+  Set<String> getKeys() => Set<String>.from(values.keys);
+
+  @override
+  bool containsKey(String key) => values.containsKey(key);
+
+  @override
+  Future<bool> setString(String key, String value) async {
+    values[key] = value;
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String key) async {
+    if (throwRemoveKeys.contains(key)) {
+      throw StateError('remove unavailable');
+    }
+    if (failRemoveKeys.contains(key)) return false;
     values.remove(key);
     return true;
   }

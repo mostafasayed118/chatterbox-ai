@@ -35,6 +35,15 @@ class _FailingDeleteStore extends MemoryKeyStore {
   Future<bool> delete() async => false;
 }
 
+/// A store whose secure read is unavailable, while newer bytes may exist.
+class _ThrowingReadStore extends MemoryKeyStore {
+  _ThrowingReadStore(super.value);
+
+  @override
+  Future<String?> read() async =>
+      throw StateError('keychain temporarily unavailable');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -103,6 +112,61 @@ void main() {
         expect(migration.storageFailed, isFalse);
         expect(store.value, 'rv_current');
         expect(prefs.getString(SecureKeyStore.legacyPreferencesKey), isNull);
+      },
+    );
+
+    test(
+      'a failed secure read never overwrites the existing secure key',
+      () async {
+        final SharedPreferences prefs = await _prefsWith(<String, Object>{
+          'ai.api_key': 'rv_legacy',
+        });
+        final _ThrowingReadStore store = _ThrowingReadStore('rv_current');
+
+        final LegacyKeyMigration migration = await migrateLegacyKey(
+          prefs,
+          store,
+        );
+
+        expect(
+          migration.storageFailed,
+          isTrue,
+          reason: 'an unreadable keychain cannot be treated as an empty one',
+        );
+        expect(
+          migration.sessionKey,
+          'rv_legacy',
+          reason: 'the legacy copy still keeps this session usable',
+        );
+        expect(
+          store.value,
+          'rv_current',
+          reason: 'the newer secure value must never be rolled back',
+        );
+        expect(
+          prefs.getString(SecureKeyStore.legacyPreferencesKey),
+          'rv_legacy',
+          reason: 'the plaintext copy is kept for a later migration retry',
+        );
+      },
+    );
+
+    test(
+      'readWithStatus distinguishes a failure from an empty store',
+      () async {
+        expect(
+          (await MemoryKeyStore().readWithStatus()).failed,
+          isFalse,
+          reason: 'an empty store is a normal missing key, not a failure',
+        );
+        expect(
+          (await MemoryKeyStore('rv_key').readWithStatus()).value,
+          'rv_key',
+        );
+        final KeyReadResult failed =
+            await _ThrowingReadStore('rv_key').readWithStatus();
+        expect(failed.failed, isTrue);
+        expect(failed.value, isNull);
       },
     );
 
