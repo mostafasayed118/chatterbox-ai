@@ -12,6 +12,12 @@ void main() {
   String canonicalCode() =>
       ('0123456789ABCDEFGHJKMNPQRSTVWXYZ' * 2).substring(0, 52);
 
+  String tamper(String value) {
+    final Uint8List bytes = base64Decode(value);
+    bytes[0] ^= 0x01;
+    return base64Encode(bytes);
+  }
+
   group('recovery code format', () {
     test('generates 13 four-character Crockford groups', () {
       final code = generateRecoveryCode();
@@ -104,7 +110,7 @@ void main() {
       final wrapped = wrap.wrap(key(), secret);
       final decoded = jsonDecode(wrapped) as Map<String, Object?>;
       final ciphertext = decoded['c']! as String;
-      decoded['c'] = 'A${ciphertext.substring(1)}';
+      decoded['c'] = tamper(ciphertext);
 
       expect(wrap.unwrap(jsonEncode(decoded), secret), isNull);
     });
@@ -120,7 +126,7 @@ void main() {
           decoded[field] = 33;
         } else {
           final value = decoded[field]! as String;
-          decoded[field] = 'A${value.substring(1)}';
+          decoded[field] = tamper(value);
         }
         expect(
           wrap.unwrap(jsonEncode(decoded), secret),
@@ -276,7 +282,7 @@ void main() {
           decoded[field] = 8;
         } else {
           final value = decoded[field]! as String;
-          decoded[field] = 'A${value.substring(1)}';
+          decoded[field] = tamper(value);
         }
         expect(
           wrap.unwrapSecret(jsonEncode(decoded), passphrase),
