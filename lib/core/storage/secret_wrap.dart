@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'package:pointycastle/export.dart';
 
 /// Crockford base32 alphabet. I, L, O and U are intentionally absent; the
@@ -84,8 +85,12 @@ String _encodeCrockford(Uint8List bytes) {
 /// material in plaintext. Wrong secrets, tampering and malformed input all
 /// return null from [unwrap] / [unwrapSecret] without exposing either secret.
 class KeyWrap {
-  KeyWrap({this.iterations = defaultIterations, Random? random})
-    : _random = random ?? Random.secure() {
+  KeyWrap({
+    this.iterations = defaultIterations,
+    Random? random,
+    bool? offloadKdf,
+  }) : _random = random ?? Random.secure(),
+       offloadKdf = offloadKdf ?? !kIsWeb {
     if (iterations < 1) {
       throw ArgumentError.value(iterations, 'iterations');
     }
@@ -126,6 +131,17 @@ class KeyWrap {
   final int iterations;
   final Random _random;
 
+  /// Whether the async APIs run PBKDF2 on a background isolate.
+  ///
+  /// Defaults to true where isolates exist and false on the web, which has
+  /// none: there `compute` would run the derivation on the main event loop, so
+  /// the async APIs never claim to be off-thread. They still return a Future
+  /// and callers keep their busy state, so only the threading differs.
+  ///
+  /// Widget tests run under a fake clock, where a real isolate result never
+  /// arrives; they must pass false to use the inline path.
+  final bool offloadKdf;
+
   /// Encrypts [key] under a recovery code, returning the JSON envelope.
   ///
   /// Throws [ArgumentError] for a wrong-length key or an invalid code; the
@@ -138,11 +154,29 @@ class KeyWrap {
     return _wrap(key, canonical);
   }
 
+  /// [wrap] with the key derivation moved off the UI isolate where possible.
+  ///
+  /// The envelope is byte-identical to [wrap] for the same key and secret.
+  Future<String> wrapAsync(Uint8List key, String secret) async {
+    final String? canonical = normalizeRecoveryCode(secret);
+    if (canonical == null) {
+      throw ArgumentError.value('secret', 'secret', 'Invalid recovery code');
+    }
+    return _wrapAsync(key, canonical);
+  }
+
   /// Recovers a key wrapped with a recovery code, or null.
   Uint8List? unwrap(String wrapped, String secret) {
     final String? canonical = normalizeRecoveryCode(secret);
     if (canonical == null) return null;
     return _unwrap(wrapped, canonical);
+  }
+
+  /// [unwrap] with the key derivation moved off the UI isolate where possible.
+  Future<Uint8List?> unwrapAsync(String wrapped, String secret) async {
+    final String? canonical = normalizeRecoveryCode(secret);
+    if (canonical == null) return null;
+    return _unwrapAsync(wrapped, canonical);
   }
 
   /// Encrypts [key] under an arbitrary UTF-8 [passphrase].
@@ -165,6 +199,21 @@ class KeyWrap {
     return _wrap(key, secret);
   }
 
+  /// [wrapSecret] with the key derivation moved off the UI isolate.
+  ///
+  /// The envelope is byte-identical to [wrapSecret] for the same key and
+  /// passphrase.
+  Future<String> wrapSecretAsync(Uint8List key, String secret) async {
+    if (!isValidPassphrase(secret)) {
+      throw ArgumentError.value(
+        secret.length,
+        'secret',
+        'A passphrase must be at least $minPassphraseLength characters',
+      );
+    }
+    return _wrapAsync(key, secret);
+  }
+
   /// Recovers a passphrase-wrapped key, or null for a short/wrong passphrase
   /// or a damaged envelope.
   Uint8List? unwrapSecret(String wrapped, String secret) {
@@ -172,7 +221,33 @@ class KeyWrap {
     return _unwrap(wrapped, secret);
   }
 
+  /// [unwrapSecret] with the key derivation moved off the UI isolate.
+  Future<Uint8List?> unwrapSecretAsync(String wrapped, String secret) async {
+    if (!isValidPassphrase(secret)) return null;
+    return _unwrapAsync(wrapped, secret);
+  }
+
   String _wrap(Uint8List key, String passphrase) {
+    _checkKeyLength(key);
+    final Uint8List salt = _randomBytes(_saltLength);
+    final Uint8List nonce = _randomBytes(_nonceLength);
+    return _seal(key, salt, nonce, _derive(passphrase, salt, iterations));
+  }
+
+  Future<String> _wrapAsync(Uint8List key, String passphrase) async {
+    _checkKeyLength(key);
+    final Uint8List salt = _randomBytes(_saltLength);
+    final Uint8List nonce = _randomBytes(_nonceLength);
+    final Uint8List derived = await _deriveOffthread(
+      passphrase,
+      salt,
+      iterations,
+      offloadKdf: offloadKdf,
+    );
+    return _seal(key, salt, nonce, derived);
+  }
+
+  void _checkKeyLength(Uint8List key) {
     if (key.length != _keyLength) {
       throw ArgumentError.value(
         key.length,
@@ -180,9 +255,14 @@ class KeyWrap {
         'AES-256-GCM requires a $_keyLength-byte key',
       );
     }
-    final Uint8List salt = _randomBytes(_saltLength);
-    final Uint8List nonce = _randomBytes(_nonceLength);
-    final Uint8List derived = _derive(passphrase, salt, iterations);
+  }
+
+  String _seal(
+    Uint8List key,
+    Uint8List salt,
+    Uint8List nonce,
+    Uint8List derived,
+  ) {
     final GCMBlockCipher cipher = GCMBlockCipher(AESEngine())..init(
       true,
       AEADParameters(
@@ -204,6 +284,27 @@ class KeyWrap {
   }
 
   Uint8List? _unwrap(String wrapped, String passphrase) {
+    final _Envelope? envelope = _parseEnvelope(wrapped);
+    if (envelope == null) return null;
+    return _open(
+      _derive(passphrase, envelope.salt, envelope.iterations),
+      envelope,
+    );
+  }
+
+  Future<Uint8List?> _unwrapAsync(String wrapped, String passphrase) async {
+    final _Envelope? envelope = _parseEnvelope(wrapped);
+    if (envelope == null) return null;
+    final Uint8List derived = await _deriveOffthread(
+      passphrase,
+      envelope.salt,
+      envelope.iterations,
+      offloadKdf: offloadKdf,
+    );
+    return _open(derived, envelope);
+  }
+
+  _Envelope? _parseEnvelope(String wrapped) {
     try {
       final Object? decoded = jsonDecode(wrapped);
       if (decoded is! Map) return null;
@@ -222,20 +323,28 @@ class KeyWrap {
           ciphertext.length != _keyLength + _tagLength) {
         return null;
       }
-      final Uint8List derived = _derive(passphrase, salt, storedIterations);
+      return _Envelope(salt, nonce, ciphertext, storedIterations);
+    } on Object {
+      // Malformed JSON, a wrong type or bad base64: all unknowable, no detail.
+      return null;
+    }
+  }
+
+  Uint8List? _open(Uint8List derived, _Envelope envelope) {
+    try {
       final GCMBlockCipher cipher = GCMBlockCipher(AESEngine())..init(
         false,
         AEADParameters(
           KeyParameter(derived),
           _macSizeBits,
-          nonce,
+          envelope.nonce,
           _associatedDataBytes,
         ),
       );
-      final Uint8List plain = cipher.process(ciphertext);
+      final Uint8List plain = cipher.process(envelope.ciphertext);
       if (plain.length != _keyLength) return null;
       return Uint8List.fromList(plain);
-    } catch (_) {
+    } on Object {
       // Wrong password, tampered ciphertext or malformed JSON: never leak
       // details and never return partial plaintext.
       return null;
@@ -246,6 +355,16 @@ class KeyWrap {
   static Uint8List deriveKey(String secret, Uint8List salt, int iterations) =>
       _derive(secret, salt, iterations);
 
+  /// [deriveKey] that does not block the UI isolate where isolates exist.
+  ///
+  /// The bytes are identical to [deriveKey] for the same inputs.
+  static Future<Uint8List> deriveKeyAsync(
+    String secret,
+    Uint8List salt,
+    int iterations, {
+    bool offloadKdf = !kIsWeb,
+  }) => _deriveOffthread(secret, salt, iterations, offloadKdf: offloadKdf);
+
   static Uint8List _derive(String secret, Uint8List salt, int iterations) {
     final PBKDF2KeyDerivator derivator = PBKDF2KeyDerivator(
       HMac(SHA256Digest(), 64),
@@ -253,9 +372,45 @@ class KeyWrap {
     return derivator.process(Uint8List.fromList(utf8.encode(secret)));
   }
 
+  static Future<Uint8List> _deriveOffthread(
+    String secret,
+    Uint8List salt,
+    int iterations, {
+    required bool offloadKdf,
+  }) {
+    // The web has no isolates and runs `compute` on the main event loop, so
+    // never claim to be off-thread there.
+    if (!offloadKdf || kIsWeb) {
+      return Future<Uint8List>.value(_derive(secret, salt, iterations));
+    }
+    return compute(_deriveEntrypoint, _DeriveRequest(secret, salt, iterations));
+  }
+
   Uint8List _randomBytes(int length) {
     return Uint8List.fromList(<int>[
       for (var i = 0; i < length; i++) _random.nextInt(256),
     ]);
   }
+}
+
+/// Entrypoint for [compute]; must stay top-level.
+Uint8List _deriveEntrypoint(_DeriveRequest request) =>
+    KeyWrap._derive(request.secret, request.salt, request.iterations);
+
+class _DeriveRequest {
+  const _DeriveRequest(this.secret, this.salt, this.iterations);
+
+  final String secret;
+  final Uint8List salt;
+  final int iterations;
+}
+
+/// A parsed and validated wrap envelope.
+class _Envelope {
+  const _Envelope(this.salt, this.nonce, this.ciphertext, this.iterations);
+
+  final Uint8List salt;
+  final Uint8List nonce;
+  final Uint8List ciphertext;
+  final int iterations;
 }

@@ -72,7 +72,7 @@ class WebKeyStore {
     if (!KeyWrap.isValidPassphrase(passphrase)) return null;
     final String? wrapped = _wrapped;
     if (wrapped == null || wrapped.isEmpty) return null;
-    return keyWrap.unwrapSecret(wrapped, passphrase);
+    return keyWrap.unwrapSecretAsync(wrapped, passphrase);
   }
 
   /// Creates a random data key wrapped under [passphrase].
@@ -87,7 +87,10 @@ class WebKeyStore {
     }
     final String? existing = _wrapped;
     if (existing != null && existing.isNotEmpty) {
-      final Uint8List? opened = keyWrap.unwrapSecret(existing, passphrase);
+      final Uint8List? opened = await keyWrap.unwrapSecretAsync(
+        existing,
+        passphrase,
+      );
       return WebKeySetupResult(key: opened, conflict: opened == null);
     }
     final Uint8List key = Uint8List(keyLength);
@@ -95,14 +98,17 @@ class WebKeyStore {
       key[i] = _random.nextInt(256);
     }
     try {
-      final String wrapped = keyWrap.wrapSecret(key, passphrase);
+      final String wrapped = await keyWrap.wrapSecretAsync(key, passphrase);
       if (!await _saveVerified(wrapped)) {
         return const WebKeySetupResult.failure();
       }
       final String? after = _wrapped;
       if (after == wrapped) return WebKeySetupResult(key: key);
       if (after != null) {
-        final Uint8List? opened = keyWrap.unwrapSecret(after, passphrase);
+        final Uint8List? opened = await keyWrap.unwrapSecretAsync(
+          after,
+          passphrase,
+        );
         return WebKeySetupResult(key: opened, conflict: opened == null);
       }
       return const WebKeySetupResult.failure();
@@ -124,7 +130,9 @@ class WebKeyStore {
     if (!KeyWrap.isValidPassphrase(passphrase)) return false;
     if (key.length != keyLength) return false;
     try {
-      return await _saveVerified(keyWrap.wrapSecret(key, passphrase));
+      return await _saveVerified(
+        await keyWrap.wrapSecretAsync(key, passphrase),
+      );
     } on Object {
       return false;
     }

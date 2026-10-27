@@ -251,7 +251,7 @@ void main() {
       await tester.pumpWidget(
         BootLoader(
           webMode: true,
-          webKeyWrap: KeyWrap(iterations: 7),
+          webKeyWrap: KeyWrap(iterations: 7, offloadKdf: false),
           webBootstrap: ({
             required Uint8List? webKey,
             required bool sessionOnly,
@@ -276,7 +276,7 @@ void main() {
       await tester.pumpWidget(
         BootLoader(
           webMode: true,
-          webKeyWrap: KeyWrap(iterations: 7),
+          webKeyWrap: KeyWrap(iterations: 7, offloadKdf: false),
           webBootstrap: ({
             required Uint8List? webKey,
             required bool sessionOnly,
@@ -319,7 +319,7 @@ void main() {
       await tester.pumpWidget(
         BootLoader(
           webMode: true,
-          webKeyWrap: KeyWrap(iterations: 7),
+          webKeyWrap: KeyWrap(iterations: 7, offloadKdf: false),
           webBootstrap: ({
             required Uint8List? webKey,
             required bool sessionOnly,
@@ -355,7 +355,7 @@ void main() {
       await tester.pumpWidget(
         BootLoader(
           webMode: true,
-          webKeyWrap: KeyWrap(iterations: 7),
+          webKeyWrap: KeyWrap(iterations: 7, offloadKdf: false),
           webBootstrap: ({
             required Uint8List? webKey,
             required bool sessionOnly,

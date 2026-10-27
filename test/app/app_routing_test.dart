@@ -100,7 +100,7 @@ void main() {
             RecoveryCodeService(
               cipher: cipher,
               preferences: prefs,
-              keyWrap: KeyWrap(iterations: 7),
+              keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
             ),
           ),
         ],

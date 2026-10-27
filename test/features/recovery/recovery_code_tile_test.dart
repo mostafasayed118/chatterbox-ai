@@ -65,7 +65,7 @@ void main() {
     for (var i = 0; i < 32; i++) (i * 7 + seed) & 0xff,
   ]);
 
-  final KeyWrap wrap = KeyWrap(iterations: 7);
+  final KeyWrap wrap = KeyWrap(iterations: 7, offloadKdf: false);
 
   Future<SharedPreferences> mockPreferences([
     Map<String, Object> values = const <String, Object>{},

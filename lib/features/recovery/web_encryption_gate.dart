@@ -163,7 +163,7 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
 
     final String passphrase = _passphrase.text;
     setState(() => _busy = true);
-    // Let the busy frame paint before PBKDF2 blocks this isolate.
+    // Let the busy frame paint before the key derivation starts.
     await SchedulerBinding.instance.endOfFrame;
 
     WebKeySetupResult result;
@@ -294,12 +294,12 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
       context: context,
       builder:
           (_) => _RecoveryCodeDialog(
-            unwrap: (String code) {
+            unwrap: (String code) async {
               final String? wrapped = RecoveryCodeStore(preferences).wrapped;
               if (wrapped == null) return null;
               Uint8List? candidate;
               try {
-                candidate = _keyWrap.unwrap(wrapped, code);
+                candidate = await _keyWrap.unwrapAsync(wrapped, code);
               } on Object {
                 candidate = null;
               }
@@ -743,7 +743,7 @@ class _WebResetKeyStore implements ConversationKeyStore {
 class _RecoveryCodeDialog extends StatefulWidget {
   const _RecoveryCodeDialog({required this.unwrap});
 
-  final Uint8List? Function(String code) unwrap;
+  final Future<Uint8List?> Function(String code) unwrap;
 
   @override
   State<_RecoveryCodeDialog> createState() => _RecoveryCodeDialogState();
@@ -767,7 +767,7 @@ class _RecoveryCodeDialogState extends State<_RecoveryCodeDialog> {
       _invalid = false;
     });
     await SchedulerBinding.instance.endOfFrame;
-    final Uint8List? key = widget.unwrap(_controller.text);
+    final Uint8List? key = await widget.unwrap(_controller.text);
     if (!mounted) return;
     if (key == null) {
       setState(() {
