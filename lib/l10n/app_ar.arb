@@ -5,6 +5,11 @@
 
   "onboardingTitle": "مساعدك الذكي",
   "onboardingSubtitle": "من خلال التطبيق ده تقدر تسأل أسئلتك وتستقبل إجابات من مساعد ذكي اصطناعي.",
+  "onboardingKeyTitle": "أضف مفتاح River AI",
+  "onboardingKeyAction": "احفظ المفتاح وكمّل",
+  "onboardingLater": "لاحقًا",
+  "onboardingKeyRequired": "اكتب مفتاح API أو اختار «لاحقًا».",
+  "onboardingKeyInvalid": "مفتاح API لازم يبدأ بـ rv_.",
   "continueButton": "متابعة",
   "cancel": "إلغاء",
   "done": "تم",
@@ -139,6 +144,7 @@
 
   "persistenceFailed": "تعذر حفظ التغييرات. جرّب تاني.",
   "settingsSaved": "تم الحفظ",
+  "settingsSavedForSession": "تم الحفظ لهذه الجلسة",
   "generatingInAnotherChat": "بيخلص رد في محادثة تانية…",
   "reminderUpdateFailed": "تعذر تحديث التذكير. جرّب تاني.",
   "startupErrorTitle": "تعذر تشغيل التطبيق",

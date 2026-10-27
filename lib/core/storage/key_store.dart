@@ -34,6 +34,11 @@ class KeyReadResult {
 /// Kept behind an interface so tests can inject an in-memory implementation
 /// and so the platform channel is never touched in a widget test.
 abstract class KeyStore {
+  /// Whether values written here live only for the current process.
+  ///
+  /// The UI must not promise a restart-safe save for a session-only store.
+  bool get isSessionOnly => false;
+
   Future<String?> read();
 
   /// Reads the key while preserving the difference between "missing" and
@@ -85,6 +90,9 @@ class SecureKeyStore implements KeyStore {
 
   /// Session-only value used by the web build.
   static String? _webValue;
+
+  @override
+  bool get isSessionOnly => kIsWeb;
 
   @override
   Future<String?> read() async => (await readWithStatus()).value;

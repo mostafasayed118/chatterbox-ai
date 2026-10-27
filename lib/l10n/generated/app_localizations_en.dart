@@ -19,6 +19,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Using this app, you can ask your questions and receive answers using an artificial intelligence assistant.';
 
   @override
+  String get onboardingKeyTitle => 'Add your River AI key';
+
+  @override
+  String get onboardingKeyAction => 'Save key and continue';
+
+  @override
+  String get onboardingLater => 'Later';
+
+  @override
+  String get onboardingKeyRequired => 'Enter your API key, or choose Later.';
+
+  @override
+  String get onboardingKeyInvalid => 'The API key should start with rv_.';
+
+  @override
   String get continueButton => 'Continue';
 
   @override
@@ -373,6 +388,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSaved => 'Saved';
+
+  @override
+  String get settingsSavedForSession => 'Saved for this session';
 
   @override
   String get generatingInAnotherChat => 'Finishing a reply in another chat…';

@@ -191,6 +191,40 @@ void main() {
       await drainSnackBar(tester);
     });
 
+    testWidgets('a write that cannot be read back is never called saved', (
+      tester,
+    ) async {
+      await pumpSettings(tester, store: _UnverifiedKeyStore());
+
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.pump();
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsOneWidget);
+      expect(find.text(enL10n.settingsSaved), findsNothing);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a session-only store reports a session-only save', (
+      tester,
+    ) async {
+      final _SessionOnlyKeyStore store = _SessionOnlyKeyStore();
+      await pumpSettings(tester, store: store);
+
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.pump();
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pump();
+
+      expect(store.value, 'rv_secret');
+      expect(find.text(enL10n.settingsSavedForSession), findsOneWidget);
+      expect(find.text(enL10n.settingsSaved), findsNothing);
+
+      await drainSnackBar(tester);
+    });
+
     testWidgets('a key that cannot be stored securely is reported', (
       tester,
     ) async {
@@ -756,8 +790,23 @@ void main() {
   });
 }
 
+/// A store that accepts the write but cannot read it back.
+class _UnverifiedKeyStore extends MemoryKeyStore {
+  @override
+  Future<bool> write(String value) async => true;
+}
+
+/// A store whose values live only for this process (the web build).
+class _SessionOnlyKeyStore extends MemoryKeyStore {
+  @override
+  bool get isSessionOnly => true;
+}
+
 class _FailingKeyStore implements KeyStore {
   String? value;
+
+  @override
+  bool get isSessionOnly => false;
 
   @override
   Future<String?> read() async => value;

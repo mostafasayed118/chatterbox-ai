@@ -116,6 +116,36 @@ abstract class AppLocalizations {
   /// **'Using this app, you can ask your questions and receive answers using an artificial intelligence assistant.'**
   String get onboardingSubtitle;
 
+  /// No description provided for @onboardingKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your River AI key'**
+  String get onboardingKeyTitle;
+
+  /// No description provided for @onboardingKeyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Save key and continue'**
+  String get onboardingKeyAction;
+
+  /// No description provided for @onboardingLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get onboardingLater;
+
+  /// No description provided for @onboardingKeyRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your API key, or choose Later.'**
+  String get onboardingKeyRequired;
+
+  /// No description provided for @onboardingKeyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The API key should start with rv_.'**
+  String get onboardingKeyInvalid;
+
   /// No description provided for @continueButton.
   ///
   /// In en, this message translates to:
@@ -769,6 +799,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved'**
   String get settingsSaved;
+
+  /// No description provided for @settingsSavedForSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for this session'**
+  String get settingsSavedForSession;
 
   /// No description provided for @generatingInAnotherChat.
   ///

@@ -75,6 +75,19 @@ void main() {
     expect(ar.settingsThemeSystem, isNotEmpty);
   });
 
+  test('the onboarding key strings are localized in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.onboardingKeyTitle, isNotEmpty);
+    expect(ar.onboardingKeyTitle, isNot(en.onboardingKeyTitle));
+    expect(ar.onboardingKeyAction, isNot(en.onboardingKeyAction));
+    expect(ar.onboardingLater, isNot(en.onboardingLater));
+    expect(ar.onboardingKeyRequired, isNot(en.onboardingKeyRequired));
+    expect(ar.onboardingKeyInvalid, isNot(en.onboardingKeyInvalid));
+    expect(ar.settingsSavedForSession, isNot(en.settingsSavedForSession));
+  });
+
   test('every localization key exists in both ARB files', () {
     Set<String> keys(String path) {
       final Object? decoded = jsonDecode(File(path).readAsStringSync());
