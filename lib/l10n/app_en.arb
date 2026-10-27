@@ -5,6 +5,11 @@
 
   "onboardingTitle": "Your AI Assistant",
   "onboardingSubtitle": "Using this app, you can ask your questions and receive answers using an artificial intelligence assistant.",
+  "onboardingKeyTitle": "Add your River AI key",
+  "onboardingKeyAction": "Save key and continue",
+  "onboardingLater": "Later",
+  "onboardingKeyRequired": "Enter your API key, or choose Later.",
+  "onboardingKeyInvalid": "The API key should start with rv_.",
   "continueButton": "Continue",
   "cancel": "Cancel",
   "done": "Done",
@@ -139,6 +144,7 @@
 
   "persistenceFailed": "Couldn't save your changes. Please try again.",
   "settingsSaved": "Saved",
+  "settingsSavedForSession": "Saved for this session",
   "generatingInAnotherChat": "Finishing a reply in another chat…",
   "reminderUpdateFailed": "Couldn't update the reminder. Please try again.",
   "startupErrorTitle": "Couldn't start the app",

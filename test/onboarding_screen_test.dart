@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/app/routes.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
@@ -22,11 +23,20 @@ void main() {
     WidgetTester tester, {
     SharedPreferences? preferences,
     Locale? locale,
+    KeyStore? keyStore,
   }) async {
+    // Tall enough that the consent card and the key step are both laid out
+    // on screen, so taps hit the buttons instead of the scroll viewport.
+    tester.view.physicalSize = const Size(1000, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(preferences ?? prefs),
+          keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
         ],
         child: MaterialApp(
           locale: locale,
@@ -44,6 +54,13 @@ void main() {
     );
   }
 
+  Future<void> openKeyStep(WidgetTester tester) async {
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    await tester.tap(find.text(enL10n.continueButton));
+    await tester.pump();
+  }
+
   group('OnboardingScreen', () {
     testWidgets('shows the title, the subtitle and the continue button', (
       tester,
@@ -55,22 +72,24 @@ void main() {
       expect(find.text(enL10n.continueButton), findsOneWidget);
     });
 
-    testWidgets('continuing stores the flag and opens the chat screen', (
+    testWidgets('the later path stores the flag and opens the chat screen', (
       tester,
     ) async {
-      await pumpOnboarding(tester);
+      final MemoryKeyStore store = MemoryKeyStore();
+      await pumpOnboarding(tester, keyStore: store);
       expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
 
       // Consent is required before the app will send anything to a provider.
-      await tester.tap(find.byType(Checkbox));
-      await tester.pump();
+      await openKeyStep(tester);
+      expect(find.text(enL10n.onboardingKeyTitle), findsOneWidget);
 
-      await tester.tap(find.text(enL10n.continueButton));
+      await tester.tap(find.text(enL10n.onboardingLater));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
 
       expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isTrue);
+      expect(store.value, isNull, reason: 'Later must not save a key');
       expect(find.text('chat screen'), findsOneWidget);
       expect(
         tester.state<NavigatorState>(find.byType(Navigator)).canPop(),
@@ -93,6 +112,7 @@ void main() {
       await tester.pump();
       expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
       expect(find.text('chat screen'), findsNothing);
+      expect(find.text(enL10n.onboardingKeyTitle), findsNothing);
 
       await tester.tap(find.byType(Checkbox));
       await tester.pump();
@@ -123,9 +143,8 @@ void main() {
             await _failingPreferences();
         await pumpOnboarding(tester, preferences: failingPrefs);
 
-        await tester.tap(find.byType(Checkbox));
-        await tester.pump();
-        await tester.tap(find.text(enL10n.continueButton));
+        await openKeyStep(tester);
+        await tester.tap(find.text(enL10n.onboardingLater));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
 
@@ -134,6 +153,77 @@ void main() {
         expect(store.persisted, isEmpty);
       },
     );
+
+    testWidgets('the key step rejects an empty value inline', (tester) async {
+      final MemoryKeyStore store = MemoryKeyStore();
+      await pumpOnboarding(tester, keyStore: store);
+      await openKeyStep(tester);
+
+      await tester.tap(find.text(enL10n.onboardingKeyAction));
+      await tester.pump();
+
+      expect(find.text(enL10n.onboardingKeyRequired), findsOneWidget);
+      expect(store.value, isNull);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+    });
+
+    testWidgets('the key step rejects a value without the rv_ prefix', (
+      tester,
+    ) async {
+      final MemoryKeyStore store = MemoryKeyStore();
+      await pumpOnboarding(tester, keyStore: store);
+      await openKeyStep(tester);
+
+      await tester.enterText(find.byType(TextField), 'not-a-river-key');
+      await tester.tap(find.text(enL10n.onboardingKeyAction));
+      await tester.pump();
+
+      expect(find.text(enL10n.onboardingKeyInvalid), findsOneWidget);
+      expect(store.value, isNull);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+    });
+
+    testWidgets('a valid key is stored and opens the chat screen', (
+      tester,
+    ) async {
+      final MemoryKeyStore store = MemoryKeyStore();
+      await pumpOnboarding(tester, keyStore: store);
+      await openKeyStep(tester);
+
+      final TextField field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.obscureText, isTrue);
+      expect(field.decoration!.hintText, 'rv_...');
+
+      await tester.enterText(find.byType(TextField), '  rv_secret  ');
+      await tester.tap(find.text(enL10n.onboardingKeyAction));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+
+      expect(store.value, 'rv_secret', reason: 'the value is trimmed');
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isTrue);
+      expect(find.text('chat screen'), findsOneWidget);
+    });
+
+    testWidgets('a refused key write keeps the user on the key step', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, keyStore: _RefusingKeyStore());
+      await openKeyStep(tester);
+
+      await tester.enterText(find.byType(TextField), 'rv_secret');
+      await tester.tap(find.text(enL10n.onboardingKeyAction));
+      await tester.pump();
+
+      expect(find.text(enL10n.settingsKeyStorageFailed), findsOneWidget);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('the continue arrow mirrors in Arabic', (tester) async {
       await pumpOnboarding(tester, locale: const Locale('ar'));
@@ -236,6 +326,12 @@ Future<(SharedPreferences, _FailingPreferencesStore)> _failingPreferences({
   SharedPreferencesStorePlatform.instance = store;
   addTearDown(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   return (await SharedPreferences.getInstance(), store);
+}
+
+/// A key store that refuses writes, so the value never reaches read-back.
+class _RefusingKeyStore extends MemoryKeyStore {
+  @override
+  Future<bool> write(String value) async => false;
 }
 
 class _FailingPreferencesStore extends SharedPreferencesStorePlatform {

@@ -3,6 +3,7 @@ import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
@@ -152,7 +153,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         .save(_apiKeyController.text);
     if (!mounted) return;
     _baseUrlController.text = ref.read(baseUrlProvider);
-    _showSnack(stored ? l10n.settingsSaved : l10n.settingsKeyStorageFailed);
+    if (!stored) {
+      // The session still has the key, but it will not survive a restart.
+      _showSnack(l10n.settingsKeyStorageFailed);
+      return;
+    }
+    // A web store is memory-only: never imply the key was written to disk.
+    _showSnack(
+      ref.read(keyStoreProvider).isSessionOnly
+          ? l10n.settingsSavedForSession
+          : l10n.settingsSaved,
+    );
   }
 
   Future<void> _removeKey() async {

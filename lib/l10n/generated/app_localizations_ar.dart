@@ -19,6 +19,21 @@ class AppLocalizationsAr extends AppLocalizations {
       'من خلال التطبيق ده تقدر تسأل أسئلتك وتستقبل إجابات من مساعد ذكي اصطناعي.';
 
   @override
+  String get onboardingKeyTitle => 'أضف مفتاح River AI';
+
+  @override
+  String get onboardingKeyAction => 'احفظ المفتاح وكمّل';
+
+  @override
+  String get onboardingLater => 'لاحقًا';
+
+  @override
+  String get onboardingKeyRequired => 'اكتب مفتاح API أو اختار «لاحقًا».';
+
+  @override
+  String get onboardingKeyInvalid => 'مفتاح API لازم يبدأ بـ rv_.';
+
+  @override
   String get continueButton => 'متابعة';
 
   @override
@@ -365,6 +380,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsSaved => 'تم الحفظ';
+
+  @override
+  String get settingsSavedForSession => 'تم الحفظ لهذه الجلسة';
 
   @override
   String get generatingInAnotherChat => 'بيخلص رد في محادثة تانية…';

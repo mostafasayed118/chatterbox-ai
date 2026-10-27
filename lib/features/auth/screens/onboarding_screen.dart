@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/app/routes.dart';
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
@@ -17,6 +18,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// The user must read and accept the privacy notice before chatting: the app
   /// sends their messages to a third-party AI provider.
   bool _accepted = false;
+
+  /// Whether the consent step is done and the key step is offered in place of
+  /// the continue button.
+  bool _keyStep = false;
+  bool _obscureKey = true;
+  bool _submitting = false;
+  String? _keyError;
+  late final TextEditingController _keyController;
+  late final FocusNode _keyFocusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _keyController = TextEditingController();
+    _keyFocusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _keyController.dispose();
+    _keyFocusNode.dispose();
+    super.dispose();
+  }
 
   Future<void> _showPolicy() {
     final l10n = AppLocalizations.of(context);
@@ -41,11 +65,57 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Future<void> _continue() async {
+  void _openKeyStep() {
+    setState(() => _keyStep = true);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _keyFocusNode.requestFocus();
+    });
+  }
+
+  Future<void> _acceptKey() async {
+    if (_submitting) return;
+    final l10n = AppLocalizations.of(context);
+    final String key = _keyController.text.trim();
+    if (key.isEmpty) {
+      setState(() => _keyError = l10n.onboardingKeyRequired);
+      return;
+    }
+    if (!key.startsWith('rv_')) {
+      setState(() => _keyError = l10n.onboardingKeyInvalid);
+      return;
+    }
+    setState(() {
+      _keyError = null;
+      _submitting = true;
+    });
+
+    // The notifier verifies the write by reading it back, so reaching the chat
+    // means the key survives a restart (or, on web, the session-only store
+    // accepted it).
+    final bool saved = await ref.read(apiKeyProvider.notifier).save(key);
+    if (!mounted) return;
+    if (!saved) {
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.settingsKeyStorageFailed)));
+      return;
+    }
+    await _finish();
+  }
+
+  Future<void> _later() async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
+    await _finish();
+  }
+
+  Future<void> _finish() async {
     final bool completed =
         await ref.read(onboardingCompletedProvider.notifier).complete();
     if (!mounted) return;
     if (!completed) {
+      setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(AppLocalizations.of(context).persistenceFailed)),
       );
@@ -90,7 +160,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 onShowPolicy: _showPolicy,
               ),
               const SizedBox(height: 16),
-              _ContinueButton(onPressed: _accepted ? _continue : null),
+              if (_keyStep)
+                _KeySetupCard(
+                  controller: _keyController,
+                  focusNode: _keyFocusNode,
+                  obscure: _obscureKey,
+                  errorText: _keyError,
+                  submitting: _submitting,
+                  onToggleObscure:
+                      () => setState(() => _obscureKey = !_obscureKey),
+                  onAccept: _acceptKey,
+                  onLater: _later,
+                )
+              else
+                _ContinueButton(onPressed: _accepted ? _openKeyStep : null),
               const SizedBox(height: 24),
             ],
           ),
@@ -147,6 +230,81 @@ class _ConsentCard extends StatelessWidget {
                 onPressed: onShowPolicy,
                 child: Text(l10n.privacyPolicyLink),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _KeySetupCard extends StatelessWidget {
+  const _KeySetupCard({
+    required this.controller,
+    required this.focusNode,
+    required this.obscure,
+    required this.errorText,
+    required this.submitting,
+    required this.onToggleObscure,
+    required this.onAccept,
+    required this.onLater,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final bool obscure;
+  final String? errorText;
+  final bool submitting;
+  final VoidCallback onToggleObscure;
+  final VoidCallback onAccept;
+  final VoidCallback onLater;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              l10n.onboardingKeyTitle,
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: controller,
+              focusNode: focusNode,
+              obscureText: obscure,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => onAccept(),
+              decoration: InputDecoration(
+                labelText: l10n.settingsApiKey,
+                hintText: 'rv_...',
+                errorText: errorText,
+                suffixIcon: IconButton(
+                  tooltip: l10n.settingsApiKey,
+                  onPressed: onToggleObscure,
+                  icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            ElevatedButton(
+              onPressed: submitting ? null : onAccept,
+              style: Theme.of(context).elevatedButtonTheme.style,
+              child: SizedBox(
+                height: 50,
+                child: Center(child: Text(l10n.onboardingKeyAction)),
+              ),
+            ),
+            TextButton(
+              onPressed: submitting ? null : onLater,
+              child: Text(l10n.onboardingLater),
             ),
           ],
         ),
