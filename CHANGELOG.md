@@ -169,8 +169,8 @@ the current tree.
 
 ### Tests
 
-- 907 tests passing at HEAD `bcd6273`; the format gate covers 168 files with 0
-  changed; the analyzer reports 0 issues.
+- 925 tests passing at the code tip `f129dca`; the format gate covers 169
+  files with 0 changed; the analyzer reports 0 issues.
 
 ## [1.0.0] - 2026-10-21
 

@@ -172,7 +172,7 @@ flutter test --no-pub
 dart format --output=none --set-exit-if-changed lib test
 ```
 
-Measured at HEAD `bcd6273`: **0 analyzer issues**, **907/907 tests passing**, and the format check covers **168 files with 0 changed**.
+Measured at the code tip `f129dca`: **0 analyzer issues**, **925/925 tests passing**, and the format check covers **169 files with 0 changed**.
 
 ## Project structure
 
