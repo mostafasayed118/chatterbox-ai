@@ -39,6 +39,8 @@
   "errorServer": "The model provider is having trouble. Try again shortly.",
   "errorReasoningBudget": "The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.",
   "retry": "Retry",
+  "regenerate": "Regenerate",
+  "editMessage": "Edit message",
   "stopGenerating": "Stop generating",
   "answerTruncated": "The answer was cut off at the token limit.",
   "imageNotShown": "Image not shown",

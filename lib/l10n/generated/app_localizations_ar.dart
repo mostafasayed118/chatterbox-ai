@@ -116,6 +116,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get retry => 'إعادة المحاولة';
 
   @override
+  String get regenerate => 'إعادة التوليد';
+
+  @override
+  String get editMessage => 'تعديل الرسالة';
+
+  @override
   String get stopGenerating => 'إيقاف التوليد';
 
   @override

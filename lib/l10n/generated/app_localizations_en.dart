@@ -121,6 +121,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retry => 'Retry';
 
   @override
+  String get regenerate => 'Regenerate';
+
+  @override
+  String get editMessage => 'Edit message';
+
+  @override
   String get stopGenerating => 'Stop generating';
 
   @override

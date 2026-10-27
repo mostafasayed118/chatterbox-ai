@@ -8,6 +8,7 @@ import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -119,6 +120,137 @@ void main() {
         isNot(contains('boom')),
         reason: 'the failed answer must not stay in the transcript',
       );
+    });
+
+    test('regenerate replaces a successful answer', () async {
+      final FakeAiService fake = FakeAiService();
+      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ChatNotifier notifier = container.read(chatProvider.notifier);
+
+      await notifier.send('hello');
+      fake.reply = const AiReply(content: 'a better answer');
+      await notifier.regenerate();
+
+      final ChatState state = container.read(chatProvider);
+      expect(fake.calls, hasLength(2));
+      expect(
+        state.messages.where((Message m) => m.isUser),
+        hasLength(1),
+        reason: 'regenerate must not duplicate the user turn',
+      );
+      expect(
+        state.messages.where((Message m) => m.role == MessageRole.assistant),
+        hasLength(1),
+        reason: 'the old answer must be replaced, not appended',
+      );
+      expect(state.messages.last.text, 'a better answer');
+      expect(state.isSending, isFalse);
+      expect(fake.calls.last.history, <AiTurn>[
+        const AiTurn(role: 'user', content: 'hello'),
+      ]);
+    });
+
+    test('regenerate replaces a failed answer', () async {
+      final FakeAiService fake = FakeAiService(
+        error: const AiException(AiErrorType.server, 'boom'),
+      );
+      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ChatNotifier notifier = container.read(chatProvider.notifier);
+
+      await notifier.send('hello');
+      expect(container.read(chatProvider).messages.last.isError, isTrue);
+
+      fake.error = null;
+      await notifier.regenerate();
+
+      final ChatState state = container.read(chatProvider);
+      expect(fake.calls, hasLength(2));
+      expect(state.messages.where((Message m) => m.isUser), hasLength(1));
+      expect(state.messages.last.role, MessageRole.assistant);
+      expect(state.messages.last.isError, isFalse);
+      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(
+        state.messages.map((Message m) => m.text),
+        isNot(contains('boom')),
+      );
+    });
+
+    test('edit replaces the user text and sends exactly one request', () async {
+      final FakeAiService fake = FakeAiService();
+      final ProviderContainer container = await buildChatContainer(
+        fake: fake,
+        extraOverrides: <Override>[
+          initialChatSnapshotProvider.overrideWithValue((
+            conversations: <Conversation>[
+              const Conversation(
+                id: 'thread',
+                messages: <Message>[
+                  Message(text: 'first question', role: MessageRole.user),
+                ],
+                updatedAtMs: 1,
+              ),
+            ],
+            activeId: 'thread',
+          )),
+        ],
+      );
+      final ChatNotifier notifier = container.read(chatProvider.notifier);
+
+      await notifier.editLastUserTurn('edited question');
+
+      expect(fake.calls, hasLength(1));
+      expect(fake.calls.single.history, <AiTurn>[
+        const AiTurn(role: 'user', content: 'edited question'),
+      ]);
+      final ChatState state = container.read(chatProvider);
+      expect(state.messages.first.role, MessageRole.user);
+      expect(state.messages.first.text, 'edited question');
+      expect(state.messages.where((Message m) => m.isUser), hasLength(1));
+      expect(state.messages.last.role, MessageRole.assistant);
+      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(state.isSending, isFalse);
+    });
+
+    test('edit is rejected when an assistant turn follows', () async {
+      final FakeAiService fake = FakeAiService();
+      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ChatNotifier notifier = container.read(chatProvider.notifier);
+
+      await notifier.send('hello');
+      await notifier.editLastUserTurn('changed');
+
+      expect(fake.calls, hasLength(1), reason: 'the guard must not re-send');
+      final ChatState state = container.read(chatProvider);
+      expect(state.messages, hasLength(2));
+      expect(state.messages.first.text, 'hello');
+      expect(state.messages.last.role, MessageRole.assistant);
+      expect(state.isSending, isFalse);
+    });
+
+    test('regenerate and edit are ignored while a request is active', () async {
+      final Completer<AiReply> gate = Completer<AiReply>();
+      final FakeAiService fake = FakeAiService(replyGate: gate);
+      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ChatNotifier notifier = container.read(chatProvider.notifier);
+
+      final Future<void> first = notifier.send('one');
+      await pumpEventQueue();
+      await notifier.regenerate();
+      await notifier.editLastUserTurn('changed');
+
+      expect(
+        fake.calls,
+        hasLength(1),
+        reason: 'one in-flight request only must reach the provider',
+      );
+
+      gate.complete(const AiReply(content: 'the answer'));
+      await first;
+
+      final ChatState state = container.read(chatProvider);
+      expect(state.messages, hasLength(2));
+      expect(state.messages.first.text, 'one');
+      expect(state.messages.last.text, 'the answer');
     });
 
     test(

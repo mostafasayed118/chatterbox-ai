@@ -37,6 +37,11 @@ class MessageList extends ConsumerWidget {
     final messages = ref.watch(
       chatProvider.select((ChatState state) => state.messages),
     );
+    // Only the start and end of a request change this, so the transcript does
+    // not rebuild per streamed token.
+    final isSending = ref.watch(
+      chatProvider.select((ChatState state) => state.isSending),
+    );
 
     if (messages.isEmpty) {
       return EmptyState(onPromptSelected: onPromptSelected);
@@ -64,6 +69,17 @@ class MessageList extends ConsumerWidget {
           key: ObjectKey(message),
           message: message,
           isLast: index == 1,
+          // A request in any thread holds the single in-flight slot, so the
+          // actions stay disabled until it ends.
+          onRegenerate:
+              isSending
+                  ? null
+                  : () => ref.read(chatProvider.notifier).regenerate(),
+          onEdit:
+              isSending
+                  ? null
+                  : (String text) =>
+                      ref.read(chatProvider.notifier).editLastUserTurn(text),
         );
       },
     );
