@@ -159,6 +159,59 @@ void main() {
         expect(PrefsConversationStore(prefs).loadAll().single.title, before);
       },
     );
+
+    test('a no-op rename keeps timestamp, order and stored bytes', () async {
+      final prefs = await mockPreferences();
+      final store = PrefsConversationStore(prefs);
+      const older = Conversation(
+        id: 'older',
+        title: 'Alpha',
+        updatedAtMs: 1,
+        messages: <Message>[],
+      );
+      const newer = Conversation(
+        id: 'newer',
+        title: 'Beta',
+        updatedAtMs: 2,
+        messages: <Message>[],
+      );
+      await store.saveAll(<Conversation>[older, newer]);
+      final container = await buildChatContainer(prefs: prefs);
+      final notifier = container.read(chatProvider.notifier);
+
+      expect(
+        container.read(chatProvider).conversations.map((c) => c.id),
+        <String>['newer', 'older'],
+      );
+      final rawBefore = prefs.getString(
+        ConversationStore.conversationKey(older.id),
+      );
+
+      final bool renamed =
+          await notifier.renameConversation(older.id, '  Alpha  ').done;
+
+      expect(renamed, isTrue);
+      final after = container.read(chatProvider);
+      expect(after.conversations.map((c) => c.id), <String>[
+        'newer',
+        'older',
+      ], reason: 'a no-op rename must not move the thread');
+      expect(
+        after.conversations.last.updatedAtMs,
+        1,
+        reason: 'a no-op rename must not restamp the thread',
+      );
+      expect(after.conversations.last.title, 'Alpha');
+      expect(
+        prefs.getString(ConversationStore.conversationKey(older.id)),
+        rawBefore,
+        reason: 'a no-op rename must not rewrite the stored record',
+      );
+      expect(PrefsConversationStore(prefs).loadAll().map((c) => c.id), <String>[
+        'newer',
+        'older',
+      ]);
+    });
   });
 
   group('conversation menu', () {

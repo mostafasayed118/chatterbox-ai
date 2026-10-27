@@ -134,8 +134,8 @@ class ConversationRepository {
   }
 
   /// Retitles [conversationId], keeping the thread active and its messages
-  /// intact. Returns [state] unchanged when [title] is blank or the thread is
-  /// gone.
+  /// intact. Returns [state] unchanged when [title] is blank, the thread is
+  /// gone, or the trimmed title already matches.
   ///
   /// The timestamp is bumped because the store fingerprints a record by its
   /// `updatedAtMs`; without a newer stamp the rename would look unchanged and
@@ -150,6 +150,7 @@ class ConversationRepository {
     if (trimmed.isEmpty) return state;
     final index = state.conversations.indexWhere((c) => c.id == conversationId);
     if (index == -1) return state;
+    if (state.conversations[index].title == trimmed) return state;
     final updated = state.conversations[index].copyWith(
       title: trimmed,
       updatedAtMs: nowMs(),

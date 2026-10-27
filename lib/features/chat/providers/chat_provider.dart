@@ -271,14 +271,19 @@ class ChatNotifier extends Notifier<ChatState> {
   ///
   /// Applies the state change immediately; await [ChatWrite.done] for whether
   /// the durable write succeeded. Blank titles are refused and leave both the
-  /// state and the stored record untouched.
+  /// state and the stored record untouched. A rename that does not change the
+  /// title is a successful no-op: no timestamp bump, no reorder and no write.
   ChatWrite renameConversation(String id, String title) {
     if (_disposed) return ChatWrite(Future<bool>.value(false));
     final trimmed = title.trim();
     if (trimmed.isEmpty || !_repository.contains(state, id)) {
       return ChatWrite(Future<bool>.value(false));
     }
+    final previous = state;
     state = _repository.renameConversation(state, id, trimmed);
+    if (identical(state, previous)) {
+      return ChatWrite(Future<bool>.value(true));
+    }
     return ChatWrite(_persistAsync());
   }
 
