@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/base_url.dart';
+import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -192,6 +193,69 @@ class SettingsEncryptionMigrationBanner extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The custom-instructions field sent as the request's `system` turn.
+class SettingsSystemPromptSection extends StatelessWidget {
+  const SettingsSystemPromptSection({
+    super.key,
+    required this.controller,
+    required this.focusNode,
+    required this.onSave,
+    required this.onClear,
+  });
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final VoidCallback onSave;
+  final VoidCallback? onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          l10n.settingsSystemPrompt,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.settingsSystemPromptHelp(SystemPromptNotifier.maxChars),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: controller,
+          focusNode: focusNode,
+          keyboardType: TextInputType.multiline,
+          textInputAction: TextInputAction.newline,
+          textCapitalization: TextCapitalization.sentences,
+          minLines: 3,
+          maxLines: 6,
+          maxLength: SystemPromptNotifier.maxChars,
+          decoration: InputDecoration(
+            labelText: l10n.settingsSystemPromptLabel,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            TextButton(
+              onPressed: onSave,
+              child: Text(l10n.settingsSystemPromptSave),
+            ),
+            TextButton(
+              onPressed: onClear,
+              child: Text(l10n.settingsSystemPromptClear),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

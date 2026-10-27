@@ -217,6 +217,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsEnvKeyInUse => 'A build-time key is in use.';
 
   @override
+  String get settingsSystemPrompt => 'Custom instructions';
+
+  @override
+  String get settingsSystemPromptLabel => 'System prompt';
+
+  @override
+  String settingsSystemPromptHelp(int max) {
+    return 'Sent at the start of every request, before your messages. Maximum $max characters.';
+  }
+
+  @override
+  String get settingsSystemPromptSave => 'Save prompt';
+
+  @override
+  String get settingsSystemPromptClear => 'Clear prompt';
+
+  @override
+  String get settingsSystemPromptSaved => 'Custom instructions saved';
+
+  @override
+  String get settingsSystemPromptCleared => 'Custom instructions cleared';
+
+  @override
   String get settingsModel => 'Model';
 
   @override
