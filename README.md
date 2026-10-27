@@ -214,6 +214,8 @@ The web build is a static SPA. Two hosting shapes work, and only these two are s
 
 Both need the same build output; only the "unknown path → app shell" behaviour differs.
 
+**Security headers:** `web/index.html` ships a `<meta http-equiv="Content-Security-Policy">` tag, and the splash script is the external `web/splash.js` (no inline script is required). The policy allows `https://www.gstatic.com/flutter-canvaskit/` because a plain `flutter build web --release` loads the CanvasKit engine from Flutter's CDN at runtime; building with `--no-web-resources-cdn` lets you drop that origin. Two protections are header-only and must be set by the host as HTTP response headers: `Content-Security-Policy: frame-ancestors 'none'` (a meta CSP ignores `frame-ancestors`) and `X-Content-Type-Options: nosniff`. Set both on every route that serves the app shell.
+
 **Windows icon is stock:** the Android, iOS, web (PWA + favicon) and macOS icons are all generated from the branded 1024 px source by `dart run flutter_launcher_icons`. The Windows `.ico` still carries the scaffold mark because `flutter_launcher_icons` does not list `windows: true`.
 
 ## Known limitations / not yet implemented
