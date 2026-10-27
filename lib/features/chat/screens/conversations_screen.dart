@@ -93,48 +93,53 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: <Widget>[
-          ConversationSearchField(
-            controller: _searchController,
-            hasQuery: hasQuery,
-            onChanged: _onQueryChanged,
-            onClear: _clearSearch,
-          ),
-          Expanded(
-            child:
-                filtered.isEmpty
-                    ? Center(
-                      child: Text(
-                        hasQuery ? l10n.noSearchResults : l10n.noConversations,
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: <Widget>[
+            ConversationSearchField(
+              controller: _searchController,
+              hasQuery: hasQuery,
+              onChanged: _onQueryChanged,
+              onClear: _clearSearch,
+            ),
+            Expanded(
+              child:
+                  filtered.isEmpty
+                      ? Center(
+                        child: Text(
+                          hasQuery
+                              ? l10n.noSearchResults
+                              : l10n.noConversations,
+                        ),
+                      )
+                      : ListView.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final conversation = filtered[index];
+                          return ConversationTile(
+                            conversation: conversation,
+                            isActive: conversation.id == activeId,
+                            dateLabel: formatConversationDate(
+                              locale,
+                              conversation.updatedAtMs,
+                              alwaysUse24HourFormat: alwaysUse24HourFormat,
+                            ),
+                            onDelete:
+                                () => _confirmDelete(context, conversation.id),
+                            onTap: () {
+                              ref
+                                  .read(chatProvider.notifier)
+                                  .open(conversation.id);
+                              Navigator.of(context).pop();
+                            },
+                          );
+                        },
                       ),
-                    )
-                    : ListView.separated(
-                      itemCount: filtered.length,
-                      separatorBuilder: (_, _) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final conversation = filtered[index];
-                        return ConversationTile(
-                          conversation: conversation,
-                          isActive: conversation.id == activeId,
-                          dateLabel: formatConversationDate(
-                            locale,
-                            conversation.updatedAtMs,
-                            alwaysUse24HourFormat: alwaysUse24HourFormat,
-                          ),
-                          onDelete:
-                              () => _confirmDelete(context, conversation.id),
-                          onTap: () {
-                            ref
-                                .read(chatProvider.notifier)
-                                .open(conversation.id);
-                            Navigator.of(context).pop();
-                          },
-                        );
-                      },
-                    ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
