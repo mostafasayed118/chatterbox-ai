@@ -225,6 +225,48 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('revoking consent blocks the stale save and later actions', (
+      tester,
+    ) async {
+      final MemoryKeyStore store = MemoryKeyStore();
+      await pumpOnboarding(tester, keyStore: store);
+      await openKeyStep(tester);
+      await tester.enterText(find.byType(TextField), 'rv_secret');
+
+      // Revoke consent after the key step opened. The frame has not rebuilt
+      // yet, so the stale Save button is still tappable: exactly the race the
+      // handler guard must refuse.
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text(enL10n.onboardingKeyAction));
+      await tester.pump();
+
+      expect(store.value, isNull);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+      expect(find.text(enL10n.onboardingKeyTitle), findsNothing);
+
+      // Accept again, reopen the key step, revoke, and try the stale Later.
+      await tester.tap(find.byType(Checkbox));
+      await tester.pump();
+      await tester.tap(find.text(enL10n.continueButton));
+      await tester.pump();
+      expect(find.text(enL10n.onboardingKeyTitle), findsOneWidget);
+
+      await tester.tap(find.byType(Checkbox));
+      await tester.tap(find.text(enL10n.onboardingLater));
+      await tester.pump();
+
+      expect(store.value, isNull);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+      expect(find.text('chat screen'), findsNothing);
+
+      // Continue is disabled again, so it cannot reopen the step either.
+      await tester.tap(find.text(enL10n.continueButton));
+      await tester.pump();
+      expect(find.text(enL10n.onboardingKeyTitle), findsNothing);
+      expect(prefs.getBool(OnboardingStatusNotifier.storageKey), isNull);
+    });
+
     testWidgets('the continue arrow mirrors in Arabic', (tester) async {
       await pumpOnboarding(tester, locale: const Locale('ar'));
 
