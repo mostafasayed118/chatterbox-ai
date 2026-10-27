@@ -306,6 +306,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteConversation => 'Delete chat';
 
   @override
+  String get renameConversation => 'Rename chat';
+
+  @override
+  String get conversationTitleLabel => 'Chat title';
+
+  @override
+  String get exportConversation => 'Export chat';
+
+  @override
   String get deleteConversationConfirm =>
       'Delete this chat? This cannot be undone.';
 

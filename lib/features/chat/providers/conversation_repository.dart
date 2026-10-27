@@ -133,6 +133,37 @@ class ConversationRepository {
     );
   }
 
+  /// Retitles [conversationId], keeping the thread active and its messages
+  /// intact. Returns [state] unchanged when [title] is blank or the thread is
+  /// gone.
+  ///
+  /// The timestamp is bumped because the store fingerprints a record by its
+  /// `updatedAtMs`; without a newer stamp the rename would look unchanged and
+  /// never reach disk. The thread moves to the front to match the order a
+  /// reload would produce.
+  ChatState renameConversation(
+    ChatState state,
+    String conversationId,
+    String title,
+  ) {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) return state;
+    final index = state.conversations.indexWhere((c) => c.id == conversationId);
+    if (index == -1) return state;
+    final updated = state.conversations[index].copyWith(
+      title: trimmed,
+      updatedAtMs: nowMs(),
+    );
+    final conversations = <Conversation>[...state.conversations]
+      ..removeAt(index);
+    conversations.insert(0, updated);
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: state.sendingConversationId,
+    );
+  }
+
   /// One empty thread, as after "delete all".
   ChatState restarted() {
     final fresh = freshConversation();

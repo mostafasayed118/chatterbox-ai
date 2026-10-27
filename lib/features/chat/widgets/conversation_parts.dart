@@ -51,6 +51,76 @@ Future<bool> confirmDeleteConversation(BuildContext context) async {
   return confirmed ?? false;
 }
 
+/// Asks for a new title for a saved thread, prefilled with [initialTitle].
+/// Returns the trimmed title, or null when the user cancels.
+Future<String?> showRenameConversationDialog(
+  BuildContext context, {
+  required String initialTitle,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _RenameConversationDialog(initialTitle: initialTitle),
+  );
+}
+
+class _RenameConversationDialog extends StatefulWidget {
+  const _RenameConversationDialog({required this.initialTitle});
+
+  final String initialTitle;
+
+  @override
+  State<_RenameConversationDialog> createState() =>
+      _RenameConversationDialogState();
+}
+
+class _RenameConversationDialogState extends State<_RenameConversationDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialTitle,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final title = _controller.text.trim();
+    if (title.isEmpty) return;
+    Navigator.of(context).pop(title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.renameConversation),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: InputDecoration(labelText: l10n.conversationTitleLabel),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _controller,
+          builder:
+              (BuildContext context, TextEditingValue value, Widget? _) =>
+                  TextButton(
+                    onPressed: value.text.trim().isEmpty ? null : _submit,
+                    child: Text(l10n.done),
+                  ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Search field above the saved-thread list.
 class ConversationSearchField extends StatelessWidget {
   const ConversationSearchField({
@@ -103,6 +173,8 @@ class ConversationTile extends StatelessWidget {
     required this.isActive,
     required this.dateLabel,
     required this.onDelete,
+    required this.onRename,
+    required this.onExport,
     required this.onTap,
   });
 
@@ -110,6 +182,8 @@ class ConversationTile extends StatelessWidget {
   final bool isActive;
   final String dateLabel;
   final VoidCallback onDelete;
+  final VoidCallback onRename;
+  final VoidCallback onExport;
   final VoidCallback onTap;
 
   @override
@@ -128,12 +202,70 @@ class ConversationTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: dateLabel.isEmpty ? null : Text(dateLabel),
-      trailing: IconButton(
-        tooltip: l10n.deleteConversation,
-        onPressed: onDelete,
-        icon: Icon(Icons.delete_outline, color: colors.error),
+      trailing: PopupMenuButton<_ConversationAction>(
+        tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+        onSelected: (action) {
+          switch (action) {
+            case _ConversationAction.rename:
+              onRename();
+            case _ConversationAction.export:
+              onExport();
+            case _ConversationAction.delete:
+              onDelete();
+          }
+        },
+        itemBuilder:
+            (context) => <PopupMenuEntry<_ConversationAction>>[
+              PopupMenuItem<_ConversationAction>(
+                value: _ConversationAction.rename,
+                child: _ConversationMenuItem(
+                  icon: Icons.edit_outlined,
+                  label: l10n.renameConversation,
+                ),
+              ),
+              PopupMenuItem<_ConversationAction>(
+                value: _ConversationAction.export,
+                child: _ConversationMenuItem(
+                  icon: Icons.copy_all_outlined,
+                  label: l10n.exportConversation,
+                ),
+              ),
+              PopupMenuItem<_ConversationAction>(
+                value: _ConversationAction.delete,
+                child: _ConversationMenuItem(
+                  icon: Icons.delete_outline,
+                  label: l10n.deleteConversation,
+                  color: colors.error,
+                ),
+              ),
+            ],
       ),
       onTap: onTap,
+    );
+  }
+}
+
+enum _ConversationAction { rename, export, delete }
+
+class _ConversationMenuItem extends StatelessWidget {
+  const _ConversationMenuItem({
+    required this.icon,
+    required this.label,
+    this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label, style: TextStyle(color: color))),
+      ],
     );
   }
 }

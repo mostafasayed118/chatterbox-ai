@@ -267,6 +267,21 @@ class ChatNotifier extends Notifier<ChatState> {
     return ChatWrite(_persistAsync());
   }
 
+  /// Retitles a saved thread.
+  ///
+  /// Applies the state change immediately; await [ChatWrite.done] for whether
+  /// the durable write succeeded. Blank titles are refused and leave both the
+  /// state and the stored record untouched.
+  ChatWrite renameConversation(String id, String title) {
+    if (_disposed) return ChatWrite(Future<bool>.value(false));
+    final trimmed = title.trim();
+    if (trimmed.isEmpty || !_repository.contains(state, id)) {
+      return ChatWrite(Future<bool>.value(false));
+    }
+    state = _repository.renameConversation(state, id, trimmed);
+    return ChatWrite(_persistAsync());
+  }
+
   /// Removes every saved thread and starts over.
   ///
   /// The store clear is awaited so a legacy whole-history blob cannot survive,

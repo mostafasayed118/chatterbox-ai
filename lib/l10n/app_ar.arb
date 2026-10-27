@@ -115,6 +115,9 @@
   "noConversations": "لا توجد محادثات بعد",
   "chatLimitReached": "وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.",
   "deleteConversation": "حذف المحادثة",
+  "renameConversation": "إعادة تسمية المحادثة",
+  "conversationTitleLabel": "عنوان المحادثة",
+  "exportConversation": "تصدير المحادثة",
   "deleteConversationConfirm": "تحذف المحادثة دي؟ مش هينفع ترجع تاني.",
   "conversationUntitled": "محادثة جديدة",
 
