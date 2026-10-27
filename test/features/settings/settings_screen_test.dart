@@ -98,6 +98,7 @@ void main() {
     ConversationStore? conversationStore,
     bool initialKeyFailure = false,
     bool initialMigrationFailure = false,
+    double bottomInset = 0,
   }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
@@ -128,10 +129,23 @@ void main() {
         child: MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: SettingsScreen(
-            extraTiles:
-                extraTiles ??
-                const <Widget>[ChatDataTile(), ReminderSettingsTile()],
+          home: Builder(
+            builder:
+                (BuildContext context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    padding: MediaQuery.paddingOf(
+                      context,
+                    ).copyWith(bottom: bottomInset),
+                    viewPadding: MediaQuery.viewPaddingOf(
+                      context,
+                    ).copyWith(bottom: bottomInset),
+                  ),
+                  child: SettingsScreen(
+                    extraTiles:
+                        extraTiles ??
+                        const <Widget>[ChatDataTile(), ReminderSettingsTile()],
+                  ),
+                ),
           ),
         ),
       ),
@@ -369,6 +383,22 @@ void main() {
 
       expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
     });
+
+    testWidgets(
+      'the settings list keeps its last row above the system nav bar',
+      (tester) async {
+        await pumpSettings(tester, bottomInset: 48);
+
+        final ListView list = tester.widget<ListView>(
+          find.ancestor(
+            of: find.text(enL10n.settingsSecurityNote),
+            matching: find.byType(ListView),
+          ),
+        );
+
+        expect(list.padding, const EdgeInsets.fromLTRB(16, 16, 16, 64));
+      },
+    );
 
     testWidgets('hides the migration banner when encryption completed', (
       tester,

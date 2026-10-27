@@ -219,11 +219,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final selectedModel = ref.watch(effectiveModelProvider);
     final themeMode = ref.watch(themeProvider);
     final bool migrationFailed = ref.watch(conversationMigrationFailedProvider);
+    final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
         children: <Widget>[
           if (migrationFailed) ...<Widget>[
             SettingsEncryptionMigrationBanner(

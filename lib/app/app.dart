@@ -16,6 +16,7 @@ import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class MyApp extends ConsumerStatefulWidget {
@@ -49,8 +50,19 @@ class _MyAppState extends ConsumerState<MyApp> {
       // Below Localizations, above the Navigator: the recovery gate can use
       // the generated strings, and failures are reported even when settings or
       // a popup route is current.
-      builder:
-          (context, child) => RecoveryCodeGate(
+      builder: (context, child) {
+        final bool isDark = Theme.of(context).brightness == Brightness.dark;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+            statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarIconBrightness:
+                isDark ? Brightness.light : Brightness.dark,
+          ),
+          child: RecoveryCodeGate(
             child: PersistenceFailureListener(
               messengerKey: _scaffoldMessengerKey,
               child: ReminderReconciler(
@@ -58,6 +70,8 @@ class _MyAppState extends ConsumerState<MyApp> {
               ),
             ),
           ),
+        );
+      },
       // NOTE: this build runs ABOVE the MaterialApp, so AppLocalizations is not
       // in scope here - `onGenerateTitle` is the hook that runs below the
       // delegates with a context that can resolve them.

@@ -9,8 +9,11 @@ import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/storage/secret_wrap.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
 import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -114,5 +117,53 @@ void main() {
 
     expect(find.text(enL10n.recoveryCodeTitle), findsNothing);
     expect(find.byType(OnboardingScreen), findsOneWidget);
+  });
+
+  group('system bar appearance', () {
+    final Finder rootStyle = find.byWidgetPredicate(
+      (Widget w) =>
+          w is AnnotatedRegion<SystemUiOverlayStyle> &&
+          w.value.systemNavigationBarIconBrightness != null,
+    );
+
+    testWidgets('light theme uses dark system bar icons', (tester) async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
+
+      await pumpApp(
+        tester,
+        prefs,
+        service: FakeAiService(models: FakeAiService.widgetModels),
+      );
+      await tester.pump();
+
+      expect(rootStyle, findsOneWidget);
+      final SystemUiOverlayStyle style =
+          tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(rootStyle).value;
+      expect(style.statusBarIconBrightness, Brightness.dark);
+      expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+      expect(style.statusBarColor, Colors.transparent);
+      expect(style.systemNavigationBarColor, Colors.transparent);
+    });
+
+    testWidgets('dark theme uses light system bar icons', (tester) async {
+      final SharedPreferences prefs = await _prefsWith(<String, Object>{
+        ThemeNotifier.storageKey: 'dark',
+      });
+
+      await pumpApp(
+        tester,
+        prefs,
+        service: FakeAiService(models: FakeAiService.widgetModels),
+      );
+      await tester.pump();
+
+      expect(rootStyle, findsOneWidget);
+      final SystemUiOverlayStyle style =
+          tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(rootStyle).value;
+      expect(style.statusBarIconBrightness, Brightness.light);
+      expect(style.systemNavigationBarIconBrightness, Brightness.light);
+      expect(style.statusBarColor, Colors.transparent);
+      expect(style.systemNavigationBarColor, Colors.transparent);
+    });
   });
 }
