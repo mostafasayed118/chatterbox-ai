@@ -98,6 +98,8 @@
   "settingsSystemPromptClear": "Clear prompt",
   "settingsSystemPromptSaved": "Custom instructions saved",
   "settingsSystemPromptCleared": "Custom instructions cleared",
+  "settingsMaxTokens": "Answer length limit",
+  "settingsMaxTokensHelp": "The most tokens the model may return in one answer. Higher limits allow longer replies.",
   "settingsModel": "Model",
   "modelCapabilityVision": "Vision",
   "modelCapabilityReasoning": "Reasoning",

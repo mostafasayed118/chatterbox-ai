@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/ai/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
@@ -770,6 +771,82 @@ void main() {
       await tester.pump();
 
       expect(field.controller!.text.length, SystemPromptNotifier.maxChars);
+    });
+
+    testWidgets('the answer length control reflects the stored budget', (
+      tester,
+    ) async {
+      await prefs.setInt(MaxTokensNotifier.storageKey, 2048);
+      await pumpSettings(tester);
+
+      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+
+      expect(control.selected, <int>{2048});
+      expect(
+        control.segments
+            .map((ButtonSegment<int> segment) => segment.value)
+            .toList(),
+        MaxTokensNotifier.allowedValues,
+      );
+    });
+
+    testWidgets('the answer length control defaults to 1024 when unset', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+
+      expect(control.selected, <int>{1024});
+    });
+
+    testWidgets('changing the answer length persists the new budget', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.ensureVisible(find.text('4096'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('4096'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(maxTokensProvider), 4096);
+      expect(prefs.getInt(MaxTokensNotifier.storageKey), 4096);
+    });
+
+    testWidgets('a failed answer length write reverts and reports it', (
+      tester,
+    ) async {
+      final (SharedPreferences failingPrefs, _ControllablePrefsStore store) =
+          await _failingPrefs();
+      await failingPrefs.setInt(MaxTokensNotifier.storageKey, 1024);
+      final ProviderContainer container = await pumpSettings(
+        tester,
+        preferences: failingPrefs,
+      );
+      store.failWrites = true;
+
+      await tester.ensureVisible(find.text('2048'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('2048'));
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(maxTokensProvider),
+        1024,
+        reason: 'the control must not keep a value the disk rejected',
+      );
+      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
+        find.byType(SegmentedButton<int>),
+      );
+      expect(control.selected, <int>{1024});
+      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
+
+      await drainSnackBar(tester);
     });
 
     testWidgets('enabling the reminder schedules the localized copy', (

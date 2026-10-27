@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/ai/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
@@ -195,6 +196,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _showSnack(l10n.persistenceFailed);
   }
 
+  Future<void> _setMaxTokens(int tokens) async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool saved = await ref
+        .read(maxTokensProvider.notifier)
+        .select(tokens);
+    if (!mounted || saved) return;
+    _showSnack(l10n.persistenceFailed);
+  }
+
   Future<void> _saveSystemPrompt() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool saved = await ref
@@ -319,6 +329,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 4),
           Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 16),
+          SettingsMaxTokensSection(
+            value: ref.watch(maxTokensProvider),
+            onChanged: _setMaxTokens,
+          ),
           const SizedBox(height: 16),
           SettingsThemeSection(mode: themeMode, onChanged: _setTheme),
           const SizedBox(height: 16),

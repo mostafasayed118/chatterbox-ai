@@ -554,6 +554,18 @@ abstract class AppLocalizations {
   /// **'Custom instructions cleared'**
   String get settingsSystemPromptCleared;
 
+  /// No description provided for @settingsMaxTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer length limit'**
+  String get settingsMaxTokens;
+
+  /// No description provided for @settingsMaxTokensHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'The most tokens the model may return in one answer. Higher limits allow longer replies.'**
+  String get settingsMaxTokensHelp;
+
   /// No description provided for @settingsModel.
   ///
   /// In en, this message translates to:

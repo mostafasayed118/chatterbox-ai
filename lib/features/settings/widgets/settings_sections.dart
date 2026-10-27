@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/base_url.dart';
+import 'package:chat_ai_app/core/ai/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -254,6 +255,47 @@ class SettingsSystemPromptSection extends StatelessWidget {
               child: Text(l10n.settingsSystemPromptClear),
             ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The output-token budget picker.
+class SettingsMaxTokensSection extends StatelessWidget {
+  const SettingsMaxTokensSection({
+    super.key,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          l10n.settingsMaxTokens,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.settingsMaxTokensHelp,
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        SegmentedButton<int>(
+          segments: <ButtonSegment<int>>[
+            for (final int tokens in MaxTokensNotifier.allowedValues)
+              ButtonSegment<int>(value: tokens, label: Text('$tokens')),
+          ],
+          selected: <int>{value},
+          onSelectionChanged: (selection) => onChanged(selection.first),
         ),
       ],
     );

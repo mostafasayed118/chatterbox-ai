@@ -249,6 +249,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsSystemPromptCleared => 'تم مسح التعليمات المخصصة';
 
   @override
+  String get settingsMaxTokens => 'حد طول الإجابة';
+
+  @override
+  String get settingsMaxTokensHelp =>
+      'أقصى عدد رموز ممكن الموديل يرجعها في إجابة واحدة. الحدود الأعلى بتسمح بردود أطول.';
+
+  @override
   String get settingsModel => 'الموديل';
 
   @override
