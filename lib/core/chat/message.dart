@@ -1,6 +1,12 @@
 /// Who produced a chat message.
 enum MessageRole { user, assistant }
 
+/// Hard cap on the text of one user turn.
+///
+/// The composer and the edit dialog enforce it, and the chat provider refuses
+/// an oversized replacement so a pasted novel can never reach the backend.
+const int kMaxMessageChars = 8000;
+
 /// Synthetic errors the app itself produces, as opposed to free text that came
 /// back from the provider. The chat layer has no `BuildContext`, so it tags the
 /// failure and the UI renders the localized copy.

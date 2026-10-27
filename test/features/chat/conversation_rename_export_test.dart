@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/providers/conversation_export.dart';
 import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,13 +16,22 @@ import '../../helpers/chat_container.dart';
 import '../../helpers/l10n.dart';
 
 class _FakeClipboardService implements ClipboardService {
+  _FakeClipboardService({this.result = true});
+
   final List<String> copied = <String>[];
+  final bool result;
 
   @override
   Future<bool> setText(String text) async {
     copied.add(text);
-    return true;
+    return result;
   }
+}
+
+class _ThrowingClipboardService implements ClipboardService {
+  @override
+  Future<bool> setText(String text) async =>
+      throw PlatformException(code: 'clipboard-unavailable');
 }
 
 Message _user(String text) => Message(text: text, role: MessageRole.user);
@@ -282,6 +292,54 @@ void main() {
       expect(find.text('Discarded'), findsNothing);
     });
 
+    testWidgets(
+      'an untitled thread starts empty and cannot save the fallback title',
+      (tester) async {
+        final prefs = await mockPreferences();
+        final seeded = Conversation(
+          id: 'c1',
+          updatedAtMs: 1,
+          messages: <Message>[_user('hello')],
+        );
+        final container = await _pumpScreen(
+          tester,
+          prefs: prefs,
+          conversations: <Conversation>[seeded],
+        );
+        final String rawBefore =
+            prefs.getString(ConversationStore.conversationKey(seeded.id))!;
+
+        await _openTileMenu(tester);
+        await _openRenameDialog(tester);
+
+        final field = _dialogField();
+        expect(
+          tester.widget<TextField>(field).controller!.text,
+          isEmpty,
+          reason: 'the localized fallback is not the real title',
+        );
+        final TextButton done = tester.widget<TextButton>(
+          find.widgetWithText(TextButton, enL10n.done),
+        );
+        expect(done.onPressed, isNull, reason: 'Done is disabled while empty');
+
+        await tester.tap(find.widgetWithText(TextButton, enL10n.done));
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(find.widgetWithText(TextButton, enL10n.cancel));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        expect(container.read(chatProvider).active!.title, isNull);
+        expect(PrefsConversationStore(prefs).loadAll().single.title, isNull);
+        expect(
+          prefs.getString(ConversationStore.conversationKey(seeded.id)),
+          rawBefore,
+          reason: 'pressing Done on an untitled thread must write nothing',
+        );
+      },
+    );
+
     testWidgets('export copies the transcript Markdown and confirms it', (
       tester,
     ) async {
@@ -311,6 +369,69 @@ void main() {
         '# Trip plan\n\n## You\nPlan a trip\n\n## Assistant\nSure!',
       ]);
       expect(find.text(enL10n.copiedToClipboard), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a refused export reports the failure', (tester) async {
+      final prefs = await mockPreferences();
+      final clipboard = _FakeClipboardService(result: false);
+      final seeded = Conversation(
+        id: 'c1',
+        title: 'Trip plan',
+        updatedAtMs: 1,
+        messages: <Message>[_user('Plan a trip')],
+      );
+      await _pumpScreen(
+        tester,
+        prefs: prefs,
+        conversations: <Conversation>[seeded],
+        extraOverrides: <Override>[
+          clipboardServiceProvider.overrideWithValue(clipboard),
+        ],
+      );
+
+      await _openTileMenu(tester);
+      await tester.tap(find.text(enL10n.exportConversation));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text(enL10n.copyFailed), findsOneWidget);
+      expect(find.text(enL10n.copiedToClipboard), findsNothing);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('a throwing export is contained and reported', (tester) async {
+      final prefs = await mockPreferences();
+      final seeded = Conversation(
+        id: 'c1',
+        title: 'Trip plan',
+        updatedAtMs: 1,
+        messages: <Message>[_user('Plan a trip')],
+      );
+      await _pumpScreen(
+        tester,
+        prefs: prefs,
+        conversations: <Conversation>[seeded],
+        extraOverrides: <Override>[
+          clipboardServiceProvider.overrideWithValue(
+            _ThrowingClipboardService(),
+          ),
+        ],
+      );
+
+      await _openTileMenu(tester);
+      await tester.tap(find.text(enL10n.exportConversation));
+      await tester.pump();
+      await tester.pump();
+
+      // Reaching these assertions proves no async error escaped the handler.
+      expect(tester.takeException(), isNull);
+      expect(find.text(enL10n.copyFailed), findsOneWidget);
+      expect(find.text(enL10n.copiedToClipboard), findsNothing);
 
       await tester.pump(const Duration(seconds: 5));
       await tester.pump(const Duration(seconds: 1));

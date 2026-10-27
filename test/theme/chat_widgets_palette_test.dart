@@ -15,7 +15,7 @@ void main() {
         home: const Scaffold(
           body: MessageBubble(
             message: Message(text: 'answer', role: MessageRole.assistant),
-            isLast: true,
+            isLastAssistant: true,
           ),
         ),
       ),

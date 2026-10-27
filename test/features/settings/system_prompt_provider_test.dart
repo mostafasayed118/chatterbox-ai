@@ -65,6 +65,60 @@ void main() {
     expect(prefs.getString(SystemPromptNotifier.storageKey), isNull);
   });
 
+  test('save clamps the prompt to the 4,000 character cap', () async {
+    final SharedPreferences prefs = await prefsWith(<String, Object>{});
+    final ProviderContainer container = containerFor(prefs);
+    final String oversized = 'x' * (SystemPromptNotifier.maxChars + 500);
+
+    expect(
+      await container.read(systemPromptProvider.notifier).save(oversized),
+      isTrue,
+    );
+
+    expect(
+      container.read(systemPromptProvider).length,
+      SystemPromptNotifier.maxChars,
+    );
+    expect(
+      prefs.getString(SystemPromptNotifier.storageKey)!.length,
+      SystemPromptNotifier.maxChars,
+    );
+  });
+
+  test('build clamps a stored prompt that exceeds the cap', () async {
+    final SharedPreferences prefs = await prefsWith(<String, Object>{
+      SystemPromptNotifier.storageKey:
+          'y' * (SystemPromptNotifier.maxChars + 1),
+    });
+
+    expect(
+      containerFor(prefs).read(systemPromptProvider).length,
+      SystemPromptNotifier.maxChars,
+    );
+  });
+
+  test('clamping never splits a surrogate pair', () async {
+    final SharedPreferences prefs = await prefsWith(<String, Object>{});
+    final ProviderContainer container = containerFor(prefs);
+    final String emoji = String.fromCharCode(0x1F600);
+    final String prompt =
+        '${'a' * (SystemPromptNotifier.maxChars - 1)}$emoji tail';
+
+    expect(
+      await container.read(systemPromptProvider.notifier).save(prompt),
+      isTrue,
+    );
+
+    final String saved = container.read(systemPromptProvider);
+    expect(saved.length, SystemPromptNotifier.maxChars - 1);
+    final int last = saved.codeUnitAt(saved.length - 1);
+    expect(
+      last >= 0xD800 && last <= 0xDBFF,
+      isFalse,
+      reason: 'a lone high surrogate would corrupt the request body',
+    );
+  });
+
   test('a refused write rolls back to the stored prompt', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final _RefusingPrefsStore store = _RefusingPrefsStore();

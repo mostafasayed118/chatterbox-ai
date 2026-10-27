@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
@@ -191,6 +192,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   obscure: _obscureKey,
                   errorText: _keyError,
                   submitting: _submitting,
+                  // The web build keeps the key in memory only, so the key
+                  // step must say so instead of promising a restart-safe save.
+                  sessionOnly: ref.read(keyStoreProvider).isSessionOnly,
                   onToggleObscure:
                       () => setState(() => _obscureKey = !_obscureKey),
                   onAccept: _acceptKey,
@@ -272,6 +276,7 @@ class _KeySetupCard extends StatelessWidget {
     required this.obscure,
     required this.errorText,
     required this.submitting,
+    required this.sessionOnly,
     required this.onToggleObscure,
     required this.onAccept,
     required this.onLater,
@@ -282,6 +287,9 @@ class _KeySetupCard extends StatelessWidget {
   final bool obscure;
   final String? errorText;
   final bool submitting;
+
+  /// Whether the store keeps the key for this process only (the web build).
+  final bool sessionOnly;
   final VoidCallback onToggleObscure;
   final VoidCallback onAccept;
   final VoidCallback onLater;
@@ -320,6 +328,13 @@ class _KeySetupCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (sessionOnly) ...[
+              const SizedBox(height: 8),
+              Text(
+                l10n.settingsSavedForSession,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: submitting ? null : onAccept,

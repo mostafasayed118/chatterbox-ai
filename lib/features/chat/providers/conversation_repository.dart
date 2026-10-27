@@ -188,6 +188,10 @@ class ConversationRepository {
   ///
   /// Takes an explicit id rather than "the active thread": a reply must land in
   /// the thread that asked for it even if the user has switched threads.
+  ///
+  /// [rederiveTitle] forces the title to follow the new first user turn even
+  /// when a title is already stored. Only editing the first turn needs it: the
+  /// stored title was derived from the text that just changed.
   ChatState apply(
     ChatState state,
     String conversationId,
@@ -195,6 +199,7 @@ class ConversationRepository {
     bool claimSending = false,
     bool releaseSending = false,
     bool clearTitle = false,
+    bool rederiveTitle = false,
   }) {
     final conversations = <Conversation>[...state.conversations];
     final index = conversations.indexWhere((c) => c.id == conversationId);
@@ -207,6 +212,8 @@ class ConversationRepository {
         title:
             clearTitle
                 ? null
+                : rederiveTitle
+                ? Conversation.titleFrom(messages)
                 : (conversation.title ?? Conversation.titleFrom(messages)),
         clearTitle: clearTitle,
         updatedAtMs: nowMs(),

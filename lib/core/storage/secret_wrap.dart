@@ -156,7 +156,9 @@ class KeyWrap {
 
   /// [wrap] with the key derivation moved off the UI isolate where possible.
   ///
-  /// The envelope is byte-identical to [wrap] for the same key and secret.
+  /// The envelope is format-compatible with [wrap]: both produce the same
+  /// fields from the same key and secret. Fresh salt and nonce make the bytes
+  /// differ between calls, so only cross sync/async unwrap proves compatibility.
   Future<String> wrapAsync(Uint8List key, String secret) async {
     final String? canonical = normalizeRecoveryCode(secret);
     if (canonical == null) {
@@ -201,8 +203,10 @@ class KeyWrap {
 
   /// [wrapSecret] with the key derivation moved off the UI isolate.
   ///
-  /// The envelope is byte-identical to [wrapSecret] for the same key and
-  /// passphrase.
+  /// The envelope is format-compatible with [wrapSecret]: both produce the
+  /// same fields from the same key and passphrase. Fresh salt and nonce make
+  /// the bytes differ between calls, so only cross sync/async unwrap proves
+  /// compatibility.
   Future<String> wrapSecretAsync(Uint8List key, String secret) async {
     if (!isValidPassphrase(secret)) {
       throw ArgumentError.value(

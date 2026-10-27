@@ -73,6 +73,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get copiedToClipboard => 'تم النسخ';
 
   @override
+  String get copyFailed => 'تعذّر النسخ إلى الحافظة.';
+
+  @override
   String get sendMessage => 'إرسال الرسالة';
 
   @override

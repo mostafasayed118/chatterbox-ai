@@ -88,6 +88,38 @@ void main() {
     expect(ar.settingsSavedForSession, isNot(en.settingsSavedForSession));
   });
 
+  test('every string added in this wave is non-empty in Arabic', () {
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    final List<String> added = <String>[
+      ar.onboardingKeyTitle,
+      ar.onboardingKeyAction,
+      ar.onboardingLater,
+      ar.onboardingKeyRequired,
+      ar.onboardingKeyInvalid,
+      ar.regenerate,
+      ar.editMessage,
+      ar.settingsSystemPrompt,
+      ar.settingsSystemPromptLabel,
+      ar.settingsSystemPromptHelp(4000),
+      ar.settingsSystemPromptSave,
+      ar.settingsSystemPromptClear,
+      ar.settingsSystemPromptSaved,
+      ar.settingsSystemPromptCleared,
+      ar.settingsMaxTokens,
+      ar.settingsMaxTokensHelp,
+      ar.renameConversation,
+      ar.conversationTitleLabel,
+      ar.exportConversation,
+      ar.settingsSavedForSession,
+      ar.copyFailed,
+    ];
+
+    for (final String value in added) {
+      expect(value, isNotEmpty);
+    }
+  });
+
   test('every localization key exists in both ARB files', () {
     Set<String> keys(String path) {
       final Object? decoded = jsonDecode(File(path).readAsStringSync());

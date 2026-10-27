@@ -1,5 +1,8 @@
+import 'package:chat_ai_app/features/chat/widgets/composer.dart'
+    show kMaxComposerChars;
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Shared compact icon action used under the newest turn.
 ///
@@ -111,7 +114,9 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
 
   void _submit() {
     final String edited = _controller.text.trim();
-    if (edited.isEmpty) return;
+    // The field enforces the cap, but a controller set programmatically must
+    // not be able to submit an over-long replacement either.
+    if (edited.isEmpty || edited.length > kMaxComposerChars) return;
     Navigator.of(context).pop(edited);
   }
 
@@ -125,9 +130,16 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
         autofocus: true,
         minLines: 1,
         maxLines: 5,
+        // The same hard cap as the composer: editing must not accept text the
+        // composer itself would refuse.
+        maxLength: kMaxComposerChars,
+        maxLengthEnforcement: MaxLengthEnforcement.enforced,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(hintText: l10n.messageInput),
+        decoration: InputDecoration(
+          hintText: l10n.messageInput,
+          counterText: '',
+        ),
       ),
       actions: <Widget>[
         TextButton(

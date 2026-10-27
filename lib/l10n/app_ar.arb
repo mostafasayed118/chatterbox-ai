@@ -24,6 +24,7 @@
   "thinking": "بفكّر",
   "copyMessage": "نسخ الرسالة",
   "copiedToClipboard": "تم النسخ",
+  "copyFailed": "تعذّر النسخ إلى الحافظة.",
   "sendMessage": "إرسال الرسالة",
   "clearConversation": "مسح المحادثة",
   "toggleDarkMode": "تبديل الوضع الليلي",

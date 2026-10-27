@@ -23,7 +23,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('ChatNotifier output budget', () {
-    for (final int value in MaxTokensNotifier.allowedValues) {
+    for (final int value in <int>[512, 1024, 2048, 4096]) {
       test('a stored $value budget reaches the backend', () async {
         final SharedPreferences prefs = await mockPreferences();
         await prefs.setInt(MaxTokensNotifier.storageKey, value);
@@ -79,7 +79,7 @@ void main() {
   });
 
   group('the selected budget reaches the HTTP body', () {
-    for (final int value in MaxTokensNotifier.allowedValues) {
+    for (final int value in <int>[512, 1024, 2048, 4096]) {
       test('$value is encoded as max_tokens', () async {
         String? body;
         final RiverAiService service = RiverAiService(

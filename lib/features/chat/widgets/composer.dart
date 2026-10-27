@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/chat/message.dart' show kMaxMessageChars;
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
@@ -7,7 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Hard cap on a single message, so a pasted novel cannot be sent.
-const int kMaxComposerChars = 8000;
+const int kMaxComposerChars = kMaxMessageChars;
 
 /// Clears the transcript only after the user confirms: the empty state was
 /// reachable from one mis-tap on the trash icon.

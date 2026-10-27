@@ -22,6 +22,11 @@ void main() {
     return container;
   }
 
+  test('the allowed set and default are the documented values', () {
+    expect(MaxTokensNotifier.allowedValues, <int>[512, 1024, 2048, 4096]);
+    expect(AiDefaults.maxTokens, 1024);
+  });
+
   test('the budget defaults to AiDefaults.maxTokens when unset', () async {
     final SharedPreferences prefs = await prefsWith(<String, Object>{});
     final ProviderContainer container = containerFor(prefs);
@@ -29,7 +34,7 @@ void main() {
     expect(container.read(maxTokensProvider), AiDefaults.maxTokens);
   });
 
-  for (final int value in MaxTokensNotifier.allowedValues) {
+  for (final int value in <int>[512, 1024, 2048, 4096]) {
     test('a stored $value is restored', () async {
       final SharedPreferences prefs = await prefsWith(<String, Object>{
         MaxTokensNotifier.storageKey: value,
@@ -44,7 +49,7 @@ void main() {
     final SharedPreferences prefs = await prefsWith(<String, Object>{});
     final ProviderContainer container = containerFor(prefs);
 
-    for (final int value in MaxTokensNotifier.allowedValues) {
+    for (final int value in <int>[512, 1024, 2048, 4096]) {
       expect(
         await container.read(maxTokensProvider.notifier).select(value),
         isTrue,

@@ -46,6 +46,15 @@ class MessageList extends ConsumerWidget {
     if (messages.isEmpty) {
       return EmptyState(onPromptSelected: onPromptSelected);
     }
+    // Edit belongs to the last user turn and Regenerate to the last answer;
+    // after a normal reply those are two different bubbles. Taking the newest
+    // message for both made Edit unreachable in every finished thread.
+    final int lastUserIndex = messages.lastIndexWhere(
+      (Message message) => message.isUser,
+    );
+    final int lastAssistantIndex = messages.lastIndexWhere(
+      (Message message) => !message.isUser,
+    );
     return ListView.builder(
       reverse: true,
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -62,13 +71,15 @@ class MessageList extends ConsumerWidget {
         // reverse:true renders builder index 0 at the bottom, so the newest
         // message must be taken from the end of the list or it lands
         // off-screen.
-        final Message message = messages[messages.length - index];
+        final int messageIndex = messages.length - index;
+        final Message message = messages[messageIndex];
         return MessageBubble(
           // Keys by message identity so appended bubbles do not shift the
           // element<->message mapping.
           key: ObjectKey(message),
           message: message,
-          isLast: index == 1,
+          isLastAssistant: messageIndex == lastAssistantIndex,
+          isLastUser: messageIndex == lastUserIndex,
           // A request in any thread holds the single in-flight slot, so the
           // actions stay disabled until it ends.
           onRegenerate:
