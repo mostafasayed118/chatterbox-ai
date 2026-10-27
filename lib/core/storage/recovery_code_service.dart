@@ -89,7 +89,7 @@ class RecoveryCodeService {
     final String? canonical = normalizeRecoveryCode(code);
     if (canonical == null) return false;
     try {
-      final String wrapped = keyWrap.wrap(active.key, canonical);
+      final String wrapped = await keyWrap.wrapAsync(active.key, canonical);
       return await store.saveWrapped(wrapped);
     } on Object {
       // Never surface key or code material; the UI only needs to retry.
@@ -122,7 +122,10 @@ Future<bool> restoreConversationKeyFromCode({
 }) async {
   final String? wrapped = RecoveryCodeStore(preferences).wrapped;
   if (wrapped == null) return false;
-  final Uint8List? key = (keyWrap ?? KeyWrap()).unwrap(wrapped, code);
+  final Uint8List? key = await (keyWrap ?? KeyWrap()).unwrapAsync(
+    wrapped,
+    code,
+  );
   if (key == null) return false;
   // A stale envelope can outlive a regenerated key. Prove the candidate opens
   // the saved ciphertext before overwriting the live key; otherwise a stale

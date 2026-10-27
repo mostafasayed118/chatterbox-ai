@@ -86,7 +86,7 @@ void main() {
         RecoveryCodeService(
           cipher: active,
           preferences: prefs,
-          keyWrap: KeyWrap(iterations: 7),
+          keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
         );
     await tester.pumpWidget(
       ProviderScope(
@@ -210,7 +210,7 @@ void main() {
     final service = RecoveryCodeService(
       cipher: null,
       preferences: prefs,
-      keyWrap: KeyWrap(iterations: 7),
+      keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
     );
 
     await pumpGate(tester, prefs: prefs, service: service);
@@ -255,7 +255,7 @@ void main() {
     final service = RecoveryCodeService(
       cipher: ConversationCipher(key()),
       preferences: refusing,
-      keyWrap: KeyWrap(iterations: 7),
+      keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
     );
 
     await pumpGate(tester, prefs: prefs, service: service);

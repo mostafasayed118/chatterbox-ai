@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/storage/secret_wrap.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -349,6 +350,83 @@ void main() {
       decoded['i'] = KeyWrap.maxIterations + 1;
 
       expect(wrap.unwrap(jsonEncode(decoded), code), isNull);
+    });
+  });
+
+  group('async KDF', () {
+    const String secret = 'correct horse  battery staple';
+
+    test('the offload default follows the platform', () {
+      expect(KeyWrap().offloadKdf, !kIsWeb);
+      expect(KeyWrap(offloadKdf: false).offloadKdf, isFalse);
+      expect(KeyWrap(offloadKdf: true).offloadKdf, isTrue);
+    });
+
+    test('async derive returns the sync bytes inline and off-thread', () async {
+      final salt = Uint8List.fromList(utf8.encode('salt'));
+      final expected = KeyWrap.deriveKey('password', salt, 1);
+
+      expect(
+        expected.map((b) => b.toRadixString(16).padLeft(2, '0')).join(),
+        '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b',
+      );
+      expect(
+        await KeyWrap.deriveKeyAsync('password', salt, 1, offloadKdf: false),
+        expected,
+      );
+      expect(await KeyWrap.deriveKeyAsync('password', salt, 1), expected);
+    });
+
+    test('async wrap round-trips a recovery code', () async {
+      final wrap = KeyWrap(iterations: 7);
+      final code = generateRecoveryCode();
+
+      final wrapped = await wrap.wrapAsync(key(), code);
+
+      expect(await wrap.unwrapAsync(wrapped, code), key());
+      expect(wrap.unwrap(wrapped, code), key());
+    });
+
+    test(
+      'async passphrase wrap round-trips and rejects a wrong secret',
+      () async {
+        final wrap = KeyWrap(iterations: 7);
+
+        final wrapped = await wrap.wrapSecretAsync(key(), secret);
+
+        expect(await wrap.unwrapSecretAsync(wrapped, secret), key());
+        expect(await wrap.unwrapSecretAsync(wrapped, '$secret!'), isNull);
+        expect(wrap.unwrapSecret(wrapped, secret), key());
+      },
+    );
+
+    test('async and sync envelopes are structurally identical', () async {
+      final wrap = KeyWrap(iterations: 7);
+      final code = canonicalCode();
+      final syncMap =
+          jsonDecode(wrap.wrap(key(), code)) as Map<String, Object?>;
+      final asyncMap =
+          jsonDecode(await wrap.wrapAsync(key(), code)) as Map<String, Object?>;
+
+      expect(asyncMap.keys, syncMap.keys);
+      expect(asyncMap['v'], syncMap['v']);
+      expect(asyncMap['kdf'], syncMap['kdf']);
+      expect(asyncMap['i'], syncMap['i']);
+      expect(base64Decode(asyncMap['s']! as String), hasLength(16));
+      expect(base64Decode(asyncMap['n']! as String), hasLength(12));
+      expect(base64Decode(asyncMap['c']! as String), hasLength(48));
+    });
+
+    test('async unwrap rejects tampering, a bad code and junk', () async {
+      final wrap = KeyWrap(iterations: 7);
+      final code = generateRecoveryCode();
+      final wrapped = await wrap.wrapAsync(key(), code);
+      final decoded = jsonDecode(wrapped) as Map<String, Object?>;
+      decoded['c'] = tamper(decoded['c']! as String);
+
+      expect(await wrap.unwrapAsync(jsonEncode(decoded), code), isNull);
+      expect(await wrap.unwrapAsync(wrapped, 'not-a-code'), isNull);
+      expect(await wrap.unwrapAsync('not json', code), isNull);
     });
   });
 }

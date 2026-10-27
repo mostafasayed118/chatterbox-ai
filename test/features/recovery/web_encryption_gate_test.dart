@@ -136,7 +136,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: WebEncryptionGate(
           loadPreferences: loadPreferences ?? () async => prefs,
-          keyWrap: keyWrap ?? KeyWrap(iterations: 7),
+          keyWrap: keyWrap ?? KeyWrap(iterations: 7, offloadKdf: false),
           onReady: (Uint8List? key, {required bool sessionOnly}) {
             ready.add(_Ready(key, sessionOnly));
           },
@@ -154,7 +154,7 @@ void main() {
   }) async {
     final store = WebKeyStore(
       prefs,
-      keyWrap: keyWrap ?? KeyWrap(iterations: 7),
+      keyWrap: keyWrap ?? KeyWrap(iterations: 7, offloadKdf: false),
     );
     return (await store.setup(pass))!;
   }
@@ -179,7 +179,10 @@ void main() {
       expect(ready.single.key, hasLength(32));
       expect(ready.single.sessionOnly, isFalse);
       expect(
-        WebKeyStore(prefs, keyWrap: KeyWrap(iterations: 7)).isConfigured,
+        WebKeyStore(
+          prefs,
+          keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
+        ).isConfigured,
         isTrue,
       );
       expect(
@@ -220,7 +223,10 @@ void main() {
       expect(find.text(enL10n.webResetHistory), findsOneWidget);
       expect(ready, isEmpty);
       expect(
-        WebKeyStore(prefs, keyWrap: KeyWrap(iterations: 7)).isConfigured,
+        WebKeyStore(
+          prefs,
+          keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
+        ).isConfigured,
         isFalse,
       );
     });
@@ -412,7 +418,7 @@ void main() {
     }
 
     testWidgets('accepts the code and sets a new passphrase', (tester) async {
-      final keyWrap = KeyWrap(iterations: 7);
+      final keyWrap = KeyWrap(iterations: 7, offloadKdf: false);
       final prefs = await mockPreferences();
       final configured = await configuredWithRecovery(prefs, keyWrap);
       final dataKey = configured.dataKey;
@@ -452,7 +458,7 @@ void main() {
     });
 
     testWidgets('an invalid code stays in the dialog', (tester) async {
-      final keyWrap = KeyWrap(iterations: 7);
+      final keyWrap = KeyWrap(iterations: 7, offloadKdf: false);
       final prefs = await mockPreferences();
       await configuredWithRecovery(prefs, keyWrap);
       final ready = await pumpGate(tester, prefs: prefs, keyWrap: keyWrap);
@@ -476,7 +482,7 @@ void main() {
   });
 
   testWidgets('reset clears history and switches to setup', (tester) async {
-    final keyWrap = KeyWrap(iterations: 7);
+    final keyWrap = KeyWrap(iterations: 7, offloadKdf: false);
     final prefs = await mockPreferences();
     final dataKey = await configure(prefs, keyWrap: keyWrap);
     await RecoveryCodeStore(
@@ -507,7 +513,7 @@ void main() {
   testWidgets('a partial reset is reported and stays retryable', (
     tester,
   ) async {
-    final keyWrap = KeyWrap(iterations: 7);
+    final keyWrap = KeyWrap(iterations: 7, offloadKdf: false);
     final seed = await mockPreferences();
     final dataKey = await configure(seed, keyWrap: keyWrap);
     final wrapped = seed.getString(WebKeyStore.wrappedKey)!;
