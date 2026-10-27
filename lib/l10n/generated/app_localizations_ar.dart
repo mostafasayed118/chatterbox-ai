@@ -300,6 +300,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteConversation => 'حذف المحادثة';
 
   @override
+  String get renameConversation => 'إعادة تسمية المحادثة';
+
+  @override
+  String get conversationTitleLabel => 'عنوان المحادثة';
+
+  @override
+  String get exportConversation => 'تصدير المحادثة';
+
+  @override
   String get deleteConversationConfirm =>
       'تحذف المحادثة دي؟ مش هينفع ترجع تاني.';
 

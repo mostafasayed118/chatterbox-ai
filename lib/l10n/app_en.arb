@@ -115,6 +115,9 @@
   "noConversations": "No conversations yet",
   "chatLimitReached": "You have reached the 100-chat limit. Delete a chat to start a new one.",
   "deleteConversation": "Delete chat",
+  "renameConversation": "Rename chat",
+  "conversationTitleLabel": "Chat title",
+  "exportConversation": "Export chat",
   "deleteConversationConfirm": "Delete this chat? This cannot be undone.",
   "conversationUntitled": "New chat",
 

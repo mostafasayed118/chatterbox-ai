@@ -1,7 +1,10 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/services/clipboard_service.dart';
+import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/providers/conversation_export.dart';
 import 'package:chat_ai_app/features/chat/providers/conversation_search.dart';
 import 'package:chat_ai_app/features/chat/widgets/conversation_parts.dart';
 import 'package:flutter/material.dart';
@@ -54,6 +57,34 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     if (confirmed) {
       await ref.read(chatProvider.notifier).deleteConversation(id).done;
     }
+  }
+
+  Future<void> _rename(Conversation conversation) async {
+    final l10n = AppLocalizations.of(context);
+    final String? title = await showRenameConversationDialog(
+      context,
+      initialTitle: conversation.title ?? l10n.conversationUntitled,
+    );
+    if (!mounted || title == null) return;
+    await ref
+        .read(chatProvider.notifier)
+        .renameConversation(conversation.id, title)
+        .done;
+  }
+
+  Future<void> _export(Conversation conversation) async {
+    final l10n = AppLocalizations.of(context);
+    final String markdown = conversationToMarkdown(
+      conversation,
+      fallbackTitle: l10n.conversationUntitled,
+    );
+    final bool copied = await ref
+        .read(clipboardServiceProvider)
+        .setText(markdown);
+    if (!mounted || !copied) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
   }
 
   void _clearSearch() {
@@ -128,6 +159,8 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                             ),
                             onDelete:
                                 () => _confirmDelete(context, conversation.id),
+                            onRename: () => _rename(conversation),
+                            onExport: () => _export(conversation),
                             onTap: () {
                               ref
                                   .read(chatProvider.notifier)

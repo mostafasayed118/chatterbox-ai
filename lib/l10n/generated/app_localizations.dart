@@ -650,6 +650,24 @@ abstract class AppLocalizations {
   /// **'Delete chat'**
   String get deleteConversation;
 
+  /// No description provided for @renameConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename chat'**
+  String get renameConversation;
+
+  /// No description provided for @conversationTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat title'**
+  String get conversationTitleLabel;
+
+  /// No description provided for @exportConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Export chat'**
+  String get exportConversation;
+
   /// No description provided for @deleteConversationConfirm.
   ///
   /// In en, this message translates to:
