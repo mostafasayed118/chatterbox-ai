@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/app/persistence_failure_listener.dart';
 import 'package:chat_ai_app/app/reminder_reconciler.dart';
 import 'package:chat_ai_app/app/routes.dart';
+import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
@@ -27,6 +28,15 @@ class MyApp extends ConsumerStatefulWidget {
 class _MyAppState extends ConsumerState<MyApp> {
   final GlobalKey<ScaffoldMessengerState> _scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    // Start model discovery once, before the first frame. The app bar widgets
+    // watch this provider while building; a cold watch there would dispatch
+    // GET /models from inside build.
+    ref.read(aiModelsProvider);
+  }
 
   @override
   Widget build(BuildContext context) {
