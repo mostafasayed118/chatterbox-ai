@@ -25,14 +25,14 @@ actually done — it is no longer a plan.
 | `android/`, `ios/`, `macos/` | Bundle ids + display names → `com.chatterboxai.app` / "ChatterBox AI" | Done |
 | `README.md`, `CHANGELOG.md`, `LICENSE`, `CONTRIBUTING.md` | Full documentation pass | Done |
 
-### Current State (re-measured at HEAD `bcd6273`, 2026-10-28)
+### Current State (re-measured at the code tip `f129dca`, 2026-10-28)
 
 | Check | Result |
 |---|---|
 | `flutter pub get` | Pass |
 | `flutter analyze --no-pub` | **0 issues** |
-| `flutter test --no-pub` | **907/907 pass** |
-| `dart format --output=none --set-exit-if-changed lib test` | Clean (168 files, 0 changed) |
+| `flutter test --no-pub` | **925/925 pass** |
+| `dart format --output=none --set-exit-if-changed lib test` | Clean (169 files, 0 changed) |
 | `flutter build apk --debug --no-pub` | Pass (release is fail-closed until `android/key.properties` exists) |
 | Web build | `flutter build web` produces a static SPA; hosting shapes documented in `README.md` |
 | Security audit | Clean — no secrets in the tree or the git history, no debug prints, the API key lives in platform secure storage and is never compiled in |
