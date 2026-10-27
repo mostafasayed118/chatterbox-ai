@@ -10,6 +10,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Audit-remediation pass over the chat path, plus a documentation truth pass for
 the current tree.
 
+### P1 completion wave
+
+- **System insets** — system bars are transparent with theme-aware icon
+  brightness, and the conversations list is inset above the Android 16
+  navigation bar.
+- **Regenerate and edit** — the newest answer can be regenerated (the same path
+  as Retry), and the last user turn can be edited and re-sent; editing an
+  earlier turn is refused so later answers cannot be orphaned.
+- **System prompt** — Settings gains persisted custom instructions (up to 4,000
+  characters) sent as the leading `system` turn of every request.
+- **Onboarding key setup** — after the consent gate, an optional step checks
+  the `rv_` key prefix and confirms the key persisted before onboarding
+  completes; consent remains required.
+- **Configurable token budget** — Settings offers 512 / 1024 / 2048 / 4096
+  output tokens, persisted; an invalid stored value falls back to the 1024
+  default.
+- **Rename and export** — a saved conversation can be renamed, or exported as a
+  Markdown transcript copied to the clipboard; a no-op rename writes nothing.
+- **Web CSP** — `web/index.html` ships a `<meta>` Content-Security-Policy and
+  the splash script moved to the external `web/splash.js`; no inline script is
+  required.
+- **KDF off the UI isolate** — PBKDF2 for recovery-code and passphrase wrapping
+  runs on a background isolate on native platforms; the web has no isolates and
+  keeps the inline path.
+- **Model discovery** — the model list starts loading in `initState` instead of
+  waiting for the first chat turn.
+
 ### Final closure (Wave 7)
 
 - Remove key now removes the legacy plaintext copy and writes a tombstone; a
@@ -144,8 +171,8 @@ the current tree.
 
 ### Tests
 
-- 433 tests passing; the format gate covers 114 files with 0 changed; the
-  analyzer reports 0 issues.
+- 907 tests passing at HEAD `bcd6273`; the format gate covers 168 files with 0
+  changed; the analyzer reports 0 issues.
 
 ## [1.0.0] - 2026-10-21
 
