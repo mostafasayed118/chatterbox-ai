@@ -65,7 +65,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  void _setAccepted(bool value) {
+    setState(() {
+      _accepted = value;
+      if (!value) {
+        // Revoking consent closes the key step: the user must accept again
+        // before either path can finish onboarding.
+        _keyStep = false;
+        _keyError = null;
+      }
+    });
+  }
+
   void _openKeyStep() {
+    if (!_accepted || _submitting) return;
     setState(() => _keyStep = true);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _keyFocusNode.requestFocus();
@@ -73,7 +86,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _acceptKey() async {
-    if (_submitting) return;
+    if (_submitting || !_accepted) return;
     final l10n = AppLocalizations.of(context);
     final String key = _keyController.text.trim();
     if (key.isEmpty) {
@@ -94,6 +107,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     // accepted it).
     final bool saved = await ref.read(apiKeyProvider.notifier).save(key);
     if (!mounted) return;
+    // The checkbox is disabled while submitting, but a revoke that still
+    // lands before this point must win over the completed write.
+    if (!_accepted) {
+      setState(() => _submitting = false);
+      return;
+    }
     if (!saved) {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(
@@ -105,7 +124,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 
   Future<void> _later() async {
-    if (_submitting) return;
+    if (_submitting || !_accepted) return;
     setState(() => _submitting = true);
     await _finish();
   }
@@ -114,6 +133,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final bool completed =
         await ref.read(onboardingCompletedProvider.notifier).complete();
     if (!mounted) return;
+    if (!_accepted) {
+      setState(() => _submitting = false);
+      return;
+    }
     if (!completed) {
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -156,7 +179,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 16),
               _ConsentCard(
                 accepted: _accepted,
-                onChanged: (value) => setState(() => _accepted = value),
+                enabled: !_submitting,
+                onChanged: _setAccepted,
                 onShowPolicy: _showPolicy,
               ),
               const SizedBox(height: 16),
@@ -186,11 +210,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 class _ConsentCard extends StatelessWidget {
   const _ConsentCard({
     required this.accepted,
+    required this.enabled,
     required this.onChanged,
     required this.onShowPolicy,
   });
 
   final bool accepted;
+  final bool enabled;
   final ValueChanged<bool> onChanged;
   final VoidCallback onShowPolicy;
 
@@ -208,12 +234,13 @@ class _ConsentCard extends StatelessWidget {
             // inside the tile, so tapping the middle of the row opened the
             // dialog instead of ticking the box.
             InkWell(
-              onTap: () => onChanged(!accepted),
+              onTap: enabled ? () => onChanged(!accepted) : null,
               child: Row(
                 children: <Widget>[
                   Checkbox(
                     value: accepted,
-                    onChanged: (value) => onChanged(value ?? false),
+                    onChanged:
+                        enabled ? (value) => onChanged(value ?? false) : null,
                   ),
                   Expanded(
                     child: Text(
