@@ -135,6 +135,16 @@ void main() {
     );
   });
 
+  test('the output token budget strings are localized in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.settingsMaxTokens, isNotEmpty);
+    expect(ar.settingsMaxTokens, isNotEmpty);
+    expect(ar.settingsMaxTokens, isNot(en.settingsMaxTokens));
+    expect(ar.settingsMaxTokensHelp, isNot(en.settingsMaxTokensHelp));
+  });
+
   testWidgets('the Arabic UI renders Arabic copy, not English', (tester) async {
     await pump(tester, locale: const Locale('ar'));
 
