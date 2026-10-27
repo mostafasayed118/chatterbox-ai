@@ -79,6 +79,20 @@
   },
   "settingsBaseUrlHostChangedConfirm": "استخدم المزوّد ده",
   "settingsEnvKeyInUse": "بيتم استخدام مفتاح مضبوط وقت البناء.",
+  "settingsSystemPrompt": "تعليمات مخصصة",
+  "settingsSystemPromptLabel": "نص التعليمات",
+  "settingsSystemPromptHelp": "بيتبعت في بداية كل طلب قبل رسائلك. الحد الأقصى {max} حرف.",
+  "@settingsSystemPromptHelp": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSystemPromptSave": "حفظ التعليمات",
+  "settingsSystemPromptClear": "مسح التعليمات",
+  "settingsSystemPromptSaved": "تم حفظ التعليمات المخصصة",
+  "settingsSystemPromptCleared": "تم مسح التعليمات المخصصة",
   "settingsModel": "الموديل",
   "modelCapabilityVision": "الرؤية",
   "modelCapabilityReasoning": "التفكير",

@@ -211,6 +211,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsEnvKeyInUse => 'بيتم استخدام مفتاح مضبوط وقت البناء.';
 
   @override
+  String get settingsSystemPrompt => 'تعليمات مخصصة';
+
+  @override
+  String get settingsSystemPromptLabel => 'نص التعليمات';
+
+  @override
+  String settingsSystemPromptHelp(int max) {
+    return 'بيتبعت في بداية كل طلب قبل رسائلك. الحد الأقصى $max حرف.';
+  }
+
+  @override
+  String get settingsSystemPromptSave => 'حفظ التعليمات';
+
+  @override
+  String get settingsSystemPromptClear => 'مسح التعليمات';
+
+  @override
+  String get settingsSystemPromptSaved => 'تم حفظ التعليمات المخصصة';
+
+  @override
+  String get settingsSystemPromptCleared => 'تم مسح التعليمات المخصصة';
+
+  @override
   String get settingsModel => 'الموديل';
 
   @override

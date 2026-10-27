@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
+import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
@@ -680,6 +681,61 @@ void main() {
       expect(container.read(baseUrlProvider), 'https://api.river.ai:8443/v1');
 
       await drainSnackBar(tester);
+    });
+
+    testWidgets('saving custom instructions persists the trimmed prompt', (
+      tester,
+    ) async {
+      final ProviderContainer container = await pumpSettings(tester);
+
+      await tester.enterText(find.byType(TextField).at(2), '  Be concise.  ');
+      await tester.pump();
+      await tester.tap(find.text(enL10n.settingsSystemPromptSave));
+      await tester.pump();
+
+      expect(container.read(systemPromptProvider), 'Be concise.');
+      expect(prefs.getString(SystemPromptNotifier.storageKey), 'Be concise.');
+      expect(find.text(enL10n.settingsSystemPromptSaved), findsOneWidget);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('clearing custom instructions removes the stored prompt', (
+      tester,
+    ) async {
+      await prefs.setString(SystemPromptNotifier.storageKey, 'Be concise.');
+      final ProviderContainer container = await pumpSettings(tester);
+
+      expect(find.text('Be concise.'), findsOneWidget);
+
+      await tester.tap(find.text(enL10n.settingsSystemPromptClear));
+      await tester.pump();
+
+      expect(container.read(systemPromptProvider), isEmpty);
+      expect(prefs.getString(SystemPromptNotifier.storageKey), isNull);
+      expect(find.text(enL10n.settingsSystemPromptCleared), findsOneWidget);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('the prompt field is multiline and capped at 4000 chars', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      final TextField field = tester.widget<TextField>(
+        find.byType(TextField).at(2),
+      );
+      expect(field.maxLength, SystemPromptNotifier.maxChars);
+      expect(field.keyboardType, TextInputType.multiline);
+
+      await tester.enterText(
+        find.byType(TextField).at(2),
+        'x' * (SystemPromptNotifier.maxChars + 50),
+      );
+      await tester.pump();
+
+      expect(field.controller!.text.length, SystemPromptNotifier.maxChars);
     });
 
     testWidgets('enabling the reminder schedules the localized copy', (

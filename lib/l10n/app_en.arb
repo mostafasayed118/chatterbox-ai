@@ -79,6 +79,20 @@
   },
   "settingsBaseUrlHostChangedConfirm": "Use this provider",
   "settingsEnvKeyInUse": "A build-time key is in use.",
+  "settingsSystemPrompt": "Custom instructions",
+  "settingsSystemPromptLabel": "System prompt",
+  "settingsSystemPromptHelp": "Sent at the start of every request, before your messages. Maximum {max} characters.",
+  "@settingsSystemPromptHelp": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSystemPromptSave": "Save prompt",
+  "settingsSystemPromptClear": "Clear prompt",
+  "settingsSystemPromptSaved": "Custom instructions saved",
+  "settingsSystemPromptCleared": "Custom instructions cleared",
   "settingsModel": "Model",
   "modelCapabilityVision": "Vision",
   "modelCapabilityReasoning": "Reasoning",

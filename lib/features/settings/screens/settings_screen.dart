@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/theme/theme_notifier.dart';
@@ -27,8 +28,10 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _apiKeyController;
   late final TextEditingController _baseUrlController;
+  late final TextEditingController _systemPromptController;
   late final FocusNode _apiKeyFocusNode;
   late final FocusNode _baseUrlFocusNode;
+  late final FocusNode _systemPromptFocusNode;
   bool _obscureKey = true;
   BaseUrlError? _baseUrlError;
   bool _retryingMigration = false;
@@ -38,8 +41,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     _apiKeyController = TextEditingController(text: ref.read(apiKeyProvider));
     _baseUrlController = TextEditingController(text: ref.read(baseUrlProvider));
+    _systemPromptController = TextEditingController(
+      text: ref.read(systemPromptProvider),
+    );
     _apiKeyFocusNode = FocusNode();
     _baseUrlFocusNode = FocusNode();
+    _systemPromptFocusNode = FocusNode();
     // A keychain that failed during boot is surfaced once, after the first
     // frame, instead of on every rebuild.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -54,8 +61,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void dispose() {
     _apiKeyController.dispose();
     _baseUrlController.dispose();
+    _systemPromptController.dispose();
     _apiKeyFocusNode.dispose();
     _baseUrlFocusNode.dispose();
+    _systemPromptFocusNode.dispose();
     super.dispose();
   }
 
@@ -175,6 +184,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _showSnack(l10n.persistenceFailed);
   }
 
+  Future<void> _saveSystemPrompt() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool saved = await ref
+        .read(systemPromptProvider.notifier)
+        .save(_systemPromptController.text);
+    if (!mounted) return;
+    if (!saved) {
+      _showSnack(l10n.persistenceFailed);
+      return;
+    }
+    // The notifier trims, so show the value that was actually stored.
+    _systemPromptController.text = ref.read(systemPromptProvider);
+    _showSnack(l10n.settingsSystemPromptSaved);
+  }
+
+  Future<void> _clearSystemPrompt() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final bool cleared = await ref.read(systemPromptProvider.notifier).clear();
+    if (!mounted) return;
+    if (!cleared) {
+      _showSnack(l10n.persistenceFailed);
+      return;
+    }
+    _systemPromptController.clear();
+    _showSnack(l10n.settingsSystemPromptCleared);
+  }
+
   Future<void> _retryMigration() async {
     if (_retryingMigration) return;
     final AppLocalizations l10n = AppLocalizations.of(context);
@@ -210,6 +246,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _baseUrlController.text = next;
       }
     });
+    ref.listen<String>(systemPromptProvider, (String? previous, String next) {
+      if (!_systemPromptFocusNode.hasFocus &&
+          _systemPromptController.text != next) {
+        _systemPromptController.text = next;
+      }
+    });
 
     final hasKey = ref.watch(apiKeyProvider).trim().isNotEmpty;
     final bool envKeyInUse =
@@ -218,6 +260,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // The model a request would actually use, not the stale saved id.
     final selectedModel = ref.watch(effectiveModelProvider);
     final themeMode = ref.watch(themeProvider);
+    final bool hasSystemPrompt = ref.watch(systemPromptProvider).isNotEmpty;
     final bool migrationFailed = ref.watch(conversationMigrationFailedProvider);
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
@@ -250,6 +293,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             controller: _baseUrlController,
             focusNode: _baseUrlFocusNode,
             error: _baseUrlError,
+          ),
+          const SizedBox(height: 16),
+          SettingsSystemPromptSection(
+            controller: _systemPromptController,
+            focusNode: _systemPromptFocusNode,
+            onSave: _saveSystemPrompt,
+            onClear: hasSystemPrompt ? _clearSystemPrompt : null,
           ),
           const SizedBox(height: 16),
           Text(

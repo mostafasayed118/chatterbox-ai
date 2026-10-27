@@ -209,8 +209,8 @@ class ConversationRepository {
   }
 
   /// The provider-facing turn window for [messages].
-  List<AiTurn> historyFor(List<Message> messages) =>
-      ChatHistoryWindow.build(messages);
+  List<AiTurn> historyFor(List<Message> messages, {String systemPrompt = ''}) =>
+      ChatHistoryWindow.build(messages, systemPrompt: systemPrompt);
 
   /// Delegates to [ConversationWriter.persistAsync]: one full-file write at a
   /// time, with a single queued follow-up for the latest state. Returns false

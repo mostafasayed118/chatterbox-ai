@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
@@ -309,7 +310,10 @@ class ChatNotifier extends Notifier<ChatState> {
           .read(aiServiceProvider)
           .stream(
             modelId: ref.read(effectiveModelProvider),
-            history: _repository.historyFor(sent),
+            history: _repository.historyFor(
+              sent,
+              systemPrompt: ref.read(systemPromptProvider),
+            ),
             maxTokens: AiDefaults.maxTokens,
           ),
       conversationId: conversationId,

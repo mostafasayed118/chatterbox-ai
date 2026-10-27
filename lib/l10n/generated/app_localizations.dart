@@ -482,6 +482,48 @@ abstract class AppLocalizations {
   /// **'A build-time key is in use.'**
   String get settingsEnvKeyInUse;
 
+  /// No description provided for @settingsSystemPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom instructions'**
+  String get settingsSystemPrompt;
+
+  /// No description provided for @settingsSystemPromptLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'System prompt'**
+  String get settingsSystemPromptLabel;
+
+  /// No description provided for @settingsSystemPromptHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent at the start of every request, before your messages. Maximum {max} characters.'**
+  String settingsSystemPromptHelp(int max);
+
+  /// No description provided for @settingsSystemPromptSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save prompt'**
+  String get settingsSystemPromptSave;
+
+  /// No description provided for @settingsSystemPromptClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear prompt'**
+  String get settingsSystemPromptClear;
+
+  /// No description provided for @settingsSystemPromptSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom instructions saved'**
+  String get settingsSystemPromptSaved;
+
+  /// No description provided for @settingsSystemPromptCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom instructions cleared'**
+  String get settingsSystemPromptCleared;
+
   /// No description provided for @settingsModel.
   ///
   /// In en, this message translates to:

@@ -10,13 +10,23 @@ abstract final class ChatHistoryWindow {
 
   /// Builds the provider turns for [messages], keeping the newest context.
   ///
+  /// A non-empty [systemPrompt] becomes exactly one leading `system` turn;
+  /// whitespace-only instructions are treated as unset and are not sent.
   /// Error bubbles are not sent back. The newest turn is always included, even
   /// if it alone exceeds the character cap.
-  static List<AiTurn> build(List<Message> messages) {
+  static List<AiTurn> build(
+    List<Message> messages, {
+    String systemPrompt = '',
+  }) {
+    final prompt = systemPrompt.trim();
     final usable = messages
         .where((message) => message.status != MessageStatus.error)
         .toList(growable: false);
-    if (usable.isEmpty) return const <AiTurn>[];
+    if (usable.isEmpty) {
+      return prompt.isEmpty
+          ? const <AiTurn>[]
+          : <AiTurn>[AiTurn(role: 'system', content: prompt)];
+    }
 
     // Walk backwards from the newest turn so the trim keeps the most recent
     // context.
@@ -38,6 +48,7 @@ abstract final class ChatHistoryWindow {
     if (start < usable.length && !usable[start].isUser) start++;
 
     return <AiTurn>[
+      if (prompt.isNotEmpty) AiTurn(role: 'system', content: prompt),
       for (var i = start; i < usable.length; i++)
         AiTurn(
           role: usable[i].isUser ? 'user' : 'assistant',

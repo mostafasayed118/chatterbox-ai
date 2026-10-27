@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
@@ -73,6 +75,19 @@ void main() {
     expect(ar.settingsThemeSystem, isNotEmpty);
   });
 
+  test('every localization key exists in both ARB files', () {
+    Set<String> keys(String path) {
+      final Object? decoded = jsonDecode(File(path).readAsStringSync());
+      return (decoded! as Map<String, dynamic>).keys.toSet();
+    }
+
+    expect(
+      keys('lib/l10n/app_ar.arb'),
+      keys('lib/l10n/app_en.arb'),
+      reason: 'EN and AR must always carry the same keys',
+    );
+  });
+
   test('the model capability labels are localized in both locales', () {
     final AppLocalizationsEn en = AppLocalizationsEn();
     final AppLocalizationsAr ar = AppLocalizationsAr();
@@ -83,6 +98,28 @@ void main() {
     expect(en.modelCapabilityReasoning, isNotEmpty);
     expect(ar.modelCapabilityReasoning, isNotEmpty);
     expect(ar.modelCapabilityReasoning, isNot(en.modelCapabilityReasoning));
+  });
+
+  test('the system prompt strings are localized in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.settingsSystemPrompt, isNotEmpty);
+    expect(ar.settingsSystemPrompt, isNotEmpty);
+    expect(ar.settingsSystemPrompt, isNot(en.settingsSystemPrompt));
+    expect(
+      en.settingsSystemPromptHelp(4000),
+      contains('4000'),
+      reason: 'the help text carries the field cap',
+    );
+    expect(ar.settingsSystemPromptHelp(4000), contains('4000'));
+    expect(ar.settingsSystemPromptSave, isNot(en.settingsSystemPromptSave));
+    expect(ar.settingsSystemPromptClear, isNot(en.settingsSystemPromptClear));
+    expect(ar.settingsSystemPromptSaved, isNot(en.settingsSystemPromptSaved));
+    expect(
+      ar.settingsSystemPromptCleared,
+      isNot(en.settingsSystemPromptCleared),
+    );
   });
 
   testWidgets('the Arabic UI renders Arabic copy, not English', (tester) async {
