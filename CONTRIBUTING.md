@@ -50,8 +50,8 @@ dart format --output=none --set-exit-if-changed lib test
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the test suite must stay green
-(**433/433 tests at the current HEAD**), and the format gate must be clean (the
-check fails if any file would be reformatted).
+(**907/907 tests at HEAD `bcd6273`**), and the format gate must be clean — it
+covers **168 files** and fails if any file would be reformatted.
 
 ## Code conventions
 

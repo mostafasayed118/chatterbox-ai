@@ -1,6 +1,11 @@
 # ChatterBox-AI-App — Recovery Plan
 
-## Status: Closed Out — Phases 1-4 Complete (Release 1.0.0, 2026-10-21)
+> **Historical document.** This records the 2026-10-21 recovery close-out and
+> the remediation waves that followed it. It is no longer a plan, and it is not
+> a statement of the current tree — the live state is git plus `README.md` and
+> `CHANGELOG.md`.
+
+## Status (historical): Closed Out — Phases 1-4 Complete (Release 1.0.0, 2026-10-21)
 
 All findings raised by the original recovery pass are closed. This document is
 kept as the record of what was found, what the real root cause was, and what was
@@ -20,14 +25,14 @@ actually done — it is no longer a plan.
 | `android/`, `ios/`, `macos/` | Bundle ids + display names → `com.chatterboxai.app` / "ChatterBox AI" | Done |
 | `README.md`, `CHANGELOG.md`, `LICENSE`, `CONTRIBUTING.md` | Full documentation pass | Done |
 
-### Current State (measured at HEAD)
+### Current State (re-measured at HEAD `bcd6273`, 2026-10-28)
 
 | Check | Result |
 |---|---|
 | `flutter pub get` | Pass |
 | `flutter analyze --no-pub` | **0 issues** |
-| `flutter test --no-pub` | **433/433 pass** |
-| `dart format --output=none --set-exit-if-changed lib test` | Clean (114 files, 0 changed) |
+| `flutter test --no-pub` | **907/907 pass** |
+| `dart format --output=none --set-exit-if-changed lib test` | Clean (168 files, 0 changed) |
 | `flutter build apk --debug --no-pub` | Pass (release is fail-closed until `android/key.properties` exists) |
 | Web build | `flutter build web` produces a static SPA; hosting shapes documented in `README.md` |
 | Security audit | Clean — no secrets in the tree or the git history, no debug prints, the API key lives in platform secure storage and is never compiled in |
@@ -152,11 +157,10 @@ identity:
 **Residual limitations:** no backend proxy ships; R8 shrinking/obfuscation is
 disabled (Pigeon crash), so release builds are not obfuscated; on the web the
 key is memory-only while conversations live in browser `localStorage` and are
-XSS-extractable; iOS/desktop reminders resolve `tz.local` to UTC without
-`flutter_timezone`, so a DST change shifts the reminder; release builds are not
-run in CI and signing is fail-closed; Apple `DEVELOPMENT_TEAM` and the app id
-are placeholders; the Windows icon is stock; there is no analytics/crash
-reporting and no conversation export.
+XSS-extractable; release builds are not run in CI and signing is fail-closed;
+Apple `DEVELOPMENT_TEAM` and the app id are placeholders; the Windows icon is
+stock; there is no analytics/crash reporting, and conversation export is
+clipboard-only Markdown.
 
 ### Still not branded
 

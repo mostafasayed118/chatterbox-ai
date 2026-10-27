@@ -6,14 +6,14 @@ A Flutter AI chat client wired to **River AI** (`https://api.river.ai/v1`, OpenA
 
 ## Features
 
-- **Onboarding flow** — shown once, then the app opens straight into the chat.
+- **Onboarding flow** — shown once: a consent gate, then an optional API-key step that checks the `rv_` prefix and confirms the key persisted (skippable), then the app opens straight into the chat.
 - **Streaming replies** — the answer grows token-by-token over server-sent events in a single bubble. Live partial text is held in `streamingAnswerProvider` and the final assistant message is committed once at the terminal event, so each answer costs exactly one persistence write. A **Stop** control cancels the request mid-answer.
 - **Markdown replies** — assistant messages render through `flutter_markdown_plus`: headings, lists, links, inline code and fenced code blocks (forced LTR so they stay readable in Arabic). A truncated answer is labelled. The copy button is rendered only for a non-empty `Message.text`; app-generated failures render localized text from an error code and may have an empty `text`, so not every error bubble is copyable (user messages stay plain text).
-- **Chat UI** — message bubbles that mirror under RTL, an empty state with example prompts, a retryable error bubble, a reasoning block for chain-of-thought, and accessible labels.
+- **Chat UI** — message bubbles that mirror under RTL, an empty state with example prompts, a retryable error bubble, a reasoning block for chain-of-thought, and accessible labels. The newest answer can be regenerated, and the last user turn can be edited and re-sent.
 - **River AI provider** — model listing, streaming and non-streaming completions against an OpenAI-compatible API, with a typed error taxonomy (auth / rate limit / network / invalid request / server).
 - **Model picker** — the model list is fetched live from the provider; the selection is persisted.
-- **Conversation history** — every thread is saved locally under its own key (`chat.conversation.<id>`) as an AES-256-GCM envelope, with a thread index, listed newest-first with a derived title and a locale-aware timestamp; search across titles and message text (200 ms debounce), open, create, and delete. On the web the key is unlocked from a passphrase at launch and kept only in memory. Creating a thread is never blocked by the size of the saved history, and no existing thread is ever deleted to make room. At startup the saved history is decrypted and decoded **off the UI isolate** (`compute`), so the first chat frame does not parse every stored thread.
-- **Settings** — API key (platform secure storage; memory-only on web), base URL, selected model, theme, language, clear-all.
+- **Conversation history** — every thread is saved locally under its own key (`chat.conversation.<id>`) as an AES-256-GCM envelope, with a thread index, listed newest-first with a derived title and a locale-aware timestamp; search across titles and message text (200 ms debounce), open, create, and delete. On the web the key is unlocked from a passphrase at launch and kept only in memory. Creating a thread is never blocked by the size of the saved history, and no existing thread is ever deleted to make room. At startup the saved history is decrypted and decoded **off the UI isolate** (`compute`), so the first chat frame does not parse every stored thread. Threads can be renamed, and exported as a Markdown transcript copied to the clipboard.
+- **Settings** — API key (platform secure storage; memory-only on web), base URL, selected model, a persisted system prompt (up to 4,000 characters) and output token budget (512 / 1024 / 2048 / 4096), theme, language, clear-all.
 - **English + Arabic, with RTL** — all copy rendered through the widget tree comes from `gen_l10n`; the language switcher persists, unsupported locales fall back to English, and `intl` formats dates per locale. The notification scheduler's no-`BuildContext` fallbacks stay English and are not rendered by the current UI.
 - **Opt-in daily reminder** — local notification on Android, iOS and macOS; permission requested only when you enable it; inexact scheduling; reconciled with the OS at launch and on resume.
 - **Light & dark themes** — brand blue (`#3369FF`) palette with a readable composer in both themes.
@@ -54,7 +54,7 @@ The proxy should implement:
 
 These reduce accidental exposure and abuse; they do not replace the proxy.
 
-- **Base-URL validation** — the base URL must be `https://` with a non-empty host and no userinfo, query or fragment (plain `http://` is accepted only for `localhost` / `127.0.0.1` during development). Stored, legacy and build-time values are re-validated when read and again at the service boundary, so a tampered preference cannot redirect the key. Changing the host requires an explicit confirmation before the saved key is sent to it.
+- **Base-URL validation** — the base URL must be `https://` with a non-empty host and no userinfo, query or fragment. The validator accepts plain `http://` only for the loopback hosts `localhost` / `127.0.0.1`, but the shipped builds do not allow cleartext: the Android network-security config blocks it app-wide in every build type (no debug override or trust anchor is checked in) and iOS has no ATS exception, so `http://localhost` fails today — use HTTPS. Stored, legacy and build-time values are re-validated when read and again at the service boundary, so a tampered preference cannot redirect the key. Changing the host requires an explicit confirmation before the saved key is sent to it.
 - **Sanitized provider errors** — error text from the provider is read from at most 8 KiB of the error body, stripped of control characters, whitespace-collapsed and capped at 500 characters before it reaches the UI, and it is mapped to the typed error taxonomy.
 - **Model-list dedupe** — duplicate ids returned by the provider are dropped (first occurrence wins), so the picker never shows the same model twice.
 - **Keychain-failure signal** — if secure storage cannot confirm a write, the key is kept in private preferences for that build/session and the app reports that it could not persist the key instead of silently losing it.
@@ -139,7 +139,7 @@ The model list is **fetched live** from the provider (`GET /v1/models`) — the 
 | `zai-org/GLM-5.3-Flash` | emits `reasoning_content` separately |
 | `nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4` | vision-capable |
 
-**Reasoning models and `max_tokens`:** GLM-5.3-Flash returns its chain of thought as a separate `reasoning_content` field and consumes reasoning tokens against the same budget. With a low `max_tokens` the model can spend the whole budget on reasoning and leave `content` **empty**; the app detects that case and shows a localized "reasoning budget" error instead of an empty bubble. Give reasoning models a larger `max_tokens` (the client default is 1024).
+**Reasoning models and `max_tokens`:** GLM-5.3-Flash returns its chain of thought as a separate `reasoning_content` field and consumes reasoning tokens against the same budget. With a low `max_tokens` the model can spend the whole budget on reasoning and leave `content` **empty**; the app detects that case and shows a localized "reasoning budget" error instead of an empty bubble. Give reasoning models a larger `max_tokens` — Settings offers 512 / 1024 / 2048 / 4096 output tokens, persisted, with 1024 as the default (an invalid stored value falls back to the default).
 
 ## Getting started
 
@@ -160,7 +160,7 @@ Pointing at a local proxy instead of River AI:
 flutter run --dart-define=RIVER_API_KEY=<your-key> --dart-define=RIVER_BASE_URL=https://localhost:8787/v1
 ```
 
-> **It must be `https://`.** The release build ships `android:usesCleartextTraffic="false"` and a network-security config that blocks cleartext, and iOS has no ATS exception. A plain `http://localhost` proxy will be rejected. Either terminate TLS on the proxy (a self-signed cert needs a debug-only `network_security_config.xml` trust anchor) or expose it through an HTTPS tunnel. Do not relax the release config to work around this.
+> **It must be `https://`.** The release build ships `android:usesCleartextTraffic="false"` and a network-security config that blocks cleartext app-wide, and iOS has no ATS exception. A plain `http://localhost` proxy is rejected — the repo does not ship a debug-only `network_security_config.xml` trust anchor. Either terminate TLS on the proxy (adding a debug-only trust anchor for a self-signed cert is a change you would have to make yourself) or expose it through an HTTPS tunnel. Do not relax the release config to work around this.
 
 Or skip both: open **Settings** in the app and paste the key there.
 
@@ -172,7 +172,7 @@ flutter test --no-pub
 dart format --output=none --set-exit-if-changed lib test
 ```
 
-Measured at the current HEAD: **0 analyzer issues**, **833/833 tests passing**, and the format check covers **157 files with 0 changed**.
+Measured at HEAD `bcd6273`: **0 analyzer issues**, **907/907 tests passing**, and the format check covers **168 files with 0 changed**.
 
 ## Project structure
 
@@ -180,7 +180,7 @@ Measured at the current HEAD: **0 analyzer issues**, **833/833 tests passing**, 
 lib/
 ├── app/                  # app.dart (MaterialApp + theme wiring), routes.dart (route constants)
 ├── core/
-│   ├── ai/               # ai_model, ai_providers, ai_service, api_config, base_url, river_ai_service, sse_protocol, http_error_mapper, effective_model_provider
+│   ├── ai/               # ai_model, ai_providers, ai_service, api_config, base_url, river_ai_service, sse_protocol, http_error_mapper, effective_model_provider, max_tokens_provider, system_prompt_provider
 │   ├── chat/             # shared Message model
 │   ├── services/         # clipboard_service (clipboard writes behind a test seam)
 │   ├── storage/          # key_store, conversation_store, storage_providers (prefs/store providers)
@@ -189,7 +189,7 @@ lib/
 └── features/
     ├── auth/             # onboarding provider + screen
     ├── chat/
-    │   ├── providers/    # chat_provider, chat_state, chat_turn_runner, conversation_search, streaming_answer, conversation_repository, chat_history_window, conversation_writer, initial_chat_snapshot
+    │   ├── providers/    # chat_provider, chat_state, chat_turn_runner, conversation_search, streaming_answer, conversation_repository, conversation_export, chat_history_window, conversation_writer, initial_chat_snapshot
     │   ├── screens/      # home_screen, conversations_screen
     │   └── widgets/      # message_bubble, streaming_answer_bubble, message_list, composer, …
     ├── notifications/    # lazy notification service, reminder store/provider/tile
@@ -220,7 +220,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 
 ## Known limitations / not yet implemented
 
-- **Export a conversation** — the list supports search, open and delete, but there is no share/export (Markdown, PDF, clipboard dump).
+- **Export is clipboard-only** — a saved conversation exports as a Markdown transcript copied to the clipboard; there is no file or share-sheet export (for example PDF).
 - **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
 - **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
 - **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.
