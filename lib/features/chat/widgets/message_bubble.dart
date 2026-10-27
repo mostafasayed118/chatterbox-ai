@@ -48,16 +48,21 @@ class MessageBubble extends StatelessWidget {
   const MessageBubble({
     super.key,
     required this.message,
-    required this.isLast,
+    this.isLastAssistant = false,
+    this.isLastUser = false,
     this.onRegenerate,
     this.onEdit,
   });
 
   final Message message;
 
-  /// Whether this is the newest turn - only the newest turn may be retried or
-  /// edited.
-  final bool isLast;
+  /// Whether this is the newest answer - only it may be retried or regenerated.
+  final bool isLastAssistant;
+
+  /// Whether this is the newest user turn - only it may be edited. A finished
+  /// thread ends with an assistant answer, so this is normally not the bubble
+  /// at the bottom.
+  final bool isLastUser;
 
   /// Regenerates the newest answer; null disables the action.
   final VoidCallback? onRegenerate;
@@ -118,18 +123,19 @@ class MessageBubble extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
                   CopyAnswerButton(text: message.text, foreground: foreground),
-                  if (isLast && !message.isError)
+                  if (isLastAssistant && !message.isError)
                     RegenerateButton(
                       foreground: foreground,
                       onPressed: onRegenerate,
                     ),
                 ],
               ),
-            if (message.isError && isLast) RetryButton(foreground: foreground),
+            if (message.isError && isLastAssistant)
+              RetryButton(foreground: foreground),
             // Editing is only offered when it can actually run: while a
             // request holds the slot the control would be a disabled decoration
             // that widens an outgoing bubble.
-            if (isUser && isLast && onEdit != null)
+            if (isUser && isLastUser && onEdit != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: EditMessageButton(

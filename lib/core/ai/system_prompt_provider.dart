@@ -25,18 +25,31 @@ class SystemPromptNotifier extends Notifier<String> {
   @override
   String build() {
     final Object? stored = ref.read(sharedPreferencesProvider).get(storageKey);
-    _committed = stored is String ? stored.trim() : '';
+    _committed = stored is String ? _clamp(stored.trim()) : '';
     return _committed;
   }
 
   /// Persists [value] trimmed, returning whether the write was confirmed.
   ///
   /// An empty (or all-whitespace) value removes the stored key, so the setting
-  /// behaves exactly like an unset prompt.
-  Future<bool> save(String value) => _write(value.trim());
+  /// behaves exactly like an unset prompt. The value is clamped to [maxChars]
+  /// here as well as in the Settings field, so a stored or programmatic value
+  /// cannot exceed the cap by another path.
+  Future<bool> save(String value) => _write(_clamp(value.trim()));
 
   /// Removes the stored instructions.
   Future<bool> clear() => _write('');
+
+  /// Caps [value] at [maxChars] without splitting a surrogate pair.
+  static String _clamp(String value) {
+    if (value.length <= maxChars) return value;
+    var end = maxChars;
+    if (end > 0 && _isHighSurrogate(value.codeUnitAt(end - 1))) end--;
+    return value.substring(0, end);
+  }
+
+  static bool _isHighSurrogate(int codeUnit) =>
+      codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
 
   Future<bool> _write(String value) {
     state = value;

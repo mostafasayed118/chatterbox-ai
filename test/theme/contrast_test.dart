@@ -186,14 +186,14 @@ void main() {
                   reasoning: 'why',
                   truncated: true,
                 ),
-                isLast: true,
+                isLastAssistant: true,
               ),
               MessageBubble(
                 message: Message(
                   text: '![](https://example.com/fox.png)',
                   role: MessageRole.assistant,
                 ),
-                isLast: true,
+                isLastAssistant: true,
               ),
             ],
           ),

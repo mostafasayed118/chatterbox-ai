@@ -224,6 +224,12 @@ abstract class AppLocalizations {
   /// **'Copied to clipboard'**
   String get copiedToClipboard;
 
+  /// No description provided for @copyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy to the clipboard.'**
+  String get copyFailed;
+
   /// No description provided for @sendMessage.
   ///
   /// In en, this message translates to:

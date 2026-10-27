@@ -60,10 +60,13 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   }
 
   Future<void> _rename(Conversation conversation) async {
-    final l10n = AppLocalizations.of(context);
     final String? title = await showRenameConversationDialog(
       context,
-      initialTitle: conversation.title ?? l10n.conversationUntitled,
+      // The list shows a localized fallback for an untitled thread; that
+      // fallback is not a stored title, so the field starts empty. Done stays
+      // disabled until the user types, which makes an untouched untitled
+      // thread a true no-op instead of saving the placeholder text.
+      initialTitle: conversation.title ?? '',
     );
     if (!mounted || title == null) return;
     await ref
@@ -78,13 +81,24 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       conversation,
       fallbackTitle: l10n.conversationUntitled,
     );
-    final bool copied = await ref
-        .read(clipboardServiceProvider)
-        .setText(markdown);
-    if (!mounted || !copied) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
+    // A throwing platform implementation must not surface as an unhandled
+    // async error behind a menu tap; report the failed copy instead.
+    final bool copied;
+    try {
+      copied = await ref.read(clipboardServiceProvider).setText(markdown);
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.copyFailed)));
+      return;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(copied ? l10n.copiedToClipboard : l10n.copyFailed),
+      ),
+    );
   }
 
   void _clearSearch() {

@@ -168,6 +168,24 @@ void main() {
       expect(find.text('chat screen'), findsNothing);
     });
 
+    testWidgets('a session-only key store shows the session-only note', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, keyStore: _SessionOnlyKeyStore());
+      await openKeyStep(tester);
+
+      expect(find.text(enL10n.settingsSavedForSession), findsOneWidget);
+    });
+
+    testWidgets('a persistent key store shows no session-only note', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, keyStore: MemoryKeyStore());
+      await openKeyStep(tester);
+
+      expect(find.text(enL10n.settingsSavedForSession), findsNothing);
+    });
+
     testWidgets('the key step rejects a value without the rv_ prefix', (
       tester,
     ) async {
@@ -374,6 +392,12 @@ Future<(SharedPreferences, _FailingPreferencesStore)> _failingPreferences({
 class _RefusingKeyStore extends MemoryKeyStore {
   @override
   Future<bool> write(String value) async => false;
+}
+
+/// A store whose values live only for this process (the web build).
+class _SessionOnlyKeyStore extends MemoryKeyStore {
+  @override
+  bool get isSessionOnly => true;
 }
 
 class _FailingPreferencesStore extends SharedPreferencesStorePlatform {

@@ -24,6 +24,7 @@
   "thinking": "Thinking",
   "copyMessage": "Copy message",
   "copiedToClipboard": "Copied to clipboard",
+  "copyFailed": "Couldn't copy to the clipboard.",
   "sendMessage": "Send message",
   "clearConversation": "Clear conversation",
   "toggleDarkMode": "Toggle dark mode",

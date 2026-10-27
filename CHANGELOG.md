@@ -12,17 +12,17 @@ the current tree.
 
 ### P1 completion wave
 
-- **System insets** — system bars are transparent with theme-aware icon
-  brightness, and the conversations list is inset above the Android 16
+- **System insets** — the conversations list is inset above the Android 16
   navigation bar.
 - **Regenerate and edit** — the newest answer can be regenerated (the same path
-  as Retry), and the last user turn can be edited and re-sent; editing an
-  earlier turn is refused so later answers cannot be orphaned.
+  as Retry), and the last user turn can be edited and re-sent; every turn after
+  the edited one is dropped and the answer is requested exactly once more.
 - **System prompt** — Settings gains persisted custom instructions (up to 4,000
   characters) sent as the leading `system` turn of every request.
 - **Onboarding key setup** — after the consent gate, an optional step checks
-  the `rv_` key prefix and confirms the key persisted before onboarding
-  completes; consent remains required.
+  the `rv_` key prefix and confirms the write before onboarding completes (on
+  the web the key is kept for the session only, and the step says so); consent
+  remains required.
 - **Configurable token budget** — Settings offers 512 / 1024 / 2048 / 4096
   output tokens, persisted; an invalid stored value falls back to the 1024
   default.
@@ -34,8 +34,6 @@ the current tree.
 - **KDF off the UI isolate** — PBKDF2 for recovery-code and passphrase wrapping
   runs on a background isolate on native platforms; the web has no isolates and
   keeps the inline path.
-- **Model discovery** — the model list starts loading in `initState` instead of
-  waiting for the first chat turn.
 
 ### Final closure (Wave 7)
 

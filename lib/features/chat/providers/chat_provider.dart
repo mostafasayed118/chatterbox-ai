@@ -99,25 +99,39 @@ class ChatNotifier extends Notifier<ChatState> {
     await _beginTurn(messages);
   }
 
-  /// Replaces the last user turn with [text] and asks the model again.
+  /// Replaces the last user turn with [text], drops everything after it and
+  /// asks the model again.
   ///
-  /// Only the last user turn can be edited, and only while nothing follows it:
-  /// editing an earlier question would orphan the answers after it.
+  /// The edited turn is the last USER turn, not the newest message: after a
+  /// normal answer the newest message is the assistant reply, and Edit must
+  /// still be reachable for the question above it. Every turn after the edited
+  /// one existed only as a reply to the old text, so it is removed; exactly one
+  /// request is made for the replacement.
+  ///
+  /// Editing the first turn re-derives the conversation title: the stored
+  /// title was derived from that text and would otherwise be stale.
   Future<void> editLastUserTurn(String text) async {
     if (_disposed) return;
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    // The dialog enforces the cap; the provider is the last gate, so an
+    // oversized value can never reach the request path.
+    if (trimmed.isEmpty || trimmed.length > kMaxMessageChars) return;
+    if (state.isSending) return;
     final messages = <Message>[...state.messages];
-    if (messages.isEmpty || !messages.last.isUser) return;
-    messages[messages.length - 1] = Message(
-      text: trimmed,
-      role: MessageRole.user,
+    final int lastUserIndex = messages.lastIndexWhere(
+      (Message message) => message.isUser,
     );
-    await _beginTurn(messages);
+    if (lastUserIndex == -1) return;
+    messages.removeRange(lastUserIndex + 1, messages.length);
+    messages[lastUserIndex] = Message(text: trimmed, role: MessageRole.user);
+    await _beginTurn(messages, rederiveTitle: lastUserIndex == 0);
   }
 
   /// Claims the global send slot and starts a request for [messages].
-  Future<void> _beginTurn(List<Message> messages) async {
+  Future<void> _beginTurn(
+    List<Message> messages, {
+    bool rederiveTitle = false,
+  }) async {
     if (_disposed) return;
     // The global slot, not the active thread, decides whether a send is
     // allowed: a request in another thread still holds it.
@@ -130,6 +144,7 @@ class ChatNotifier extends Notifier<ChatState> {
       conversationId,
       messages,
       claimSending: true,
+      rederiveTitle: rederiveTitle,
     );
     _persist();
     await _request(conversationId, messages, _generationOf(conversationId));

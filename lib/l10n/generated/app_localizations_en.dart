@@ -73,6 +73,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copiedToClipboard => 'Copied to clipboard';
 
   @override
+  String get copyFailed => 'Couldn\'t copy to the clipboard.';
+
+  @override
   String get sendMessage => 'Send message';
 
   @override
