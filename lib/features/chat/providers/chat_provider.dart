@@ -80,15 +80,38 @@ class ChatNotifier extends Notifier<ChatState> {
 
   /// Drops the last assistant answer and asks the model again.
   ///
-  /// Only the last turn is dropped - a Retry button on a stale error bubble
+  /// Kept as the error-path entry point: Retry and Regenerate are the same
+  /// operation, so a successful answer can be regenerated too.
+  Future<void> retry() => regenerate();
+
+  /// Regenerates the last answer, whether it succeeded or failed.
+  ///
+  /// Only the last turn is dropped - a Regenerate control on a stale bubble
   /// must not delete a newer answer. Refuses when that would leave a transcript
   /// with no user turn at all: a reply has nothing to answer.
-  Future<void> retry() async {
+  Future<void> regenerate() async {
     if (_disposed) return;
     final messages = <Message>[...state.messages];
     if (messages.isEmpty) return;
     if (messages.last.role == MessageRole.assistant) messages.removeLast();
     if (!messages.any((message) => message.isUser)) return;
+    await _beginTurn(messages);
+  }
+
+  /// Replaces the last user turn with [text] and asks the model again.
+  ///
+  /// Only the last user turn can be edited, and only while nothing follows it:
+  /// editing an earlier question would orphan the answers after it.
+  Future<void> editLastUserTurn(String text) async {
+    if (_disposed) return;
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return;
+    final messages = <Message>[...state.messages];
+    if (messages.isEmpty || !messages.last.isUser) return;
+    messages[messages.length - 1] = Message(
+      text: trimmed,
+      role: MessageRole.user,
+    );
     await _beginTurn(messages);
   }
 

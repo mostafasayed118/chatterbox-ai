@@ -60,31 +60,28 @@ class CopyAnswerButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: IconButton(
-        tooltip: l10n.copyMessage,
-        // 48x48 minimum tap target (house rule).
-        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-        onPressed: () async {
-          final bool copied;
-          try {
-            copied = await ref.read(clipboardServiceProvider).setText(text);
-          } on Object {
-            // A misbehaving platform implementation must not leave an
-            // unhandled async error behind a tap handler.
-            return;
-          }
-          if (!copied || !context.mounted) return;
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
-        },
-        icon: Icon(
-          Icons.copy_rounded,
-          size: 16,
-          color: foreground.withValues(alpha: 0.6),
-        ),
+    return IconButton(
+      tooltip: l10n.copyMessage,
+      // 48x48 minimum tap target (house rule).
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      onPressed: () async {
+        final bool copied;
+        try {
+          copied = await ref.read(clipboardServiceProvider).setText(text);
+        } on Object {
+          // A misbehaving platform implementation must not leave an
+          // unhandled async error behind a tap handler.
+          return;
+        }
+        if (!copied || !context.mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
+      },
+      icon: Icon(
+        Icons.copy_rounded,
+        size: 16,
+        color: foreground.withValues(alpha: 0.6),
       ),
     );
   }

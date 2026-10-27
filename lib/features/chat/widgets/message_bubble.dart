@@ -2,6 +2,7 @@ import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/widgets/answer_parts.dart';
 import 'package:chat_ai_app/features/chat/widgets/code_block.dart';
+import 'package:chat_ai_app/features/chat/widgets/message_actions.dart';
 import 'package:chat_ai_app/features/chat/widgets/retry_button.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -44,12 +45,25 @@ MarkdownStyleSheet markdownStyleFor(ThemeData theme, Color foreground) {
 
 /// One saved turn. Assistant answers render markdown; user turns stay plain.
 class MessageBubble extends StatelessWidget {
-  const MessageBubble({super.key, required this.message, required this.isLast});
+  const MessageBubble({
+    super.key,
+    required this.message,
+    required this.isLast,
+    this.onRegenerate,
+    this.onEdit,
+  });
 
   final Message message;
 
-  /// Whether this is the newest turn - only the newest turn may be retried.
+  /// Whether this is the newest turn - only the newest turn may be retried or
+  /// edited.
   final bool isLast;
+
+  /// Regenerates the newest answer; null disables the action.
+  final VoidCallback? onRegenerate;
+
+  /// Rewrites the newest user turn; null hides the action.
+  final ValueChanged<String>? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -100,8 +114,30 @@ class MessageBubble extends StatelessWidget {
             if (!isUser && !message.isError && message.truncated)
               _TruncatedNotice(color: palette.onAssistantBubbleMuted),
             if (!isUser && message.text.trim().isNotEmpty)
-              CopyAnswerButton(text: message.text, foreground: foreground),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: <Widget>[
+                  CopyAnswerButton(text: message.text, foreground: foreground),
+                  if (isLast && !message.isError)
+                    RegenerateButton(
+                      foreground: foreground,
+                      onPressed: onRegenerate,
+                    ),
+                ],
+              ),
             if (message.isError && isLast) RetryButton(foreground: foreground),
+            // Editing is only offered when it can actually run: while a
+            // request holds the slot the control would be a disabled decoration
+            // that widens an outgoing bubble.
+            if (isUser && isLast && onEdit != null)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: EditMessageButton(
+                  text: message.text,
+                  foreground: foreground,
+                  onSubmit: onEdit!,
+                ),
+              ),
           ],
         ),
       ),
