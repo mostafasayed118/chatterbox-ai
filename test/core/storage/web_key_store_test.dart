@@ -4,7 +4,7 @@ import 'dart:typed_data';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
-import 'package:chat_ai_app/core/storage/web_key_store.dart';
+import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

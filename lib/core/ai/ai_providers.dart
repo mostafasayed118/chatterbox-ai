@@ -5,7 +5,9 @@ import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/base_url.dart';
 import 'package:chat_ai_app/core/ai/river_ai_service.dart';
-import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/domain/ports/api_key_preferences.dart';
+import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -60,7 +62,7 @@ class ApiKeyNotifier extends Notifier<String> {
     final trimmed = key.trim();
     state = trimmed;
     final KeyStore store = ref.read(keyStoreProvider);
-    final KeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
+    final ApiKeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
     final bool written = await store.write(trimmed);
     final KeyReadResult stored =
         written ? await store.readWithStatus() : const KeyReadResult.missing();
@@ -82,7 +84,7 @@ class ApiKeyNotifier extends Notifier<String> {
   /// after the secure delete, the legacy removal and the tombstone are all
   /// confirmed; otherwise the UI must not claim the key was removed.
   Future<bool> clear() async {
-    final KeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
+    final ApiKeyPreferences keyPreferences = ref.read(keyPreferencesProvider);
     final KeyStore store = ref.read(keyStoreProvider);
     final bool deleted = await store.delete();
     final KeyReadResult after = await store.readWithStatus();

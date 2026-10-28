@@ -1,6 +1,8 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
+import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

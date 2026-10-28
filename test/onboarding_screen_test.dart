@@ -1,6 +1,8 @@
 import 'package:chat_ai_app/app/links.dart';
 import 'package:chat_ai_app/app/routes.dart';
-import 'package:chat_ai_app/core/storage/key_store.dart';
+import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
+import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
