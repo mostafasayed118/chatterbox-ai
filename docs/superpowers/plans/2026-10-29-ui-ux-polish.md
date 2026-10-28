@@ -203,7 +203,9 @@ Files: `lib/features/auth/presentation/screens/onboarding_screen.dart`,
      and the visibility toggle.
    - Nothing may have a fixed height containing text.
 2. **Recovery gate**
-   - Render the 32-char code as **four groups per line** (two lines), monospace,
+   - Render the 52-character / 13-group code as **four whole groups per line**
+     (4 lines: 4/4/4/1 — the generator's shape, pinned by
+     `secret_wrap.dart`), monospace,
      `fontSize: 16`, `height: 1.6`, `letterSpacing: 2`, centred, groups joined by
      `-` and lines by `\n`. The code must be one selectable text so it can be
      copied by hand; wrap the visual text in a `Semantics(label: _code)` with

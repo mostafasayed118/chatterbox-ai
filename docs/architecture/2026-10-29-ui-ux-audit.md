@@ -24,7 +24,7 @@ Severity: **P0** broken, **P1** seriously undermines quality, **P2** polish,
 | 6 | P1 | Dark theme | `bodySmall` is pure white → secondary text as bright as titles. `app_theme.dart:329-333` | Muted `onSurfaceVariant` token in both themes |
 | 7 | P1 | Home | App-bar title truncates to "ChatterBo…" at 360dp; RTL shows "…ChatterBo". `home_app_bar.dart:31-46` | Remove the duplicated theme toggle; title style `titleLarge` |
 | 8 | P1 | Home | Composer hint wraps and clips at 360dp. `composer.dart:98-137` | Short hint ("Message"), one line |
-| 9 | P1 | Recovery gate | 39-char code in 20px extra-bold letterspaced wraps 4–6 lines, breaking groups; actions below the fold. `recovery_code_gate.dart:124-162` | Monospace, 4 groups per line, 2 lines, actions visible |
+| 9 | P1 | Recovery gate | The 52-character / 13-group code (64 displayed chars) in 20px extra-bold letterspaced wraps 4–6 ragged lines, breaking groups; actions below the fold. `recovery_code_gate.dart:124-162` | Monospace, 4 whole groups per line (4 lines: 4/4/4/1), actions visible |
 | 10 | P1 | Home | Disabled clear-conversation trash is painted error red. `composer.dart:166-172` | Colour only when enabled |
 | 11 | P1 | Home | Error bubble says "Add your key in Settings" but only offers Retry. `message_bubble.dart:133-134` | Offer "Open settings" for `notConfigured`/`unauthorized` |
 | 12 | P1 | Home | No new-chat action on the chat screen. `home_app_bar.dart:47-74` | Add it (paid for by removing the theme toggle) |
