@@ -171,6 +171,7 @@ Or skip both: open **Settings** in the app and paste the key there.
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
+flutter test test/architecture/layer_boundaries_test.dart
 dart format --output=none --set-exit-if-changed lib test
 ```
 
@@ -178,9 +179,10 @@ Measured at the layered-architecture close-out (2026-10-28): **0 analyzer issues
 
 ## Project structure
 
-Every feature is a vertical slice with the same three layers: `domain/` (pure
-entities, ports and services), `data/` (adapters) and `presentation/` (Riverpod
-state and widgets). `core/` is the shared kernel with the same layers plus the
+Features are vertical slices; those that own state or adapters use the same three
+layers — `domain/` (pure entities, ports and services), `data/` (adapters) and
+`presentation/` (Riverpod state and widgets) — while `auth/` and `settings/` are
+presentation-only. `core/` is the shared kernel with the same layers plus the
 shared `ai/` module, and `app/` is the composition root — the only code allowed
 to construct adapters.
 
@@ -214,7 +216,7 @@ lib/
 │   │   └── presentation/         # providers, screens (home, conversations), widgets
 │   ├── notifications/            # domain (ports, reminder settings, service), data, presentation
 │   ├── recovery/                 # domain/ports, data (recovery code service), presentation (gate, tile, dialog)
-│   └── settings/                 # presentation-only: locale + AI settings screens and widgets
+│   └── settings/                 # presentation-only: locale + AI settings screen and widgets
 └── l10n/                         # app_en.arb + app_ar.arb and the generated localizations
 ```
 

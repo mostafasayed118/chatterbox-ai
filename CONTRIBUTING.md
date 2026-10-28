@@ -38,7 +38,9 @@ flutter test
 
 ## Gates
 
-Run all four before you open a pull request. They are the same gates CI runs:
+Run all four before you open a pull request. CI runs the analyzer, the full suite
+and the format check; the boundary test is covered inside `flutter test` rather
+than as its own CI step.
 
 ```bash
 flutter analyze --no-pub
@@ -61,8 +63,9 @@ gate for the layer rule below: it fails on any violation and has no exemptions.
   `NotifierProvider` / `FutureProvider` declarations, never in
   `setState`-heavy widgets. `ProviderScope` is the only place that reads
   dependencies outside the widget tree. The `sharedPreferencesProvider` is
-  overridden in `main()` so every consumer can read preferences synchronously
-  and tests can inject an in-memory implementation.
+  overridden at boot by `BootstrapResult.overrides`, applied by the
+  `ProviderScope` in `app/shell/boot_loader.dart`, so every consumer can read
+  preferences synchronously and tests can inject an in-memory implementation.
 - **Use `package:` imports.** Import across package boundaries as
   `package:chat_ai_app/...`, never with a relative path. Inside a folder, plain
   relative imports are fine.

@@ -110,7 +110,7 @@ void main() {
     expect(violations.single.rule, 'R8');
   });
 
-  test('findViolations has no exemption path', () {
+  test('reports every violation unfiltered', () {
     final graph = <String, Set<String>>{
       'core/utils/debug_log.dart': <String>{
         'features/chat/widgets/composer.dart',
