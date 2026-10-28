@@ -70,7 +70,8 @@ lib/
 │   │   ├── routes.dart
 │   │   └── links.dart
 │   ├── shell/
-│   │   └── boot_loader.dart              # BootLoader + _StartupErrorScreen
+│   │   ├── boot_loader.dart              # BootLoader + _StartupErrorScreen
+│   │   └── web_encryption_gate.dart      # pre-boot screen; may touch crypto adapters
 │   └── listeners/
 │       ├── persistence_failure_listener.dart
 │       └── reminder_reconciler.dart
@@ -79,8 +80,8 @@ lib/
 │   ├── domain/                           # pure Dart (foundation allowed), no Riverpod
 │   │   └── ports/
 │   │       ├── key_store.dart            # KeyStore + KeyReadResult
-│   │       ├── local_data_reset.dart     # wipe conversations without knowing chat keys
-│   │       └── theme_preferences.dart    # theme persistence without prefs in presentation
+│   │       ├── api_key_preferences.dart   # tombstone + legacy cleanup
+│   │       └── conversation_key_verifier.dart  # "does this key open saved chats?"
 │   ├── data/                             # adapters only
 │   │   ├── crypto/
 │   │   │   ├── conversation_cipher.dart
@@ -91,9 +92,8 @@ lib/
 │   │   │   ├── memory_key_store.dart
 │   │   │   ├── key_preferences.dart
 │   │   │   ├── legacy_key_migration.dart
-│   │   │   └── web_key_store.dart
-│   │   └── preferences/
-│   │       └── theme_preferences_impl.dart
+│   │   │   ├── web_key_store.dart
+│   │   │   └── web_reset_key_store.dart
 │   ├── presentation/                     # shared UI + all Riverpod port providers
 │   │   ├── clipboard/clipboard_service.dart
 │   │   ├── providers/
@@ -108,8 +108,7 @@ lib/
 │   │   ├── domain/
 │   │   │   ├── ai_model.dart
 │   │   │   ├── ai_service.dart
-│   │   │   ├── base_url.dart
-│   │   │   └── ai_settings_store.dart
+│   │   │   └── base_url.dart
 │   │   ├── data/
 │   │   │   ├── api_config.dart
 │   │   │   └── river/{river_ai_service,sse_pump,sse_protocol,http_error_mapper}.dart
@@ -136,13 +135,9 @@ lib/
     │       ├── providers/
     │       ├── screens/{home_screen,conversations_screen}.dart
     │       └── widgets/
-    ├── auth/
-    │   ├── domain/ports/onboarding_repository.dart
-    │   ├── data/repositories/onboarding_repository_impl.dart
+    ├── auth/                              # presentation-only: one onboarding flag
     │   └── presentation/{providers,screens}
-    ├── settings/                          # UI over shared AI state; own data = locale only
-    │   ├── domain/ports/locale_preferences.dart
-    │   ├── data/repositories/locale_preferences_impl.dart
+    ├── settings/                          # presentation-only: locale + AI settings UI
     │   └── presentation/{providers,screens,widgets}
     ├── notifications/
     │   ├── domain/
@@ -153,9 +148,9 @@ lib/
     │   └── presentation/{providers,widgets}
     └── recovery/
         ├── domain/ports/recovery_service.dart
-        ├── data/{recovery_code_service,web_reset_key_store}.dart
+        ├── data/recovery_code_service.dart
         └── presentation/
-            ├── screens/{recovery_code_gate,web_encryption_gate}.dart
+            ├── screens/recovery_code_gate.dart
             └── widgets/{recovery_code_tile,recovery_code_dialog}.dart
 ```
 
@@ -167,7 +162,7 @@ lib/
 | Encryption, key storage, preferences adapters | `core/data/**` + `core/domain/ports` | used by chat persistence, recovery and AI settings |
 | Theme, colors, clipboard | `core/presentation/**` | shared UI concerns |
 | `Message`, `Conversation`, conversation persistence | `features/chat/**` | only chat owns them; `core` must not learn chat concepts |
-| "Clear saved chats" capability | `core/domain/ports/local_data_reset.dart`, implemented in chat data, wired in `app/di` | recovery needs the capability, not chat's key names |
+| "Can this key open the saved chats?" capability | `core/domain/ports/conversation_key_verifier.dart`, implemented in chat data, wired in `app/di` | recovery and the web gate need the answer, not chat's key names |
 
 ## 5. Dependency rules (enforced)
 
@@ -198,6 +193,7 @@ Paths are `lib/`-relative. Files not listed keep their path.
 | `app/links.dart`, `app/routes.dart` | `app/routing/links.dart`, `app/routing/routes.dart` |
 | `app/boot.dart` lines 27-395 | `app/bootstrap/bootstrap.dart` + `app/bootstrap/bootstrap_result.dart` |
 | `app/boot.dart` lines 396-775 | `app/shell/boot_loader.dart` |
+| `features/recovery/web_encryption_gate.dart` | `app/shell/web_encryption_gate.dart` (pre-boot screen) + `core/data/keys/web_reset_key_store.dart` |
 | `app/boot.dart` `_RecoveryCodeDialog` (776) | deleted; use `features/recovery/presentation/widgets/recovery_code_dialog.dart` |
 | `app/persistence_failure_listener.dart` | `app/listeners/persistence_failure_listener.dart` |
 | `app/reminder_reconciler.dart` | `app/listeners/reminder_reconciler.dart` |
@@ -254,7 +250,6 @@ Paths are `lib/`-relative. Files not listed keep their path.
 | `features/notifications/reminder_store.dart` `PrefsReminderStore` | `features/notifications/data/prefs_reminder_store.dart` |
 | `features/notifications/reminder_settings_provider.dart` | `features/notifications/presentation/providers/` |
 | `features/notifications/reminder_settings_tile.dart` | `features/notifications/presentation/widgets/` |
-| `features/recovery/web_encryption_gate.dart` | `features/recovery/presentation/screens/web_encryption_gate.dart` + `features/recovery/data/web_reset_key_store.dart` |
 | `features/recovery/recovery_code_gate.dart`, `recovery_code_tile.dart` | `features/recovery/presentation/{screens,widgets}/` |
 | both `_RecoveryCodeDialog` copies | one `features/recovery/presentation/widgets/recovery_code_dialog.dart` |
 
@@ -262,15 +257,12 @@ Paths are `lib/`-relative. Files not listed keep their path.
 
 | File | Purpose |
 |---|---|
-| `core/domain/ports/local_data_reset.dart` | `Future<bool> clearConversations()`; replaces the key-prefix scan |
-| `core/domain/ports/theme_preferences.dart` | read/write `ThemeMode` without presentation touching prefs |
-| `core/ai/domain/ai_settings_store.dart` | read/write API key, base URL, model, token budget, system prompt |
-| `features/auth/domain/ports/onboarding_repository.dart` + impl | onboarding-complete flag |
-| `features/settings/domain/ports/locale_preferences.dart` + impl | locale persistence |
+| `core/domain/ports/conversation_key_verifier.dart` | `bool opensWithKey(Uint8List key)`; replaces the key-prefix scan in recovery and the inline cipher in the web gate |
+| `core/domain/ports/api_key_preferences.dart` | removal tombstone + legacy-key cleanup, so `ApiKeyNotifier` stops importing the data class |
+| `features/recovery/domain/ports/recovery_service.dart` | the members presentation uses: `isConfigured`, `isSkipped`, `wrapped`, `generateCode`, `configure`, `skip` |
 | `features/notifications/domain/ports/notification_platform.dart` | port split out of the platform file |
-| `features/recovery/domain/ports/recovery_service.dart` | port for the recovery code service |
 | `features/recovery/presentation/widgets/recovery_code_dialog.dart` | the single dialog |
-| `app/di/app_overrides.dart` | one place that overrides every port with its adapter |
+| `app/di/app_overrides.dart` | one place that overrides stateless ports with adapters |
 | `test/architecture/layer_boundaries_test.dart` | the enforcement test |
 | `test/architecture/legacy_allowlist.dart` | shrinking exemption list, deleted in W6 |
 
@@ -320,9 +312,9 @@ flutter test --no-pub             # must be green, count == baseline
 |---|---|---|---|
 | **W0** | Baseline capture; boundary test + allow-list seeded with every current violation; `docs/architecture/migration-log.md` started | Test suite green, allow-list matches reality, analyze 0 | Low |
 | **W1** | Core paths: theme + colors -> `core/presentation/theme`; crypto/key files -> `core/data/{crypto,keys}`; clipboard -> `core/presentation/clipboard`; `core/utils` trimmed | Analyze 0, test count unchanged, allow-list only shrinks | Low |
-| **W2** | `core/ai` layered; `AiSettingsStore` port; drop the `export base_url` hack and the direct `RiverAiService` construction | AI tests green (`ai_providers_test`, `river/*`), allow-list rows for `core/ai/*` removed | Medium |
+| **W2** | `core/ai` layered; preferences provider moved out of the storage folder; `aiServiceFactoryProvider` removes the direct `RiverAiService` construction; drop the `export base_url` hack | AI tests green (`ai_providers_test`, `river/*`), allow-list rows for `core/ai/*` removed | Medium |
 | **W3** | Chat slice: entities -> `chat/domain`, store split into port + datasource, `ConversationService`, providers/screens/widgets -> `presentation` | Chat tests green (provider, persistence, streaming, regressions), allow-list rows for chat removed | High |
-| **W4** | Notifications + recovery slices; dialog dedupe; `LocalDataReset` replaces the key-prefix scan | Reminder + recovery tests green, only one `_RecoveryCodeDialog` exists (`rg` proof) | Med-High |
+| **W4** | Notifications + recovery slices; dialog dedupe; `ConversationKeyVerifier` replaces the key-prefix scan and the gate's inline cipher | Reminder + recovery tests green, only one `_RecoveryCodeDialog` exists (`rg` proof) | Med-High |
 | **W5** | Auth + settings slices; `boot.dart` split into bootstrap/shell/di; listeners moved | Boot tests green (`boot`, `boot_web_mode`, `boot_recovery`, `encryption_boot`), allow-list empty for `lib/` | Medium |
 | **W6** | Test tree mirrored; allow-list deleted; README + CONTRIBUTING updated; migration log closed | Boundary test passes with no allow-list, README tree == `git ls-files lib`, all gates green | Low |
 
@@ -351,7 +343,7 @@ docs(arch): mirror the test tree, drop the allow-list, sync the README          
 | `test/core/storage/{conversation_store,encrypted_conversation_store,conversation_encryption_data_safety,conversation_encryption_migration,memory_conversation_store,conversation_writer}_test.dart` | `test/features/chat/data/...` |
 | `test/core/storage/{conversation_cipher,secret_wrap}_test.dart` | `test/core/data/crypto/...` |
 | `test/core/storage/{conversation_key_store,key_store_migration,web_key_store}_test.dart` | `test/core/data/keys/...` |
-| `test/core/storage/storage_providers_test.dart` | `test/core/presentation/providers/...` |
+| `test/core/storage/storage_providers_test.dart` | `test/features/chat/presentation/providers/...` (the migration status notifier moves with chat) |
 | `test/core/ai/river/*` | `test/core/ai/data/river/*` |
 | `test/features/settings/system_prompt_provider_test.dart` | `test/core/ai/presentation/providers/` (it tests a `core/ai` file) |
 | everything else | same relative path, layers inserted where the file moved |
@@ -392,3 +384,26 @@ docs(arch): mirror the test tree, drop the allow-list, sync the README          
 | Riverpod providers in `presentation/` | removes `flutter_riverpod` from `data/` and makes the override rule enforceable |
 | No `AppFailure` or `Clock` abstractions | nothing today needs them; adding them would be speculative |
 | `lib/l10n` untouched | toolchain path, not architecture |
+
+## 14. Revision 2 (during planning)
+
+Four corrections after reading the code. All of them narrow the work; none changes the target
+shape, the dependency rules, or the wave order.
+
+1. **`local_data_reset` -> `conversation_key_verifier`.** The key-prefix scan in
+   `recovery_code_service.dart:159` *verifies a candidate key*; it deletes nothing. The web gate
+   performs the same check inline (`web_encryption_gate.dart:267`). One port serves both.
+2. **`web_encryption_gate.dart` moves to `app/shell/`**, not `recovery/presentation/`. It is the
+   pre-boot screen and it constructs the cipher and the web key store; `app/` is the layer allowed
+   to do that. `_WebResetKeyStore` moves to `core/data/keys/web_reset_key_store.dart`.
+3. **Dropped `ThemePreferences`, `LocalePreferences` and `AiSettingsStore`.** The rules already
+   allow presentation to use `shared_preferences` as a package; the violation was that the
+   provider *file* lived in `core/storage/`. Moving the declaration to
+   `core/presentation/providers/` fixes it with zero test churn. A `PreferencesStore` wrapper
+   would touch 24 test files to hide one package import.
+4. **Added `ApiKeyPreferences` and `RecoveryService` ports**, and port providers now throw until
+   `BootstrapResult.overrides` or `app_overrides.dart` installs the adapter. Riverpod provider
+   declarations stay in presentation.
+
+Consequence: `auth` and `settings` are presentation-only. A one-boolean onboarding flag and a
+locale string do not earn a domain/data pair; the rules apply to layers that exist.
