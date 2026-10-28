@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../../domain/ai_model.dart';
 import '../../domain/ai_service.dart';
-import '../api_config.dart';
+import '../../domain/api_config.dart';
 import '../../domain/base_url.dart';
 import 'http_error_mapper.dart';
 import 'sse_protocol.dart';

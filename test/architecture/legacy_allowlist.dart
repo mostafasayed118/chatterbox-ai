@@ -27,23 +27,4 @@ const Map<String, Set<String>> kLegacyViolations = <String, Set<String>>{
     'core/data/crypto/secret_wrap.dart',
     'core/data/keys/web_key_store.dart',
   },
-  // Task 7 layered `core/ai`, so `api_config.dart` now sits in `data/` while
-  // both presentation and still-layer-less settings code read `ApiConfig`.
-  // The value object is read by a provider declaration (R7 keeps providers in
-  // presentation) and by two settings widgets that only need its constants,
-  // so each row clears when its consumer stops naming the class:
-  //   - `ai_providers` clears in Task 15, which centralizes `app/di/` (or when
-  //     the PM rules `ApiConfig` into `domain/`; see the Task 7 report).
-  //   - the two settings rows clear in Task 14, which owns both files and must
-  //     replace the `ApiConfig` static reads — its import-prefix rewrite alone
-  //     would only re-key them to `presentation/`.
-  'core/ai/presentation/providers/ai_providers.dart': <String>{
-    'core/ai/data/api_config.dart',
-  },
-  'features/settings/screens/settings_screen.dart': <String>{
-    'core/ai/data/api_config.dart',
-  },
-  'features/settings/widgets/settings_sections.dart': <String>{
-    'core/ai/data/api_config.dart',
-  },
 };

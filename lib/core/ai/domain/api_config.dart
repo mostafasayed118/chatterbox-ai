@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart' show kReleaseMode;
 
-import '../domain/base_url.dart';
+import 'base_url.dart';
 
 /// Runtime configuration for the AI backend.
 ///
