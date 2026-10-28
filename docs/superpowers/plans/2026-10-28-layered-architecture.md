@@ -251,6 +251,8 @@ Verify: `rg "core/storage/conversation_cipher|core/storage/secret_wrap|core/stor
 
 Targeted: `flutter test test/core/storage/conversation_cipher_test.dart test/core/storage/secret_wrap_test.dart test/core/storage/conversation_key_store_test.dart`. Then analyze, full suite, boundary test. Expected: 0 issues, count unchanged.
 
+Moving `core/data/crypto/` before its consumers have layers makes R6 fire from `core/storage/*` and `features/recovery/web_encryption_gate.dart`. Add those exact pairs to `kLegacyViolations`, each annotated with the task that clears it, and re-run. A row that is not currently a real violation fails as `STALE`.
+
 - [ ] **Step 3: Commit**
 
 ```bash
@@ -343,7 +345,7 @@ git mv lib/core/storage/storage_providers.dart lib/core/presentation/providers/s
 
 Replace `package:chat_ai_app/core/storage/storage_providers.dart` -> `package:chat_ai_app/core/presentation/providers/storage_providers.dart` in `lib/` and `test/`.
 
-Its imports change from `conversation_cipher.dart`/`conversation_store.dart` (relative) to the new absolute paths. `conversationStoreProvider` still returns `ConversationStore` from `core/storage/conversation_store.dart` until Task 9.
+Its imports change from relative `conversation_store.dart` to the new absolute paths, and its `../data/crypto/conversation_cipher.dart` import becomes a package path. `conversationStoreProvider` still returns `ConversationStore` from `core/storage/conversation_store.dart` until Task 9.
 
 - [ ] **Step 2: Move the cipher provider to the composition root**
 

@@ -311,7 +311,7 @@ flutter test --no-pub             # must be green, count == baseline
 | Wave | Content | Exit criteria | Risk |
 |---|---|---|---|
 | **W0** | Baseline capture; boundary test + allow-list seeded with every current violation; `docs/architecture/migration-log.md` started | Test suite green, allow-list matches reality, analyze 0 | Low |
-| **W1** | Core paths: theme + colors -> `core/presentation/theme`; crypto/key files -> `core/data/{crypto,keys}`; clipboard -> `core/presentation/clipboard`; `core/utils` trimmed | Analyze 0, test count unchanged, allow-list only shrinks | Low |
+| **W1** | Core paths: theme + colors -> `core/presentation/theme`; crypto/key files -> `core/data/{crypto,keys}`; clipboard -> `core/presentation/clipboard`; `core/utils` trimmed | Analyze 0, test count unchanged; every allow-list row is exact and annotated with the wave that clears it, and none is stale | Low |
 | **W2** | `core/ai` layered; preferences provider moved out of the storage folder; `aiServiceFactoryProvider` removes the direct `RiverAiService` construction; drop the `export base_url` hack | AI tests green (`ai_providers_test`, `river/*`), allow-list rows for `core/ai/*` removed | Medium |
 | **W3** | Chat slice: entities -> `chat/domain`, store split into port + datasource, `ConversationService`, providers/screens/widgets -> `presentation` | Chat tests green (provider, persistence, streaming, regressions), allow-list rows for chat removed | High |
 | **W4** | Notifications + recovery slices; dialog dedupe; `ConversationKeyVerifier` replaces the key-prefix scan and the gate's inline cipher | Reminder + recovery tests green, only one `_RecoveryCodeDialog` exists (`rg` proof) | Med-High |
