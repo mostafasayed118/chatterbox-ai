@@ -365,15 +365,23 @@ void main() {
       );
     });
 
-    test('outline clears 3:1 on surface in both themes', () {
+    test('outline clears 3:1 on both surface roles in both themes', () {
       for (final ThemeData theme in <ThemeData>[
         lightModeTheme,
         darkModeTheme,
       ]) {
+        final ColorScheme scheme = theme.colorScheme;
         expectReadable(
           'outline/surface (${theme.brightness.name})',
-          theme.colorScheme.outline,
-          theme.colorScheme.surface,
+          scheme.outline,
+          scheme.surface,
+          minimum: 3,
+        );
+        // Filled inputs paint this outline directly on the muted fill.
+        expectReadable(
+          'outline/surfaceContainerHighest (${theme.brightness.name})',
+          scheme.outline,
+          scheme.surfaceContainerHighest,
           minimum: 3,
         );
       }

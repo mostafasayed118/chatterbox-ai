@@ -87,8 +87,9 @@ class AppColors {
   /// The `surfaceContainerHighest` role: muted card and input fill.
   static const Color surfaceMutedLight = Color(0xFFF4F4F4);
 
-  /// >= 3:1 on [surfaceLight] (WCAG 1.4.11 non-text contrast).
-  static const Color outlineLight = Color(0xFF8B9099);
+  /// >= 3:1 on [surfaceLight] and on [surfaceMutedLight], where filled inputs
+  /// draw their enabled border (WCAG 1.4.11 non-text contrast).
+  static const Color outlineLight = Color(0xFF858A93);
   static const Color outlineVariantLight = Color(0xFFE3E5EA);
 
   // ColorScheme — dark.
