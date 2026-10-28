@@ -236,10 +236,10 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
         final bool holdsCurrentCopy =
             marker.copyFingerprint == _copyFingerprint(title, body) &&
             marker.languageCode == languageCode;
+        final bool scheduledNow =
+            (await service.isReminderScheduled()) ?? false;
         final bool validArmed =
-            marker.enabled &&
-            holdsCurrentCopy &&
-            await service.isReminderScheduled();
+            marker.enabled && holdsCurrentCopy && scheduledNow;
         if (!validArmed) {
           final bool cancelled = await service.cancelReminder();
           if (!cancelled) return false;
@@ -314,7 +314,13 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
       final bool holdsCurrentCopy =
           snapshot.copyFingerprint == fingerprint &&
           snapshot.languageCode == languageCode;
-      final bool onOs = await service.isReminderScheduled();
+      final bool? onOs = await service.isReminderScheduled();
+      if (onOs == null) {
+        // The platform query failed, so the OS state is unknown. Rescheduling
+        // or rewriting the preference here would turn a working reminder off
+        // on a transient error; leave everything alone and retry next open.
+        return false;
+      }
 
       if (!onOs || !holdsCurrentCopy) {
         final bool scheduled = await _schedule(

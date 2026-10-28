@@ -45,6 +45,10 @@ class FakeNotificationPlatform implements NotificationPlatform {
   /// Makes only [cancel] throw, modelling a platform call that fails hard.
   bool throwOnCancel = false;
 
+  /// Makes only [isReminderScheduled] throw, modelling a query whose answer is
+  /// unknown rather than "no alarm".
+  bool throwOnScheduledQuery = false;
+
   bool throwOnEverything;
 
   /// Whether the OS currently holds reminder id 1001. Scheduling sets it and a
@@ -102,6 +106,9 @@ class FakeNotificationPlatform implements NotificationPlatform {
 
   @override
   Future<bool> isReminderScheduled() async {
+    if (throwOnScheduledQuery) {
+      throw StateError('scheduled query unavailable');
+    }
     _maybeThrow();
     scheduledChecks++;
     events.add('isReminderScheduled');

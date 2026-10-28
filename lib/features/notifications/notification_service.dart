@@ -98,13 +98,17 @@ class NotificationService {
       await checkPermissionOrNull() ?? false;
 
   /// Whether reminder id 1001 is registered with the OS right now.
-  Future<bool> isReminderScheduled() async {
+  ///
+  /// Null means the platform call itself failed, so the OS state is unknown.
+  /// Callers must not treat that as "no alarm": doing so would disarm a
+  /// reminder the OS may still hold.
+  Future<bool?> isReminderScheduled() async {
     if (!isSupported) return false;
     await init(channelName: _channelName);
     try {
       return await _platform.isReminderScheduled();
     } catch (_) {
-      return false;
+      return null;
     }
   }
 
