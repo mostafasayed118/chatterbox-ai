@@ -1,5 +1,7 @@
+import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/services/clipboard_service.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
+import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Settings entry for the one-time conversation recovery code.
 ///
 /// Hidden when conversations are not encrypted. The tile itself never reads or
-/// keeps key bytes: [RecoveryCodeService] wraps the live key and stores only the
+/// keeps key bytes: [RecoveryService] wraps the live key and stores only the
 /// envelope.
 class RecoveryCodeTile extends ConsumerStatefulWidget {
   const RecoveryCodeTile({super.key});
@@ -18,10 +20,10 @@ class RecoveryCodeTile extends ConsumerStatefulWidget {
 
 class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
   Future<void> _openDialog() async {
-    final RecoveryCodeService service = ref.read(recoveryCodeServiceProvider);
+    final RecoveryService service = ref.read(recoveryCodeServiceProvider);
     await showDialog<bool>(
       context: context,
-      builder: (_) => _RecoveryCodeDialog(service: service),
+      builder: (_) => _RecoveryCodeSetupDialog(service: service),
     );
     // A save inside the dialog (or a dismissal after one) changes the stored
     // envelope behind this widget's back.
@@ -30,8 +32,10 @@ class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
 
   @override
   Widget build(BuildContext context) {
-    final RecoveryCodeService service = ref.watch(recoveryCodeServiceProvider);
-    if (service.cipher == null) return const SizedBox.shrink();
+    if (ref.watch(conversationCipherProvider) == null) {
+      return const SizedBox.shrink();
+    }
+    final RecoveryService service = ref.watch(recoveryCodeServiceProvider);
 
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool configured = service.isConfigured;
@@ -61,17 +65,18 @@ class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
 }
 
 /// Shows one fresh code and stores the envelope only after the user saves it.
-class _RecoveryCodeDialog extends ConsumerStatefulWidget {
-  const _RecoveryCodeDialog({required this.service});
+class _RecoveryCodeSetupDialog extends ConsumerStatefulWidget {
+  const _RecoveryCodeSetupDialog({required this.service});
 
-  final RecoveryCodeService service;
+  final RecoveryService service;
 
   @override
-  ConsumerState<_RecoveryCodeDialog> createState() =>
-      _RecoveryCodeDialogState();
+  ConsumerState<_RecoveryCodeSetupDialog> createState() =>
+      _RecoveryCodeSetupDialogState();
 }
 
-class _RecoveryCodeDialogState extends ConsumerState<_RecoveryCodeDialog> {
+class _RecoveryCodeSetupDialogState
+    extends ConsumerState<_RecoveryCodeSetupDialog> {
   late final String _code;
   bool _saved = false;
   bool _failed = false;

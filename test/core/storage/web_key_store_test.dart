@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_envelope_reader.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
@@ -230,27 +231,28 @@ void main() {
     });
 
     test(
-      'hasEncryptedRecords detects per-thread and legacy envelopes',
+      'the envelope reader detects per-thread and legacy envelopes',
       () async {
         final preferences = await prefs();
         final cipher = ConversationCipher(
           Uint8List.fromList(List<int>.generate(32, (i) => i + 1)),
         );
         final envelope = cipher.encrypt('{"id":"x"}');
+        final reader = ConversationEnvelopeReader(preferences);
 
-        expect(WebKeyStore.hasEncryptedRecords(preferences), isFalse);
+        expect(reader.hasEncryptedRecords(), isFalse);
         await preferences.setString(
           ConversationStore.conversationKey('x'),
           envelope,
         );
-        expect(WebKeyStore.hasEncryptedRecords(preferences), isTrue);
+        expect(reader.hasEncryptedRecords(), isTrue);
 
         await preferences.remove(ConversationStore.conversationKey('x'));
         await preferences.setString(
           ConversationStore.conversationsKey,
           envelope,
         );
-        expect(WebKeyStore.hasEncryptedRecords(preferences), isTrue);
+        expect(reader.hasEncryptedRecords(), isTrue);
       },
     );
 

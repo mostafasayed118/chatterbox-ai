@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -226,6 +227,10 @@ void main() {
       final restored = await restoreConversationKeyFromCode(
         preferences: prefs,
         code: code,
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );
@@ -246,6 +251,10 @@ void main() {
       final restored = await restoreConversationKeyFromCode(
         preferences: prefs,
         code: generateRecoveryCode(),
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );
@@ -256,10 +265,15 @@ void main() {
 
     test('no stored envelope means no recovery attempt', () async {
       final keyStore = MemoryConversationKeyStore(key());
+      final prefs = _RefusingPreferences(<String, Object>{});
 
       final restored = await restoreConversationKeyFromCode(
-        preferences: _RefusingPreferences(<String, Object>{}),
+        preferences: prefs,
         code: generateRecoveryCode(),
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );
@@ -278,6 +292,10 @@ void main() {
       final restored = await restoreConversationKeyFromCode(
         preferences: prefs,
         code: code,
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );
@@ -300,6 +318,10 @@ void main() {
       final restored = await restoreConversationKeyFromCode(
         preferences: prefs,
         code: code,
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );
@@ -318,6 +340,10 @@ void main() {
       final restored = await restoreConversationKeyFromCode(
         preferences: prefs,
         code: code,
+        verifier: ConversationKeyVerifierImpl(
+          prefs,
+          (key) => ConversationCipher(key),
+        ),
         conversationKeyStore: keyStore,
         keyWrap: KeyWrap(iterations: 7),
       );

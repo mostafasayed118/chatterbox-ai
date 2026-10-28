@@ -1,12 +1,10 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chat_ai_app/core/domain/ports/conversation_key_verifier.dart';
+import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Plaintext preferences keys for the recovery envelope.
@@ -55,7 +53,7 @@ class RecoveryCodeStore {
 ///
 /// Widgets generate and display the code, then hand it back here; only this
 /// service touches [ConversationCipher.key].
-class RecoveryCodeService {
+class RecoveryCodeService implements RecoveryService {
   RecoveryCodeService({
     required this.cipher,
     required this.preferences,
@@ -71,19 +69,24 @@ class RecoveryCodeService {
 
   RecoveryCodeStore get store => RecoveryCodeStore(preferences);
 
+  @override
   bool get isConfigured => store.isConfigured;
 
+  @override
   bool get isSkipped => store.skipped;
 
+  @override
   String? get wrapped => store.wrapped;
 
   /// A fresh code in display form. The caller must show it exactly once.
+  @override
   String generateCode() => generateRecoveryCode(random: _random);
 
   /// Wraps the live data key under [code] and persists the envelope.
   ///
   /// Returns false when encryption is unavailable, the code is malformed or
   /// the preference write cannot be verified. A failed attempt stores nothing.
+  @override
   Future<bool> configure(String code) async {
     final ConversationCipher? active = cipher;
     if (active == null) return false;
@@ -99,16 +102,9 @@ class RecoveryCodeService {
   }
 
   /// Records that the user declined setup for now.
+  @override
   Future<bool> skip() => store.markSkipped();
 }
-
-/// The app-wide recovery service, scoped to the boot cipher.
-final recoveryCodeServiceProvider = Provider<RecoveryCodeService>((ref) {
-  return RecoveryCodeService(
-    cipher: ref.watch(conversationCipherProvider),
-    preferences: ref.watch(sharedPreferencesProvider),
-  );
-});
 
 /// Restores the conversation key from [code] during a failed boot.
 ///
@@ -118,6 +114,7 @@ final recoveryCodeServiceProvider = Provider<RecoveryCodeService>((ref) {
 Future<bool> restoreConversationKeyFromCode({
   required SharedPreferences preferences,
   required String code,
+  required ConversationKeyVerifier verifier,
   ConversationKeyStore? conversationKeyStore,
   KeyWrap? keyWrap,
 }) async {
@@ -132,7 +129,7 @@ Future<bool> restoreConversationKeyFromCode({
   // the saved ciphertext before overwriting the live key; otherwise a stale
   // code would permanently replace a working key with one that cannot read
   // any chat.
-  if (!_candidateOpensSavedData(preferences, key)) return false;
+  if (!verifier.opensWithKey(key)) return false;
   try {
     await (conversationKeyStore ?? const SecureConversationKeyStore())
         .restoreKey(key);
@@ -141,28 +138,4 @@ Future<bool> restoreConversationKeyFromCode({
     // A platform failure is a failed attempt, not a crash on the error screen.
     return false;
   }
-}
-
-/// Whether [key] can open at least one exact saved envelope.
-///
-/// No exact envelopes means there is nothing to contradict the candidate
-/// (fresh/empty storage), so it is accepted.
-bool _candidateOpensSavedData(SharedPreferences preferences, Uint8List key) {
-  final cipher = ConversationCipher(key);
-  var sawExact = false;
-  bool opens(String? raw) {
-    if (raw == null || !cipher.isEnvelope(raw)) return false;
-    sawExact = true;
-    return cipher.decryptRecord(raw) != null;
-  }
-
-  for (final String name in preferences.getKeys().toList()) {
-    if (!name.startsWith(ConversationStore.conversationKeyPrefix) &&
-        name != ConversationStore.conversationsKey) {
-      continue;
-    }
-    final Object? value = preferences.get(name);
-    if (value is String && opens(value)) return true;
-  }
-  return !sawExact;
 }

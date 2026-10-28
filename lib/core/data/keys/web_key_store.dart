@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,23 +46,6 @@ class WebKeyStore {
   String? get _wrapped {
     final value = _preferences.get(wrappedKey);
     return value is String ? value : null;
-  }
-
-  /// Whether any conversation record (or the legacy blob) is already an
-  /// encryption envelope. A missing key with this true must never generate a
-  /// replacement that strands the saved history.
-  static bool hasEncryptedRecords(SharedPreferences preferences) {
-    for (final String name in preferences.getKeys().toList()) {
-      if (!name.startsWith(ConversationStore.conversationKeyPrefix) &&
-          name != ConversationStore.conversationsKey) {
-        continue;
-      }
-      final value = preferences.get(name);
-      if (value is String && ConversationCipher.looksLikeEnvelopeLike(value)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   /// Recovers the data key, or null for a wrong or short passphrase, a missing

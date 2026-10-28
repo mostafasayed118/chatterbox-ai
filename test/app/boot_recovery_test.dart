@@ -3,7 +3,7 @@ import 'package:chat_ai_app/app/boot.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

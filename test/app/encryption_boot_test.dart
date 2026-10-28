@@ -10,7 +10,8 @@ import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -380,7 +381,11 @@ void main() {
       final cipher = container.read(conversationCipherProvider);
       expect(cipher, isNotNull);
       expect(cipher!.key, keyStore.storedKey);
-      expect(container.read(recoveryCodeServiceProvider).cipher, cipher);
+      expect(
+        (container.read(recoveryCodeServiceProvider) as RecoveryCodeService)
+            .cipher,
+        cipher,
+      );
     });
 
     test('a plaintext boot exposes a null cipher', () async {
@@ -395,7 +400,11 @@ void main() {
       addTearDown(container.dispose);
 
       expect(container.read(conversationCipherProvider), isNull);
-      expect(container.read(recoveryCodeServiceProvider).cipher, isNull);
+      expect(
+        (container.read(recoveryCodeServiceProvider) as RecoveryCodeService)
+            .cipher,
+        isNull,
+      );
     });
 
     test('boot repairs wrong-typed recovery preferences', () async {

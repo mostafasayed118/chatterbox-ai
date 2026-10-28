@@ -14,8 +14,11 @@ import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/memory_conversation_store.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_dialog.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
@@ -24,7 +27,7 @@ import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
-import 'package:chat_ai_app/features/recovery/web_encryption_gate.dart';
+import 'package:chat_ai_app/app/shell/web_encryption_gate.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/foundation.dart';
@@ -89,6 +92,9 @@ class BootstrapResult {
     initialKeyStorageFailedProvider.overrideWithValue(keyStorageFailed),
     initialConversationMigrationFailedProvider.overrideWithValue(
       conversationMigrationFailed,
+    ),
+    recoveryCodeServiceProvider.overrideWithValue(
+      RecoveryCodeService(cipher: conversationCipher, preferences: preferences),
     ),
   ];
 }
@@ -633,7 +639,14 @@ Future<bool> _storedRecoveryExists() async {
 /// Restores the key from [code] using the real preference and key stores.
 Future<bool> _recoverFromStoredEnvelope(String code) async {
   final SharedPreferences preferences = await SharedPreferences.getInstance();
-  return restoreConversationKeyFromCode(preferences: preferences, code: code);
+  return restoreConversationKeyFromCode(
+    preferences: preferences,
+    code: code,
+    verifier: ConversationKeyVerifierImpl(
+      preferences,
+      (key) => ConversationCipher(key),
+    ),
+  );
 }
 
 class _StartupErrorScreen extends StatelessWidget {
@@ -656,7 +669,7 @@ class _StartupErrorScreen extends StatelessWidget {
     if (recover == null) return;
     final bool? restored = await showDialog<bool>(
       context: context,
-      builder: (_) => _RecoveryCodeDialog(recover: recover),
+      builder: (_) => RecoveryCodeDialog(onSubmit: recover),
     );
     if (restored == true) onRetry();
   }
@@ -778,98 +791,6 @@ class _StartupErrorScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Asks for a recovery code and retries the boot only after a success.
-///
-/// A wrong code, a damaged envelope or a storage failure all stay in the
-/// dialog; none of them is allowed to reach the retry path or touch data.
-class _RecoveryCodeDialog extends StatefulWidget {
-  const _RecoveryCodeDialog({required this.recover});
-
-  final Future<bool> Function(String code) recover;
-
-  @override
-  State<_RecoveryCodeDialog> createState() => _RecoveryCodeDialogState();
-}
-
-class _RecoveryCodeDialogState extends State<_RecoveryCodeDialog> {
-  final TextEditingController _controller = TextEditingController();
-  bool _invalid = false;
-  bool _submitting = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
-    setState(() {
-      _submitting = true;
-      _invalid = false;
-    });
-    bool restored;
-    try {
-      restored = await widget.recover(_controller.text);
-    } on Object {
-      // A locked keychain or a damaged envelope is a rejected attempt, not a
-      // crash on the screen the user needs to get their history back.
-      restored = false;
-    }
-    if (!mounted) return;
-    if (restored) {
-      Navigator.of(context).pop(true);
-      return;
-    }
-    setState(() {
-      _submitting = false;
-      _invalid = true;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.recoveryCodeEnterTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_invalid) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              l10n.recoveryCodeInvalid,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed:
-              _submitting ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: Text(l10n.settingsSave),
-        ),
-      ],
     );
   }
 }

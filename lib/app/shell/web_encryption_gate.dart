@@ -3,10 +3,14 @@ import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/boot.dart' show resetConversationStorageData;
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
+import 'package:chat_ai_app/core/data/keys/web_reset_key_store.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_envelope_reader.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_dialog.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -108,7 +112,9 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
       final _GatePhase phase;
       if (store.isConfigured) {
         phase = _GatePhase.unlock;
-      } else if (WebKeyStore.hasEncryptedRecords(preferences)) {
+      } else if (ConversationEnvelopeReader(
+        preferences,
+      ).hasEncryptedRecords()) {
         phase = _GatePhase.stranded;
       } else {
         phase = _GatePhase.setup;
@@ -264,22 +270,11 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
   /// repairs their types and reports them separately.
   bool _keyOpensSavedData(SharedPreferences preferences, Uint8List key) {
     try {
-      final cipher = ConversationCipher(key);
-      var sawEnvelope = false;
-      bool opens(String? raw) {
-        if (raw == null || !cipher.isEnvelope(raw)) return false;
-        sawEnvelope = true;
-        return cipher.decryptRecord(raw) != null;
-      }
-
-      for (final String name in preferences.getKeys().toList()) {
-        if (!name.startsWith(ConversationStore.conversationKeyPrefix)) continue;
-        if (opens(preferences.getString(name))) return true;
-      }
-      if (opens(preferences.getString(ConversationStore.conversationsKey))) {
-        return true;
-      }
-      return !sawEnvelope;
+      return conversationKeyOpens(
+        preferences,
+        key,
+        cipherFactory: (key) => ConversationCipher(key),
+      );
     } on Object {
       return true;
     }
@@ -290,28 +285,34 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
     final preferences = _preferences;
     if (preferences == null) return;
 
-    final Uint8List? key = await showDialog<Uint8List>(
-      context: context,
-      builder:
-          (_) => _RecoveryCodeDialog(
-            unwrap: (String code) async {
-              final String? wrapped = RecoveryCodeStore(preferences).wrapped;
-              if (wrapped == null) return null;
-              Uint8List? candidate;
-              try {
-                candidate = await _keyWrap.unwrapAsync(wrapped, code);
-              } on Object {
-                candidate = null;
-              }
-              if (candidate == null ||
-                  !_keyOpensSavedData(preferences, candidate)) {
-                return null;
-              }
-              return candidate;
-            },
-          ),
-    );
-    if (!mounted || key == null) return;
+    Uint8List? recovered;
+    final bool accepted =
+        await showDialog<bool>(
+          context: context,
+          builder:
+              (_) => RecoveryCodeDialog(
+                onSubmit: (String code) async {
+                  final String? wrapped =
+                      RecoveryCodeStore(preferences).wrapped;
+                  if (wrapped == null) return false;
+                  Uint8List? candidate;
+                  try {
+                    candidate = await _keyWrap.unwrapAsync(wrapped, code);
+                  } on Object {
+                    candidate = null;
+                  }
+                  if (candidate == null ||
+                      !_keyOpensSavedData(preferences, candidate)) {
+                    return false;
+                  }
+                  recovered = candidate;
+                  return true;
+                },
+              ),
+        ) ??
+        false;
+    final Uint8List? key = recovered;
+    if (!mounted || !accepted || key == null) return;
     _passphrase.clear();
     _confirm.clear();
     setState(() {
@@ -359,7 +360,7 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
       await resetConversationStorageData(
         preferences: preferences,
         // The web has no platform keychain; the wrapped key is the only key.
-        conversationKeyStore: const _WebResetKeyStore(),
+        conversationKeyStore: const WebResetKeyStore(),
       );
     } on Object {
       if (!mounted) return;
@@ -719,105 +720,6 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// The web has no platform keychain, so a reset must not touch one.
-class _WebResetKeyStore implements ConversationKeyStore {
-  const _WebResetKeyStore();
-
-  @override
-  Future<ConversationKey> loadOrCreate({required bool encryptedDataExists}) {
-    throw UnsupportedError('The web has no platform conversation key store.');
-  }
-
-  @override
-  Future<void> restoreKey(Uint8List key) async {}
-
-  @override
-  Future<void> deleteKey() async {}
-}
-
-/// Validates a recovery code before handing the recovered key back.
-class _RecoveryCodeDialog extends StatefulWidget {
-  const _RecoveryCodeDialog({required this.unwrap});
-
-  final Future<Uint8List?> Function(String code) unwrap;
-
-  @override
-  State<_RecoveryCodeDialog> createState() => _RecoveryCodeDialogState();
-}
-
-class _RecoveryCodeDialogState extends State<_RecoveryCodeDialog> {
-  final TextEditingController _controller = TextEditingController();
-  bool _invalid = false;
-  bool _submitting = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
-    setState(() {
-      _submitting = true;
-      _invalid = false;
-    });
-    await SchedulerBinding.instance.endOfFrame;
-    final Uint8List? key = await widget.unwrap(_controller.text);
-    if (!mounted) return;
-    if (key == null) {
-      setState(() {
-        _submitting = false;
-        _invalid = true;
-      });
-      return;
-    }
-    Navigator.of(context).pop(key);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.recoveryCodeEnterTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            autocorrect: false,
-            enableSuggestions: false,
-            textCapitalization: TextCapitalization.characters,
-            enabled: !_submitting,
-            onSubmitted: (_) => _submit(),
-          ),
-          if (_invalid) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              l10n.recoveryCodeInvalid,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ],
-        ],
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: Text(l10n.cancel),
-        ),
-        FilledButton(
-          onPressed: _submitting ? null : _submit,
-          child: Text(l10n.settingsSave),
-        ),
-      ],
     );
   }
 }
