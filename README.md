@@ -174,32 +174,51 @@ flutter test --no-pub
 dart format --output=none --set-exit-if-changed lib test
 ```
 
-Measured at the code tip `f129dca`: **0 analyzer issues**, **925/925 tests passing**, and the format check covers **169 files with 0 changed**.
+Measured at the layered-architecture close-out (2026-10-28): **0 analyzer issues**, **946/946 tests passing**, and the format check covers **200 files with 0 changed**.
 
 ## Project structure
 
+Every feature is a vertical slice with the same three layers: `domain/` (pure
+entities, ports and services), `data/` (adapters) and `presentation/` (Riverpod
+state and widgets). `core/` is the shared kernel with the same layers plus the
+shared `ai/` module, and `app/` is the composition root — the only code allowed
+to construct adapters.
+
 ```
 lib/
-├── app/                  # app.dart (MaterialApp + theme wiring), routes.dart (route constants)
+├── main.dart
+├── app/                          # composition root: may import every layer
+│   ├── app.dart                  # MaterialApp + theme wiring
+│   ├── bootstrap/                # bootstrapApp, the web bootstrap, BootstrapResult
+│   ├── di/                       # app_overrides (ports -> adapters), app_providers
+│   ├── listeners/                # persistence_failure_listener, reminder_reconciler
+│   ├── routing/                  # routes (route constants), links (deep links)
+│   └── shell/                    # boot_loader, web_encryption_gate
 ├── core/
-│   ├── ai/               # ai_model, ai_providers, ai_service, api_config, base_url, river_ai_service, sse_protocol, http_error_mapper, effective_model_provider, max_tokens_provider, system_prompt_provider
-│   ├── chat/             # shared Message model
-│   ├── services/         # clipboard_service (clipboard writes behind a test seam)
-│   ├── storage/          # key_store, conversation_store, storage_providers (prefs/store providers)
-│   ├── theme/            # light/dark ThemeData, ChatPalette, theme_notifier (Riverpod)
-│   └── utils/            # app_assets, app_colors, debug_log
-└── features/
-    ├── auth/             # onboarding provider + screen
-    ├── chat/
-    │   ├── providers/    # chat_provider, chat_state, chat_turn_runner, conversation_search, streaming_answer, conversation_repository, conversation_export, chat_history_window, conversation_writer, initial_chat_snapshot
-    │   ├── screens/      # home_screen, conversations_screen
-    │   └── widgets/      # message_bubble, streaming_answer_bubble, message_list, composer, …
-    ├── notifications/    # lazy notification service, reminder store/provider/tile
-    └── settings/         # API key / base URL / model / theme / language
-        └── widgets/      # settings_sections (API-key, base-URL, model and theme/language sections)
+│   ├── ai/
+│   │   ├── domain/               # ai_model, ai_service, api_config, base_url
+│   │   ├── data/river/           # river_ai_service, sse_pump, sse_protocol, http_error_mapper
+│   │   └── presentation/providers/  # ai_providers, effective_model, max_tokens, system_prompt
+│   ├── data/
+│   │   ├── crypto/               # conversation_cipher, secret_wrap, conversation_key_lock
+│   │   └── keys/                 # secure/memory/web key stores, key_preferences, legacy_key_migration
+│   ├── domain/ports/             # key_store, api_key_preferences, conversation_key_verifier
+│   ├── presentation/             # providers (key store, storage) + theme (app_theme, app_colors, theme_notifier)
+│   ├── services/                 # clipboard_service (clipboard writes behind a test seam)
+│   └── utils/                    # app_assets, debug_log
+├── features/
+│   ├── auth/                     # presentation-only: onboarding provider + screen
+│   ├── chat/
+│   │   ├── data/                 # datasources (prefs/memory stores, envelope reader), mappers
+│   │   ├── domain/               # entities (message, conversation, chat_state), ports, services
+│   │   └── presentation/         # providers, screens (home, conversations), widgets
+│   ├── notifications/            # domain (ports, reminder settings, service), data, presentation
+│   ├── recovery/                 # domain/ports, data (recovery code service), presentation (gate, tile, dialog)
+│   └── settings/                 # presentation-only: locale + AI settings screens and widgets
+└── l10n/                         # app_en.arb + app_ar.arb and the generated localizations
 ```
 
-State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/app/routes.dart`.
+State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/app/routing/routes.dart`.
 
 ## Web hosting
 

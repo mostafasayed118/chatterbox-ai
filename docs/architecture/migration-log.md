@@ -16,3 +16,12 @@ Baseline (2026-10-28, HEAD after Task 1 at `41230ad`):
 | W3 | `beb787b`..`4ffacd4` | 0 | 943 | 8 pairs / 3 importers | chat entities/data/domain/presentation; the key guard test is the +1; `ConversationService` + `ConversationWriter` + `ChatState` + `ChatHistoryWindow` are domain; `ChatMigrationTile` is injected at the app root so settings never imports chat |
 | W4 | `a359c26` + `fa04d8e` | 0 | 945 | 0 | notifications split (reminder-key guard is the +1); recovery split with one shared dialog (dialog guard is the +1); web gate -> `app/shell`; `ConversationKeyVerifier` removes chat key names from recovery; allow-list empty |
 | W5 | `e3298ab` + `37d7bcb` + `47c0620` | 0 | 946 | 0 | auth/settings -> presentation; boot split into `app/bootstrap` + `app/shell` (composition-root test is the +1, and the pre-existing boot<->gate cycle is gone); listeners/routing grouped |
+| W6 | `07e78ec` + this commit | 0 | 946 | 0 (file deleted) | test tree mirrored then the allow-list deleted: `findViolations(graph)` is the only form and the harness has no exemption path; README `## Project structure` checked against `git ls-files lib` (43 tracked dirs, 0 unrepresented, 0 aspirational nodes); CONTRIBUTING gains the boundary test in the gate list plus the layer rule; stale `app/routes.dart` rewritten to `app/routing/routes.dart` in README/CONTRIBUTING/RECOVERY_PLAN; no `lib/` change |
+
+**Final state at W6:** `flutter analyze --no-pub` 0 issues, `flutter test --no-pub`
+**946 passed**, `dart format --output=none --set-exit-if-changed lib test` clean
+over 200 files. That is **+4 against the 942 baseline** (W3 key guard +1, W4
+reminder-key and shared-dialog guards +2, W5 composition-root guard +1), and **0
+against W5** — W6 swapped one harness test for the no-exemption test instead of
+deleting coverage. No existing test was skipped or removed.
+

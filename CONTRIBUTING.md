@@ -38,20 +38,22 @@ flutter test
 
 ## Gates
 
-Run all three before you open a pull request. They are the same gates CI runs:
+Run all four before you open a pull request. They are the same gates CI runs:
 
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
+flutter test test/architecture/layer_boundaries_test.dart
 dart format --output=none --set-exit-if-changed lib test
 ```
 
 `dart format .` is NOT the gate: the repo-wide form treats the dev-only scripts
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
-`flutter analyze` must report **0 issues**, the test suite must stay green
-(**925/925 tests at the code tip `f129dca`**), and the format gate must be
-clean — it covers **169 files** and fails if any file would be reformatted.
+`flutter analyze` must report **0 issues**, the full suite must stay green
+(**946/946 tests**), and the format gate must be clean — it covers **200 files**
+and fails if any file would be reformatted. The boundary test is the reference
+gate for the layer rule below: it fails on any violation and has no exemptions.
 
 ## Code conventions
 
@@ -68,14 +70,24 @@ clean — it covers **169 files** and fails if any file would be reformatted.
   models for that feature only; shared code that is not feature-specific lives
   in `lib/core/`. Keep feature folders independent of each other — if two
   features need the same code, it belongs in `lib/core/`.
-- **The shared chat model lives in `lib/core/chat/`.** `Message` is used by the
-  chat feature, persistence and tests; import
-  `package:chat_ai_app/core/chat/message.dart` instead of redefining a message
-  type in a feature.
-- **Generic storage providers live in `lib/core/storage/storage_providers.dart`.**
-  Preferences, the conversation store and the key store are exposed there;
-  features read them through Riverpod instead of constructing stores.
-- **Route constants live in `lib/app/routes.dart`.** Do not hardcode route
+- **The chat `Message` model lives in
+  `lib/features/chat/domain/entities/message.dart`.** It is a chat-domain type:
+  chat persistence and presentation import
+  `package:chat_ai_app/features/chat/domain/entities/message.dart` instead of
+  redefining a message type. Other features must not import it — expose what
+  they need behind a port.
+- **Store providers live with their owner.** `sharedPreferencesProvider` is in
+  `lib/core/presentation/providers/storage_providers.dart`, the key-store
+  providers in `lib/core/presentation/providers/key_store_providers.dart`, and
+  `conversationStoreProvider` in
+  `lib/features/chat/presentation/providers/conversation_providers.dart`.
+  Features read them through Riverpod instead of constructing stores.
+- **Respect the layer rule.** `presentation/` may not import `data/`; only
+  `app/` constructs adapters. New ports go in `domain/ports` and are overridden
+  in `app/di/app_overrides.dart` or `BootstrapResult.overrides`. The rule is
+  enforced by `flutter test test/architecture/layer_boundaries_test.dart`, which
+  has no allow-list: a violation fails the build.
+- **Route constants live in `lib/app/routing/routes.dart`.** Do not hardcode route
   strings in widgets or providers.
 - **Streaming is split from committed state.** Live partial text belongs in
   `streamingAnswerProvider`; only the terminal event appends the final assistant

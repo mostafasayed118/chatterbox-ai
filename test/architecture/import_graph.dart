@@ -41,9 +41,6 @@ const List<String> _dataPackageBans = <String>[
 ];
 
 /// One broken dependency edge: [importer] imports [imported] and breaks [rule].
-///
-/// `STALE` is not a layer rule: it marks an allow-list row that no longer
-/// matches a real violation, so the list cannot rot.
 class Violation {
   const Violation(this.importer, this.imported, this.rule);
 
@@ -81,14 +78,13 @@ Map<String, Set<String>> buildImportGraph({String root = 'lib'}) =>
 Map<String, Set<String>> buildExportGraph({String root = 'lib'}) =>
     _scan(root).exports;
 
-/// Every rule break in [graph] that [allowList] does not excuse, plus a
-/// `STALE` violation for each allow-list row that no longer matches an edge.
+/// Every rule break in [graph]. There is no exemption: a violation always
+/// fails the live test.
 ///
 /// Results are sorted by importer, then imported, then rule so failures read
 /// the same on every platform.
 List<Violation> findViolations(
-  Map<String, Set<String>> graph,
-  Map<String, Set<String>> allowList, {
+  Map<String, Set<String>> graph, {
   Map<String, Set<String>> exports = const <String, Set<String>>{},
 }) {
   final found = <String, Violation>{};
@@ -100,25 +96,7 @@ List<Violation> findViolations(
     }
   }
 
-  final excused = <String>{};
-  for (final entry in allowList.entries) {
-    for (final imported in entry.value) {
-      excused.add('${entry.key}\u0000$imported');
-    }
-  }
-
-  final violations = <Violation>[
-    for (final entry in found.entries)
-      if (!excused.contains(entry.key)) entry.value,
-  ];
-
-  for (final entry in allowList.entries) {
-    for (final imported in entry.value) {
-      if (!found.containsKey('${entry.key}\u0000$imported')) {
-        violations.add(Violation(entry.key, imported, 'STALE'));
-      }
-    }
-  }
+  final violations = found.values.toList();
 
   violations.sort((a, b) {
     final byImporter = a.importer.compareTo(b.importer);

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'import_graph.dart';
-import 'legacy_allowlist.dart';
 
 void main() {
   test('R1 flags core importing a feature', () {
@@ -12,7 +11,7 @@ void main() {
         'features/chat/widgets/composer.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R1');
   });
 
@@ -22,7 +21,7 @@ void main() {
         'features/settings/presentation/screens/settings_screen.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R2');
   });
 
@@ -32,7 +31,7 @@ void main() {
         'package:flutter/material.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R3');
   });
 
@@ -42,7 +41,7 @@ void main() {
         'features/chat/data/writers/conversation_writer.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R3');
   });
 
@@ -55,7 +54,7 @@ void main() {
         'features/chat/domain/entities/conversation.dart',
       },
     };
-    expect(findViolations(graph, const <String, Set<String>>{}), isEmpty);
+    expect(findViolations(graph), isEmpty);
   });
 
   test('R4 flags data importing presentation', () {
@@ -64,7 +63,7 @@ void main() {
         'features/chat/presentation/providers/chat_state.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R4');
   });
 
@@ -74,7 +73,7 @@ void main() {
         'features/chat/data/datasources/prefs_conversation_store.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R6');
   });
 
@@ -84,7 +83,7 @@ void main() {
         'features/chat/data/datasources/prefs_conversation_store.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R5');
   });
 
@@ -94,7 +93,7 @@ void main() {
         'package:flutter_riverpod/flutter_riverpod.dart',
       },
     };
-    final violations = findViolations(graph, const <String, Set<String>>{});
+    final violations = findViolations(graph);
     expect(violations.single.rule, 'R7');
   });
 
@@ -107,36 +106,24 @@ void main() {
     final exports = <String, Set<String>>{
       importer: <String>{exported},
     };
-    final violations = findViolations(
-      graph,
-      const <String, Set<String>>{},
-      exports: exports,
-    );
+    final violations = findViolations(graph, exports: exports);
     expect(violations.single.rule, 'R8');
   });
 
-  test('an allow-list row hides its violation and a fixed row is STALE', () {
-    final violating = <String, Set<String>>{
+  test('findViolations has no exemption path', () {
+    final graph = <String, Set<String>>{
       'core/utils/debug_log.dart': <String>{
         'features/chat/widgets/composer.dart',
       },
-    };
-    const allowed = <String, Set<String>>{
-      'core/utils/debug_log.dart': <String>{
-        'features/chat/widgets/composer.dart',
+      'features/chat/presentation/providers/chat_provider.dart': <String>{
+        'features/chat/data/datasources/prefs_conversation_store.dart',
       },
     };
-    expect(findViolations(violating, allowed), isEmpty);
-
-    final clean = <String, Set<String>>{
-      'core/utils/debug_log.dart': <String>{'core/utils/app_assets.dart'},
-    };
-    const stale = <String, Set<String>>{
-      'core/utils/debug_log.dart': <String>{
-        'features/chat/widgets/composer.dart',
-      },
-    };
-    expect(findViolations(clean, stale).single.rule, 'STALE');
+    expect(findViolations(graph).map((violation) => violation.rule), <String>[
+      'R1',
+      'R5',
+    ]);
+    expect(findViolations(const <String, Set<String>>{}), isEmpty);
   });
 
   test('buildImportGraph resolves the app package and relative imports', () {
@@ -165,7 +152,6 @@ import './c.dart';
   test('lib respects the layer rules', () {
     final violations = findViolations(
       buildImportGraph(),
-      kLegacyViolations,
       exports: buildExportGraph(),
     );
     expect(violations, isEmpty, reason: violations.join('\n'));

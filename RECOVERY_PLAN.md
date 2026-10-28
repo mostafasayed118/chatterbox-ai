@@ -67,7 +67,7 @@ identity:
   characters, 40 history turns / 24,000 characters, and 256K characters
   streaming / 512K bytes non-streaming responses.
 - **UI** — the `ChatPalette` theme extension replaces ad-hoc colors; route
-  constants live in `lib/app/routes.dart`; the former Gemini-branded chat
+  constants live in `lib/app/routing/routes.dart`; the former Gemini-branded chat
   feature was renamed `chat`.
 - **Tests** — one shared `FakeAiService` and one
   `test/helpers/chat_container.dart` builder; the suite stood at 351 tests at
