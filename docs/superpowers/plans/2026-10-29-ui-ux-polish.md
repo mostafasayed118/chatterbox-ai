@@ -158,10 +158,8 @@ Files: `lib/features/chat/presentation/widgets/home_app_bar.dart`,
      `color: colorScheme.onSurface` (drop the primary colour and the copied
      `FontSize.large`).
 2. **Composer:**
-   - `l10n.messageHint` becomes "Message" (Task 5 owns the ARB; here, add a
-     local constant? **No** — Task 5 does the copy. In this task leave the string
-     and instead make the hint single-line: `hintMaxLines: 1`.) — see Task 5 for
-     the copy shortening.
+   - Keep the string (Task 5 shortens it) and set `hintMaxLines: 1` on the field
+     so the hint can never wrap into a clipped second line.
    - Clear icon: `color: hasMessages ? colors.error : null` so the disabled state
      uses the disabled tint; keep the confirm dialog.
    - Shadow: use the new `ChatPalette.composerShadow` (softer) with
