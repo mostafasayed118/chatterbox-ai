@@ -1065,6 +1065,8 @@ Replace the `## Project structure` block with the tree from spec §4, trimmed to
 
 Add to the gate list: `flutter test test/architecture/layer_boundaries_test.dart`, and one paragraph: presentation may not import `data/`; only `app/` constructs adapters; new ports go in `domain/ports` and are overridden in `app/di/app_overrides.dart` or `BootstrapResult.overrides`.
 
+Then run `rg "app/(persistence_failure_listener|reminder_reconciler|routes|links)\\.dart" README.md CONTRIBUTING.md RECOVERY_PLAN.md` and fix every hit to the new `app/listeners/` or `app/routing/` path. Keep `CHANGELOG.md` as-is (historical record).
+
 - [ ] **Step 4: Run the final gates and record the counts**
 
 Run all four gates. Update the migration log with the W6 row and the measured counts. Compare to the baseline and state the delta explicitly (expected: 0).
