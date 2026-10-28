@@ -1,18 +1,8 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
-import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
-import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
-import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
-import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
-import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
-import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
@@ -158,64 +148,146 @@ void main() {
       expect(field.controller!.text, enL10n.emptyPromptOne);
     });
 
-    testWidgets('shows the theme toggle', (tester) async {
+    testWidgets('the app bar offers new chat and no theme toggle', (
+      tester,
+    ) async {
       await pumpHomeScreen(
         tester,
         FakeAiService(models: FakeAiService.widgetModels),
       );
 
-      expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
-      expect(find.byTooltip(enL10n.toggleDarkMode), findsOneWidget);
+      expect(find.byTooltip(enL10n.newChat), findsOneWidget);
+      expect(find.byIcon(Icons.add_comment_outlined), findsOneWidget);
+      expect(
+        find.byTooltip(enL10n.toggleDarkMode),
+        findsNothing,
+        reason: 'the theme picker lives in Settings now',
+      );
+      expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);
+      expect(find.byIcon(Icons.light_mode_outlined), findsNothing);
     });
 
-    testWidgets('system + dark OS toggles to light on the first tap', (
+    testWidgets('the app bar title keeps a single ellipsised line', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(1000, 1200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
-      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        ThemeNotifier.storageKey: 'system',
-      });
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: <Override>[
-            sharedPreferencesProvider.overrideWithValue(prefs),
-            conversationStoreProvider.overrideWithValue(
-              PrefsConversationStore(prefs),
-            ),
-            aiServiceProvider.overrideWithValue(
-              FakeAiService(models: FakeAiService.widgetModels),
-            ),
-          ],
-          child: MaterialApp(
-            theme: lightModeTheme,
-            darkTheme: darkModeTheme,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const HomeScreen(),
-          ),
-        ),
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
       );
-      await tester.pump();
+
+      final Finder titleFinder = find.text(enL10n.homeTitle);
+      final Text title = tester.widget<Text>(titleFinder);
+      final ThemeData theme = Theme.of(tester.element(titleFinder));
+      expect(title.maxLines, 1);
+      expect(title.overflow, TextOverflow.ellipsis);
+      expect(
+        title.style,
+        theme.textTheme.titleLarge!.copyWith(
+          color: theme.colorScheme.onSurface,
+        ),
+        reason: 'the home title is a title, not a primary-coloured body line',
+      );
+    });
+
+    testWidgets('new chat clears the thread and restores the empty state', (
+      tester,
+    ) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+      );
+
+      await sendMessage(tester, 'hello there');
+      await settle(tester);
+      expect(find.text('hello there'), findsOneWidget);
+
+      await tester.tap(find.byTooltip(enL10n.newChat));
+      await settle(tester);
+
+      expect(find.text('hello there'), findsNothing);
+      expect(find.text(enL10n.emptyTitle), findsOneWidget);
+      expect(find.byType(ActionChip), findsNWidgets(3));
+    });
+
+    testWidgets('the clear icon is error-red only once a thread exists', (
+      tester,
+    ) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+      );
+
+      final Finder clearIcon = find.byIcon(Icons.cleaning_services_rounded);
+      final BuildContext context = tester.element(clearIcon);
+      final ColorScheme colors = Theme.of(context).colorScheme;
 
       expect(
-        find.byIcon(Icons.light_mode_outlined),
-        findsOneWidget,
-        reason: 'the resolved brightness is dark',
+        tester.widget<IconButton>(clearButton()).onPressed,
+        isNull,
+        reason: 'there is nothing to clear yet',
+      );
+      expect(
+        tester.widget<Icon>(clearIcon).color,
+        isNull,
+        reason: 'an empty thread must not paint the trash error-red',
+      );
+      expect(
+        IconTheme.of(context).color,
+        colors.onSurface.withAlpha((255.0 * 0.38).round()),
+        reason: 'a disabled icon keeps the Material disabled tint',
       );
 
-      await tester.tap(find.byIcon(Icons.light_mode_outlined));
-      await tester.pump();
+      await sendMessage(tester, 'hello there');
+      await settle(tester);
 
-      expect(prefs.getString(ThemeNotifier.storageKey), 'light');
-      expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+      expect(
+        tester.widget<Icon>(clearIcon).color,
+        colors.error,
+        reason: 'the enabled destructive action is error-coloured',
+      );
+    });
+
+    testWidgets('the composer hint is locked to one line', (tester) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+      );
+
+      final TextField field = tester.widget<TextField>(find.byType(TextField));
+      expect(
+        field.decoration!.hintMaxLines,
+        1,
+        reason: 'a wrapped hint used to clip at 360dp',
+      );
+    });
+
+    testWidgets('the three starter prompts fit at 360x640', (tester) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        size: const Size(360, 640),
+      );
+
+      final Rect viewport = tester.getRect(find.byType(SingleChildScrollView));
+      for (final String prompt in <String>[
+        enL10n.emptyPromptOne,
+        enL10n.emptyPromptTwo,
+        enL10n.emptyPromptThree,
+      ]) {
+        final Rect chip = tester.getRect(
+          find.widgetWithText(ActionChip, prompt),
+        );
+        expect(
+          chip.top,
+          greaterThanOrEqualTo(viewport.top),
+          reason: '"$prompt" starts below the visible area',
+        );
+        expect(
+          chip.bottom,
+          lessThanOrEqualTo(viewport.bottom),
+          reason: '"$prompt" is below the fold and needs a scroll',
+        );
+      }
     });
   });
 }

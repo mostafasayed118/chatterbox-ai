@@ -69,8 +69,8 @@ class Composer extends ConsumerWidget {
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: palette.composerShadow,
-                blurRadius: 7,
-                spreadRadius: 5,
+                blurRadius: 12,
+                spreadRadius: 0,
               ),
             ],
           ),
@@ -121,6 +121,8 @@ class _ComposerField extends StatelessWidget {
         ),
         decoration: InputDecoration(
           hintText: l10n.messageHint,
+          // The hint must stay on one line: a wrapped hint used to clip.
+          hintMaxLines: 1,
           hintStyle: TextStyle(
             color: palette.onInputSurfaceMuted,
             fontSize: FontSize.regular,
@@ -168,7 +170,12 @@ class _ComposerActions extends ConsumerWidget {
           child: IconButton(
             tooltip: l10n.clearConversation,
             onPressed: hasMessages ? () => _confirmClear(context, ref) : null,
-            icon: Icon(Icons.cleaning_services_rounded, color: colors.error),
+            // Red only when the action is available; the disabled tint
+            // otherwise so an empty thread does not advertise a red control.
+            icon: Icon(
+              Icons.cleaning_services_rounded,
+              color: hasMessages ? colors.error : null,
+            ),
           ),
         ),
         if (isActiveSending)

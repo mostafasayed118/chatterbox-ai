@@ -43,5 +43,15 @@ void main() {
 
     expect(find.text(enL10n.online), findsOneWidget);
     expect(find.text(enL10n.offline), findsNothing);
+
+    final Finder labelFinder = find.text(enL10n.online);
+    final ThemeData theme = Theme.of(tester.element(labelFinder));
+    expect(
+      tester.widget<Text>(labelFinder).style,
+      theme.textTheme.labelMedium!.copyWith(
+        color: theme.extension<ChatPalette>()!.online,
+      ),
+      reason: 'the chip is a label, sized by the labelMedium role',
+    );
   });
 }

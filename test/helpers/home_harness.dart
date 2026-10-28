@@ -20,11 +20,12 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 /// base url providers read it while the screen builds.
 Future<SharedPreferences> pumpHomeScreen(
   WidgetTester tester,
-  FakeAiService fake,
-) async {
+  FakeAiService fake, {
+  Size size = const Size(1000, 1200),
+}) async {
   // The default 800x600 test surface is shorter than any phone, and the
   // empty state of the screen does not fit into it.
-  tester.view.physicalSize = const Size(1000, 1200);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);

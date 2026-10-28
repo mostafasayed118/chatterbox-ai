@@ -11,46 +11,53 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final prompts = <String>[
       l10n.emptyPromptOne,
       l10n.emptyPromptTwo,
       l10n.emptyPromptThree,
     ];
     return SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
       child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Image.asset(AppAssets.onboarding, height: 140),
-              const SizedBox(height: 12),
-              Text(
-                l10n.emptyTitle,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: 6),
-              Text(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Image.asset(AppAssets.onboarding, height: 120),
+            const SizedBox(height: 8),
+            Text(
+              l10n.emptyTitle,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 4),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: Text(
                 l10n.emptySubtitle,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: theme.textTheme.bodyMedium!.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                alignment: WrapAlignment.center,
-                children: <Widget>[
-                  for (final prompt in prompts)
-                    ActionChip(
-                      label: Text(prompt),
-                      onPressed: () => onPromptSelected(prompt),
-                    ),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 8,
+              // The 48px tap-target halo already separates the pills, so the
+              // extra run gap stays small enough for three prompts to fit at
+              // 360x640 without a scroll.
+              runSpacing: 2,
+              alignment: WrapAlignment.center,
+              children: <Widget>[
+                for (final prompt in prompts)
+                  ActionChip(
+                    label: Text(prompt),
+                    onPressed: () => onPromptSelected(prompt),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );

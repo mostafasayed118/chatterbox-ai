@@ -26,7 +26,7 @@ class StatusChip extends ConsumerWidget {
           connected ? l10n.online : l10n.offline,
           style: Theme.of(
             context,
-          ).textTheme.bodySmall!.copyWith(color: statusColor),
+          ).textTheme.labelMedium!.copyWith(color: statusColor),
         ),
       ],
     );
