@@ -1,0 +1,40 @@
+{
+  // ChatterBox AI backend proxy.
+  //
+  // Deploy:  npx wrangler secret put RIVER_API_KEY
+  //          npx wrangler secret put PROXY_TOKEN
+  //          npx wrangler deploy
+  //
+  // Both secrets are required: the Worker refuses every request when either is
+  // missing, rather than falling back to an open proxy.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chatterbox-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-10-01",
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    // Upstream that holds the real key. Override for a self-hosted gateway.
+    "RIVER_ORIGIN": "https://api.river.ai",
+    // Requests per IP per minute.
+    "RATE_LIMIT_PER_MINUTE": "30",
+    // Comma-separated browser origins allowed to call the proxy. Native builds
+    // send no Origin header and are unaffected.
+    "ALLOWED_ORIGINS": ""
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIMITER",
+        "class_name": "RateLimiter"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["RateLimiter"]
+    }
+  ]
+}

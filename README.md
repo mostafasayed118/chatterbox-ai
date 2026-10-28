@@ -78,7 +78,9 @@ The app also exposes a **base URL** setting (and a `RIVER_BASE_URL` build-time o
 
 The contract this app's `AiService` seam implies — one turn, one string in, one string out — is insufficient for a chat app. It has no conversation identity, no role history, no model selection and no usage accounting.
 
-**Legacy (insufficient) contract — documented for reference only; no proxy ships with this repo and the app does not call it:**
+**A pass-through proxy ships in [`server/`](server/README.md).** It is a Cloudflare Worker that holds the provider key server-side, allows only the two calls the app makes, enforces a per-IP rate limit and streams the provider's OpenAI-compatible response back unchanged. The app needs no code change: point `RIVER_BASE_URL` at the Worker. It is **not deployed** and no build points at it yet.
+
+**Legacy (insufficient) contract — documented for reference only; the pass-through in `server/` does not implement it:**
 
 ```
 POST /api/chat
@@ -221,7 +223,7 @@ Both need the same build output; only the "unknown path → app shell" behaviour
 ## Known limitations / not yet implemented
 
 - **Export is clipboard-only** — a saved conversation exports as a Markdown transcript copied to the clipboard; there is no file or share-sheet export (for example PDF).
-- **Backend proxy** — the recommended multi-turn proxy is **not** implemented in this repo; the app calls the provider directly using the configured base URL.
+- **Backend proxy** — implemented in `server/` as a Cloudflare Worker and verified locally (auth, route allow-list, per-IP limit, SSE pass-through), but **not deployed**: no build points at it, so the app still calls the provider directly. Deploying it needs a Cloudflare account, the `RIVER_API_KEY` and `PROXY_TOKEN` secrets, and a build with `RIVER_BASE_URL` set to the Worker.
 - **Analytics / crash reporting** — none. This is deliberate; see `PRIVACY.md`.
 - **Splash screen** — the `flutter_native_splash` assets are generated and wired into Android/iOS/web, but the app does not navigate through a Dart splash route: the first route is `/onboarding`, or `/chat` when onboarding was already completed.
 - **Apple team** — `DEVELOPMENT_TEAM` in `ios/Runner.xcodeproj/project.pbxproj` is the literal placeholder `REPLACE_WITH_YOUR_APPLE_TEAM_ID`; replace it before any device build or archive. If you have no Apple Developer account, iOS is simply not shippable yet — Android is unaffected.
