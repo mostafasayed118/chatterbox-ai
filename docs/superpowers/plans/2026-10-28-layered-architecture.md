@@ -872,10 +872,11 @@ git commit -m "refactor(auth,settings): move both features under presentation"
 ## Task 15: Split `boot.dart` and centralize the composition root (W5)
 
 **Files:**
-- Create: `lib/app/bootstrap/bootstrap.dart` (from `boot.dart` lines 27-395)
+- Create: `lib/app/bootstrap/bootstrap.dart` (the two typedefs and every top-level boot function: `bootstrapApp`, the web bootstrap, `_decodeInBackground`, `_validateConversationKey`, `resetConversationStorageData`, `_repairPreferences`)
 - Create: `lib/app/bootstrap/bootstrap_result.dart` (`BootstrapResult` + `overrides`)
-- Create: `lib/app/shell/boot_loader.dart` (from `boot.dart` lines 396-775)
+- Create: `lib/app/shell/boot_loader.dart` (`BootLoader`, `_BootLoaderState`, `_StartupErrorScreen`)
 - Delete: `lib/app/boot.dart`
+- Modify: `lib/main.dart`, `lib/app/shell/web_encryption_gate.dart`, the four `test/app/boot*` tests (imports)
 - Create: `test/app/app_overrides_test.dart`
 
 **Interfaces:**
@@ -921,7 +922,7 @@ Run it. Expected: compile error — `app/shell/boot_loader.dart` does not exist 
 
 - [ ] **Step 2: Split the file**
 
-Move declarations verbatim by line range. Do not rewrite method bodies. `bootstrap_result.dart` owns `BootstrapResult`; `bootstrap.dart` owns the two typedefs and the boot functions; `boot_loader.dart` owns `BootLoader`, `_BootLoaderState` and `_StartupErrorScreen`.
+Move declarations by name, not by stale line number: `boot.dart` is now 744 lines after the dialog extraction. `bootstrap_result.dart` owns `BootstrapResult`; `bootstrap.dart` owns the typedefs and every top-level function (including `resetConversationStorageData`, which the web gate imports); `boot_loader.dart` owns `BootLoader`, `_BootLoaderState` and `_StartupErrorScreen`.
 
 The `_RecoveryCodeDialog` copy is already deleted by Task 13; import the shared dialog.
 
