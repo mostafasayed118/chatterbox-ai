@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
-import 'package:chat_ai_app/app/boot.dart';
+import 'package:chat_ai_app/app/bootstrap/bootstrap.dart';
+import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
+import 'package:chat_ai_app/app/shell/boot_loader.dart';
 import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';

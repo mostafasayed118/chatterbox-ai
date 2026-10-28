@@ -1,0 +1,66 @@
+import 'package:chat_ai_app/app/di/app_providers.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
+import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
+import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Values computed from disk that must exist before `MyApp` is built.
+class BootstrapResult {
+  const BootstrapResult({
+    required this.preferences,
+    required this.conversationStore,
+    required this.initialChatSnapshot,
+    required this.keyStore,
+    required this.initialApiKey,
+    required this.keyStorageFailed,
+    this.conversationCipher,
+    this.conversationMigrationFailed = false,
+  });
+
+  final SharedPreferences preferences;
+  final ConversationStore conversationStore;
+  final InitialChatSnapshot initialChatSnapshot;
+  final KeyStore keyStore;
+
+  /// The cipher that encrypted this launch's store, or null when plaintext.
+  final ConversationCipher? conversationCipher;
+
+  /// The saved (or successfully migrated) key, never a whitespace-only value.
+  final String initialApiKey;
+
+  /// True when any key-storage step could not be confirmed.
+  final bool keyStorageFailed;
+
+  /// True when encrypting the legacy history could not be completed.
+  ///
+  /// Startup still succeeds with the plaintext records intact; the migration
+  /// retries on the next launch.
+  final bool conversationMigrationFailed;
+
+  /// Provider overrides that hand the boot values to the app.
+  List<Override> get overrides => <Override>[
+    sharedPreferencesProvider.overrideWithValue(preferences),
+    conversationStoreProvider.overrideWithValue(conversationStore),
+    conversationCipherProvider.overrideWithValue(conversationCipher),
+    initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
+    keyStoreProvider.overrideWithValue(keyStore),
+    keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
+    initialApiKeyProvider.overrideWithValue(initialApiKey),
+    initialKeyStorageFailedProvider.overrideWithValue(keyStorageFailed),
+    initialConversationMigrationFailedProvider.overrideWithValue(
+      conversationMigrationFailed,
+    ),
+    recoveryCodeServiceProvider.overrideWithValue(
+      RecoveryCodeService(cipher: conversationCipher, preferences: preferences),
+    ),
+  ];
+}

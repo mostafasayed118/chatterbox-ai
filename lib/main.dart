@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/app/boot.dart';
+import 'package:chat_ai_app/app/shell/boot_loader.dart';
 import 'package:flutter/material.dart';
 
 Future<void> main() async {

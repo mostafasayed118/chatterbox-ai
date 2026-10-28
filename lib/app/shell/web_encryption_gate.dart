@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/app/boot.dart' show resetConversationStorageData;
+import 'package:chat_ai_app/app/bootstrap/bootstrap.dart'
+    show resetConversationStorageData;
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
