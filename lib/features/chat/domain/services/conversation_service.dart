@@ -22,7 +22,7 @@ class ConversationService {
   /// a loaded history at or above this number still accepts new threads.
   static const int maxConversations = maxHydratedConversations;
 
-  /// Monotonic suffix that keeps ids unique within this repository instance.
+  /// Monotonic suffix that keeps ids unique within this service instance.
   int _idSequence = 0;
 
   /// Last timestamp handed out. DateTime.now() is millisecond-resolution (and

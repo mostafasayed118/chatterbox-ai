@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
@@ -113,7 +112,9 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
-          conversationCipherProvider.overrideWithValue(activeService.cipher),
+          conversationsEncryptedProvider.overrideWithValue(
+            activeService.cipher != null,
+          ),
           recoveryCodeServiceProvider.overrideWithValue(activeService),
           clipboardServiceProvider.overrideWithValue(
             clipboard ?? _FakeClipboard(),

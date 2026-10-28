@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('the split shell exposes BootLoader and every port resolves', () async {
+    // compile-time pin: the shell path must exist
     expect(BootLoader, isNotNull);
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final prefs = await SharedPreferences.getInstance();

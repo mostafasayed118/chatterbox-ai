@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -37,9 +37,9 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
     // Plaintext launches have no cipher and never build the setup screen, so
     // the service (which boot alone can construct) is not read for them.
     _code =
-        ref.read(conversationCipherProvider) == null
-            ? ''
-            : ref.read(recoveryCodeServiceProvider).generateCode();
+        ref.read(conversationsEncryptedProvider)
+            ? ref.read(recoveryCodeServiceProvider).generateCode()
+            : '';
   }
 
   void _showMessage(String message) {
@@ -84,7 +84,7 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(conversationCipherProvider) == null) return widget.child;
+    if (!ref.watch(conversationsEncryptedProvider)) return widget.child;
     final RecoveryService service = ref.watch(recoveryCodeServiceProvider);
     if (service.isConfigured || service.isSkipped) {
       return widget.child;

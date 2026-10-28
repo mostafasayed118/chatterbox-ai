@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Settings tile that retries encrypting the saved chats.
 ///
 /// Owned by the chat feature so settings never reaches into the chat providers
-/// or store; the composition root injects it next to `ChatDataTile`.
+/// or store; the composition root injects it into the settings header.
 class ChatMigrationTile extends ConsumerStatefulWidget {
   const ChatMigrationTile({super.key});
 
@@ -48,11 +48,16 @@ class _ChatMigrationTileState extends ConsumerState<ChatMigrationTile> {
       return const SizedBox.shrink();
     }
     final AppLocalizations l10n = AppLocalizations.of(context);
-    return _EncryptionMigrationBanner(
-      message: l10n.settingsEncryptionMigrationFailed,
-      retryLabel: l10n.retry,
-      retrying: _retrying,
-      onRetry: _retry,
+    // The banner owns the gap that used to follow it in the settings list, so
+    // the hidden state leaves no stray 16px hole above the API-key section.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: _EncryptionMigrationBanner(
+        message: l10n.settingsEncryptionMigrationFailed,
+        retryLabel: l10n.retry,
+        retrying: _retrying,
+        onRetry: _retry,
+      ),
     );
   }
 }

@@ -14,10 +14,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Lets the user point the app at an AI backend and pick a model.
 ///
-/// Feature-owned tiles are injected by the composition root ([extraTiles]) so
-/// this screen does not import another feature.
+/// Feature-owned banners and tiles are injected by the composition root
+/// ([headerTiles], [extraTiles]) so this screen does not import another
+/// feature.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key, this.extraTiles = const <Widget>[]});
+  const SettingsScreen({
+    super.key,
+    this.headerTiles = const <Widget>[],
+    this.extraTiles = const <Widget>[],
+  });
+
+  /// Feature banners rendered above the API-key section.
+  final List<Widget> headerTiles;
 
   /// Feature tiles rendered between the language picker and the security note.
   final List<Widget> extraTiles;
@@ -267,6 +275,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
         children: <Widget>[
+          for (final Widget tile in widget.headerTiles) tile,
           SettingsApiKeySection(
             controller: _apiKeyController,
             focusNode: _apiKeyFocusNode,

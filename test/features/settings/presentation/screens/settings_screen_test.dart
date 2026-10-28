@@ -156,13 +156,10 @@ void main() {
                     ).copyWith(bottom: bottomInset),
                   ),
                   child: SettingsScreen(
+                    headerTiles: const <Widget>[ChatMigrationTile()],
                     extraTiles:
                         extraTiles ??
-                        const <Widget>[
-                          ChatDataTile(),
-                          ChatMigrationTile(),
-                          ReminderSettingsTile(),
-                        ],
+                        const <Widget>[ChatDataTile(), ReminderSettingsTile()],
                   ),
                 ),
           ),

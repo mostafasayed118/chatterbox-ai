@@ -49,6 +49,9 @@ class BootstrapResult {
   /// Provider overrides that hand the boot values to the app.
   List<Override> get overrides => <Override>[
     sharedPreferencesProvider.overrideWithValue(preferences),
+    conversationsEncryptedProvider.overrideWithValue(
+      conversationCipher != null,
+    ),
     conversationStoreProvider.overrideWithValue(conversationStore),
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),

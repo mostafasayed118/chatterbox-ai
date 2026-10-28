@@ -122,10 +122,24 @@ String? _ruleFor(
   final importedIsPath = !imported.startsWith('package:');
   final importedLayer = importedIsPath ? _layerOf(imported) : null;
 
+  // `core/utils/` is pure, dependency-free helpers (spec §8.3): every layer may
+  // import it. Domain also lists it in `_domainTargetAllowed`; the other two
+  // layers hit no other rule, so this states the allowance once.
+  if (importedIsPath && _isUnder(imported, 'core/utils')) return null;
+
   if (_isUnder(importer, 'core') &&
       importedIsPath &&
       _isUnder(imported, 'features')) {
     return 'R1';
+  }
+  // Only `app/` composes the features. A feature reaching back into the
+  // composition root inverts the dependency direction (and used to be how
+  // presentation read the boot cipher).
+  if (importerModule != null &&
+      importerModule.startsWith('features/') &&
+      importedIsPath &&
+      _isUnder(imported, 'app')) {
+    return 'R9';
   }
   if (importerModule != null &&
       importerModule.startsWith('features/') &&

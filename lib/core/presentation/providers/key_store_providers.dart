@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Checked preference operations for the API-key lifecycle.
 ///
-/// Overridden by boot with the adapter bound to the app's preference store. A
+/// Overridden at boot with the adapter bound to the app's preference store. A
 /// missing override fails loudly instead of silently losing key state.
 final keyPreferencesProvider = Provider<ApiKeyPreferences>(
   (ref) =>
@@ -15,9 +15,9 @@ final keyPreferencesProvider = Provider<ApiKeyPreferences>(
 
 /// The key store the app uses.
 ///
-/// Overridden in `main()` with a [SecureKeyStore]. Tests must override it with
-/// a [MemoryKeyStore] (or a fake) so no platform channel is touched and a
-/// missing override fails loudly instead of silently losing persistence.
+/// Overridden at boot with a `SecureKeyStore`. Tests must override it with a
+/// `MemoryKeyStore` (or a fake) so no platform channel is touched and a missing
+/// override fails loudly instead of silently losing persistence.
 final keyStoreProvider = Provider<KeyStore>(
   (ref) =>
       throw UnimplementedError(

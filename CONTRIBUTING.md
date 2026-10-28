@@ -90,7 +90,7 @@ gate for the layer rule below: it fails on any violation and has no exemptions.
   in `app/di/app_overrides.dart` or `BootstrapResult.overrides`. The rule is
   enforced by `flutter test test/architecture/layer_boundaries_test.dart`, which
   has no allow-list: a violation fails the build.
-- **Route constants live in `lib/app/routing/routes.dart`.** Do not hardcode route
+- **Route constants live in `lib/core/routing/routes.dart`.** Do not hardcode route
   strings in widgets or providers.
 - **Streaming is split from committed state.** Live partial text belongs in
   `streamingAnswerProvider`; only the terminal event appends the final assistant

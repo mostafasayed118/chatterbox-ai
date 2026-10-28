@@ -194,7 +194,6 @@ lib/
 │   ├── bootstrap/                # bootstrapApp, the web bootstrap, BootstrapResult
 │   ├── di/                       # app_overrides (ports -> adapters), app_providers
 │   ├── listeners/                # persistence_failure_listener, reminder_reconciler
-│   ├── routing/                  # routes (route constants), links (deep links)
 │   └── shell/                    # boot_loader, web_encryption_gate
 ├── core/
 │   ├── ai/
@@ -209,6 +208,7 @@ lib/
 │   │   ├── clipboard/            # clipboard_service (clipboard writes behind a test seam)
 │   │   ├── providers/            # key store, storage
 │   │   └── theme/                # app_theme, app_colors, theme_notifier
+│   ├── routing/                  # routes (route constants), links (privacy URL)
 │   └── utils/                    # app_assets, debug_log
 ├── features/
 │   ├── auth/                     # presentation-only: onboarding provider + screen
@@ -222,7 +222,7 @@ lib/
 └── l10n/                         # app_en.arb + app_ar.arb and the generated localizations
 ```
 
-State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/app/routing/routes.dart`.
+State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/core/routing/routes.dart`.
 
 ## Web hosting
 

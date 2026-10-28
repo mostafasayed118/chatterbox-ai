@@ -110,6 +110,30 @@ void main() {
     expect(violations.single.rule, 'R8');
   });
 
+  test('R9 flags a feature importing the composition root', () {
+    final graph = <String, Set<String>>{
+      'features/recovery/presentation/widgets/recovery_code_tile.dart':
+          <String>{'app/di/app_providers.dart'},
+    };
+    final violations = findViolations(graph);
+    expect(violations.single.rule, 'R9');
+  });
+
+  test('core/utils is importable from domain, data and presentation', () {
+    final graph = <String, Set<String>>{
+      'features/chat/domain/services/conversation_writer.dart': <String>{
+        'core/utils/debug_log.dart',
+      },
+      'features/notifications/data/platform_notifications.dart': <String>{
+        'core/utils/debug_log.dart',
+      },
+      'features/chat/presentation/widgets/home_app_bar.dart': <String>{
+        'core/utils/app_assets.dart',
+      },
+    };
+    expect(findViolations(graph), isEmpty);
+  });
+
   test('reports every violation unfiltered', () {
     final graph = <String, Set<String>>{
       'core/utils/debug_log.dart': <String>{
@@ -150,10 +174,11 @@ import './c.dart';
   });
 
   test('lib respects the layer rules', () {
-    final violations = findViolations(
-      buildImportGraph(),
-      exports: buildExportGraph(),
-    );
+    final graph = buildImportGraph();
+    // A vacuous pass is not a pass: an empty or mis-rooted walk would make the
+    // rule engine agree with nothing.
+    expect(graph, isNotEmpty);
+    final violations = findViolations(graph, exports: buildExportGraph());
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 }

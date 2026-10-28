@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 /// Asks for a recovery code and reports whether it was accepted.
 ///
@@ -32,6 +33,10 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
       _submitting = true;
       _invalid = false;
     });
+    // Draw the busy state before the KDF starts. Argon2 on the UI isolate
+    // blocks the frame, so without this gap the buttons appear frozen with no
+    // feedback until the verification finishes.
+    await SchedulerBinding.instance.endOfFrame;
     bool restored;
     try {
       restored = await widget.onSubmit(_controller.text);
@@ -62,6 +67,7 @@ class _RecoveryCodeDialogState extends State<RecoveryCodeDialog> {
         children: <Widget>[
           TextField(
             controller: _controller,
+            enabled: !_submitting,
             autofocus: true,
             autocorrect: false,
             enableSuggestions: false,

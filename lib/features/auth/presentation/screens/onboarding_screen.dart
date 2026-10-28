@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/app/routing/links.dart';
-import 'package:chat_ai_app/app/routing/routes.dart';
+import 'package:chat_ai_app/core/routing/links.dart';
+import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';

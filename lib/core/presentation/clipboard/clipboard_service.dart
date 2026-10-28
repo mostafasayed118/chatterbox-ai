@@ -24,7 +24,11 @@ class SystemClipboardService implements ClipboardService {
   }
 }
 
-/// The clipboard the app uses; tests override it with a fake.
+/// The clipboard the app uses; overridden at boot with the system adapter and
+/// by tests with a fake.
 final clipboardServiceProvider = Provider<ClipboardService>(
-  (ref) => const SystemClipboardService(),
+  (ref) =>
+      throw UnimplementedError(
+        'clipboardServiceProvider must be overridden in ProviderScope',
+      ),
 );

@@ -65,10 +65,8 @@ lib/
 │   │   ├── bootstrap.dart                # Bootstrap, WebBootstrap, bootstrapApp()
 │   │   └── bootstrap_result.dart         # BootstrapResult + overrides
 │   ├── di/
-│   │   └── app_overrides.dart            # ports <- concrete adapters
-│   ├── routing/
-│   │   ├── routes.dart
-│   │   └── links.dart
+│   │   ├── app_overrides.dart            # ports <- concrete adapters
+│   │   └── app_providers.dart            # boot-owned cipher (composition root only)
 │   ├── shell/
 │   │   ├── boot_loader.dart              # BootLoader + _StartupErrorScreen
 │   │   └── web_encryption_gate.dart      # pre-boot screen; may touch crypto adapters
@@ -98,12 +96,14 @@ lib/
 │   │   ├── clipboard/clipboard_service.dart
 │   │   ├── providers/
 │   │   │   ├── key_store_providers.dart
-│   │   │   ├── storage_providers.dart    # sharedPreferencesProvider + migration status
-│   │   │   └── theme_providers.dart
+│   │   │   └── storage_providers.dart    # sharedPreferencesProvider + encryption flag
 │   │   └── theme/
 │   │       ├── app_theme.dart
 │   │       ├── app_colors.dart
 │   │       └── theme_notifier.dart
+│   ├── routing/                          # dependency-free leaves: routes + public links
+│   │   ├── routes.dart
+│   │   └── links.dart
 │   ├── ai/                               # shared AI module (chat + settings + auth), layered
 │   │   ├── domain/
 │   │   │   ├── ai_model.dart
@@ -169,12 +169,16 @@ lib/
 |---|---|
 | **R1** | `core/**` must not import `features/**` |
 | **R2** | `features/<a>/**` must not import `features/<b>/**` |
-| **R3** | `features/*/domain/**` and `core/domain/**` may import only `dart:*`, their own `domain/`, `core/domain`, and `core/ai/domain`. Forbidden: `flutter/material`, `flutter/widgets`, `flutter/services`, `flutter_riverpod`, `http`, `shared_preferences`, `flutter_secure_storage`, `pointycastle`. `flutter/foundation` is allowed (it re-exports pure types and `kIsWeb`, which `ai_model`/`notification_service` already rely on). |
-| **R4** | `features/*/data/**` and `core/data/**` may import their own module's `domain/`, `core/domain`, `core/ai/domain`, `core/data`, `dart:*`, and third-party packages. Forbidden: `presentation/`, `flutter_riverpod`, `flutter/material`, `flutter/widgets`. |
-| **R5** | `features/*/presentation/**` and `core/presentation/**` may import their own `presentation/`, their own feature's `domain/`, `core/domain`, `core/presentation`, `core/ai/domain`, and `core/ai/presentation`. Forbidden: any `data/` directory, including `core/ai/data`. |
+| **R3** | `features/*/domain/**` and `core/domain/**` may import only `dart:*`, their own `domain/`, `core/domain`, `core/ai/domain`, `core/utils/`, and `flutter/foundation` (it re-exports pure types and `kIsWeb`, which `ai_model`/`notification_service` already rely on). Forbidden: `flutter/material`, `flutter/widgets`, `flutter/services`, `flutter_riverpod`, `http`, `shared_preferences`, `flutter_secure_storage`, `pointycastle`. |
+| **R4** | `features/*/data/**` and `core/data/**` may import their own module's `domain/`, `core/domain`, `core/ai/domain`, `core/data`, `core/utils/`, `dart:*`, and third-party packages. Forbidden: `presentation/`, `flutter_riverpod`, `flutter/material`, `flutter/widgets`. |
+| **R5** | `features/*/presentation/**` and `core/presentation/**` may import their own `presentation/`, their own feature's `domain/`, `core/domain`, `core/presentation`, `core/ai/domain`, `core/ai/presentation`, and `core/utils/`. Forbidden: any `data/` directory, including `core/ai/data`. |
 | **R6** | Only `app/**` may import `features/*/data/**`, `core/data/**` and `core/ai/data/**`, and is the only place that constructs concrete adapters. |
 | **R7** | Riverpod provider declarations live in `presentation/` (or `app/di/`). `data/` never imports `flutter_riverpod`. Ports used by presentation are declared as providers that throw `'<name> must be overridden in ProviderScope'` unless a safe default exists. |
 | **R8** | A library may not `export` a `data/` path from a `presentation/` file (kills `ai_providers.dart:14`). |
+| **R9** | `features/**` must not import `app/**`. The composition root may depend on the features; the reverse inverts the dependency direction (it was how recovery presentation read the boot cipher before `conversationsEncryptedProvider`). |
+
+`core/utils/` holds pure, dependency-free helpers only (`app_assets.dart`,
+`debug_log.dart`); all three layers may import it, and it never reaches back.
 
 `core/ai` is the only module inside `core/` with its own three layers; it is a shared module,
 not a feature. Features may import `core/ai/domain` and `core/ai/presentation` under R4/R5; only
@@ -189,7 +193,7 @@ Paths are `lib/`-relative. Files not listed keep their path.
 | Now | After |
 |---|---|
 | `app/app.dart` | unchanged |
-| `app/links.dart`, `app/routes.dart` | `app/routing/links.dart`, `app/routing/routes.dart` |
+| `app/links.dart`, `app/routes.dart` | `core/routing/links.dart`, `core/routing/routes.dart` (W5 put them under `app/routing/`; the review fix wave moved them out of `app/` so features can import route constants without breaking R9) |
 | `app/boot.dart` lines 27-395 | `app/bootstrap/bootstrap.dart` + `app/bootstrap/bootstrap_result.dart` |
 | `app/boot.dart` lines 396-775 | `app/shell/boot_loader.dart` |
 | `features/recovery/web_encryption_gate.dart` | `app/shell/web_encryption_gate.dart` (pre-boot screen) + `core/data/keys/web_reset_key_store.dart` |
@@ -270,9 +274,11 @@ Paths are `lib/`-relative. Files not listed keep their path.
 ## 7. Enforcement
 
 `test/architecture/layer_boundaries_test.dart` walks every `.dart` file under `lib/`, extracts
-`package:chat_ai_app/...` and relative imports, and asserts R1-R8.
+`package:chat_ai_app/...` and relative imports, and asserts R1-R9.
 
-- Violations are reported with `file:line -> imported path` so the failure is actionable.
+- Violations are reported as `file -> import` (with the rule in brackets) so the failure is
+  actionable. The pair is also the identity the allow-list used, so keying on the two paths
+  kept a row exact; a line number would churn on every edit above the import.
 - During the migration, `legacy_allowlist.dart` maps `file -> set of currently-allowed violating
   imports`. A new violation fails immediately; a stale entry (violation fixed but row kept) also
   fails, so the list cannot rot.
@@ -366,13 +372,19 @@ docs(arch): mirror the test tree, drop the allow-list, sync the README          
 ## 12. Success criteria
 
 1. `flutter analyze --no-pub` -> 0 issues.
-2. `flutter test --no-pub` -> green; executed-test count equals the W0 baseline exactly.
+2. `flutter test --no-pub` -> green with **949 executed tests**: the 942 W0 baseline plus **7
+   authorized guard tests** (4 landed during W1-W6, 3 in the review fix wave). The count guard
+   means "no test lost", not "count frozen": every added test is a named guard and no existing
+   test was skipped, deleted or weakened.
 3. `dart format --output=none --set-exit-if-changed lib test` -> clean.
-4. `test/architecture/layer_boundaries_test.dart` passes with **no allow-list file**.
+4. `test/architecture/layer_boundaries_test.dart` passes with **no allow-list file**, and its
+   live test asserts a non-empty graph before checking rules.
 5. `rg -l "class _RecoveryCodeDialog" lib` lists exactly one file.
 6. `rg "conversationKeyPrefix|ConversationStore" lib/features/recovery` returns nothing.
 7. README project-structure block matches `git ls-files lib`.
-8. No commit pushed; seven wave commits (W0-W6) plus this spec commit exist locally.
+8. No commit pushed. The campaign keeps a small, gated commit shape: one commit per wave
+   (W0-W6), separate docs/plan ratifications, and one review fix wave — not a single
+   monolithic commit. Every `lib/` or `test/` change landed behind the gate set above.
 
 ## 13. Decision log
 

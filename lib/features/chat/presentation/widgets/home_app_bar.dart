@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/app/routing/routes.dart';
+import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';

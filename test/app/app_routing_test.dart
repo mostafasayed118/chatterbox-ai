@@ -1,12 +1,10 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
-import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
-import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
@@ -26,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
 
 Future<SharedPreferences> _prefsWith(Map<String, Object> values) async {
@@ -51,7 +50,7 @@ void main() {
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
           if (service != null) aiServiceProvider.overrideWithValue(service),
           notificationPlatformProvider.overrideWithValue(
-            FlutterLocalNotificationsPlatform(),
+            FakeNotificationPlatform(),
           ),
           reminderStoreProvider.overrideWith(
             (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
@@ -108,7 +107,7 @@ void main() {
             PrefsConversationStore(prefs),
           ),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-          conversationCipherProvider.overrideWithValue(cipher),
+          conversationsEncryptedProvider.overrideWithValue(true),
           recoveryCodeServiceProvider.overrideWithValue(
             RecoveryCodeService(
               cipher: cipher,

@@ -11,3 +11,9 @@ final sharedPreferencesProvider = Provider<SharedPreferences>(
         'sharedPreferencesProvider must be overridden in ProviderScope',
       ),
 );
+
+/// Whether saved conversations are encrypted in this launch.
+///
+/// Boot overrides it with `conversationCipher != null`; the recovery gate and
+/// tile use it to stay out of the way without reading the cipher from `app/`.
+final conversationsEncryptedProvider = Provider<bool>((ref) => false);
