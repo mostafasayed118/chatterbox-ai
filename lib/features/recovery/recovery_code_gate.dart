@@ -22,6 +22,11 @@ class RecoveryCodeGate extends ConsumerStatefulWidget {
 class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
   late final String _code;
 
+  /// True while the key wrap is in flight. The button is disabled and a second
+  /// call is refused: two concurrent wraps race their read-back verification,
+  /// and the loser reports "persistence failed" over an app that did save.
+  bool _saving = false;
+
   @override
   void initState() {
     super.initState();
@@ -43,15 +48,16 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
   }
 
   Future<void> _save() async {
-    final bool saved = await ref
-        .read(recoveryCodeServiceProvider)
-        .configure(_code);
-    if (!mounted) return;
-    if (saved) {
-      setState(() {});
-    } else {
-      _showMessage(AppLocalizations.of(context).persistenceFailed);
+    if (_saving) return;
+    setState(() => _saving = true);
+    bool saved = false;
+    try {
+      saved = await ref.read(recoveryCodeServiceProvider).configure(_code);
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
+    if (!mounted || saved) return;
+    _showMessage(AppLocalizations.of(context).persistenceFailed);
   }
 
   Future<void> _skip() async {
@@ -126,8 +132,15 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
                   ),
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: _save,
-                    child: Text(l10n.recoveryCodeSaved),
+                    onPressed: _saving ? null : _save,
+                    child:
+                        _saving
+                            ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                            : Text(l10n.recoveryCodeSaved),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton(
