@@ -330,8 +330,11 @@ git commit -m "refactor(core): split the key store port from its adapters"
 **Files:**
 - Move: `lib/core/storage/storage_providers.dart` -> `lib/core/presentation/providers/storage_providers.dart`
 - Create: `lib/app/di/app_providers.dart` (`conversationCipherProvider`)
-- Modify: `lib/core/presentation/providers/key_store_providers.dart` (import path)
+- Modify: `lib/core/presentation/providers/key_store_providers.dart` (make `keyPreferencesProvider` a throwing port provider)
+- Modify: `lib/app/boot.dart` (`BootstrapResult.overrides` installs `KeyPreferences`)
 - Modify: `lib/core/presentation/theme/theme_notifier.dart` (import path)
+- Modify: the test containers that read `keyPreferencesProvider`
+- Modify: `test/architecture/legacy_allowlist.dart` (delete the R5 row for `key_store_providers.dart`, fix the header wording)
 
 **Interfaces:**
 - Produces: `sharedPreferencesProvider`, `conversationStoreProvider`, `initialConversationMigrationFailedProvider`, `conversationMigrationFailedProvider` at `core/presentation/providers/storage_providers.dart` with unchanged types.
@@ -351,13 +354,33 @@ Its imports change from relative `conversation_store.dart` to the new absolute p
 
 Cut `conversationCipherProvider` out of `storage_providers.dart` into `app/di/app_providers.dart`. `boot.dart` and the recovery service provider already read it; update those imports. Tests that override it (six files) import the new path.
 
-Verify: `rg "core/storage/storage_providers" lib test` returns nothing, and `rg "conversationCipherProvider" lib/core/presentation` returns nothing.
+- [ ] **Step 3: Make the key-preferences provider a port**
 
-- [ ] **Step 3: Run the gates**
+`key_store_providers.dart` currently constructs `KeyPreferences` (a data class), which is R5. Convert it:
 
-Analyze, full suite, boundary test. Expected: 0 issues, count unchanged. No allow-list row was needed in Task 3 (`core/storage/` had no layer segment yet), so do not remove one now; if a row exists, remove it and confirm the test passes. `core/presentation/**` must have no `core/data/` import.
+```dart
+final keyPreferencesProvider = Provider<ApiKeyPreferences>(
+  (ref) => throw UnimplementedError(
+    'keyPreferencesProvider must be overridden in ProviderScope',
+  ),
+);
+```
 
-- [ ] **Step 4: Commit**
+Install the adapter in `BootstrapResult.overrides` (boot already has the preferences instance):
+
+```dart
+keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
+```
+
+Test containers that exercise `ApiKeyNotifier.save` / `.clear` must add the same override with their mock preferences. Containers that only read `apiKeyProvider` without saving do not need it.
+
+- [ ] **Step 4: Run the gates**
+
+Analyze, full suite, boundary test. Expected: 0 issues, count unchanged. The R5 row for `key_store_providers.dart` must be removed and not treated as stale; `rg "core/data" lib/core/presentation` returns nothing.
+
+Reword the allow-list header while you are there: a wave may add an exact row when clearing it would change behavior or require another task's file, and the row names the task that deletes it.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 git add -A lib test
