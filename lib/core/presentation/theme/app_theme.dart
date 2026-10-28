@@ -54,7 +54,7 @@ class ChatPalette extends ThemeExtension<ChatPalette> {
       onReasoningSurfaceMuted = AppColors.onInputSurfaceMutedLight,
       online = AppColors.onlineLight,
       offline = AppColors.offlineLight,
-      composerShadow = AppColors.composerShadow;
+      composerShadow = AppColors.composerShadowLight;
 
   /// Palette registered on [darkModeTheme].
   const ChatPalette.dark()
@@ -73,7 +73,7 @@ class ChatPalette extends ThemeExtension<ChatPalette> {
       onReasoningSurfaceMuted = AppColors.onInputSurfaceMutedDark,
       online = AppColors.onlineDark,
       offline = AppColors.offlineDark,
-      composerShadow = AppColors.composerShadow;
+      composerShadow = AppColors.composerShadowDark;
 
   /// Composer background.
   final Color inputSurface;
@@ -198,144 +198,255 @@ class ChatPalette extends ThemeExtension<ChatPalette> {
   }
 }
 
-// Shared theme properties used by both light and dark themes
-final _elevatedButtonTheme = ElevatedButtonThemeData(
-  style: ButtonStyle(
-    // resolveWith, not All: WidgetStatePropertyAll would paint the disabled
-    // state with the brand colour too, so a disabled Continue button looked
-    // enabled and taps appeared to do nothing.
-    backgroundColor: WidgetStateProperty.resolveWith<Color>((states) {
-      if (states.contains(WidgetState.disabled)) {
-        return AppColors.greyLightColor;
-      }
-      return AppColors.primaryColor;
-    }),
-    foregroundColor: const WidgetStatePropertyAll<Color>(AppColors.whiteColor),
-    shape: const WidgetStatePropertyAll<OutlinedBorder>(
-      RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(30)),
-      ),
-    ),
-    textStyle: const WidgetStatePropertyAll<TextStyle>(
-      TextStyle(
-        color: AppColors.whiteColor,
-        fontWeight: FontWeight.w600,
-        fontSize: FontSize.large,
-      ),
-    ),
-  ),
+const ColorScheme _lightScheme = ColorScheme.light(
+  primary: AppColors.primaryLight,
+  onPrimary: AppColors.onPrimaryLight,
+  primaryContainer: AppColors.primaryContainerLight,
+  onPrimaryContainer: AppColors.onPrimaryContainerLight,
+  secondary: AppColors.secondaryLight,
+  onSecondary: AppColors.onSecondaryLight,
+  secondaryContainer: AppColors.secondaryContainerLight,
+  onSecondaryContainer: AppColors.onSecondaryContainerLight,
+  error: AppColors.errorLight,
+  onError: AppColors.onErrorLight,
+  errorContainer: AppColors.errorContainerLight,
+  onErrorContainer: AppColors.onErrorContainerLight,
+  surface: AppColors.surfaceLight,
+  onSurface: AppColors.onSurfaceLight,
+  onSurfaceVariant: AppColors.onSurfaceVariantLight,
+  surfaceContainerHighest: AppColors.surfaceMutedLight,
+  outline: AppColors.outlineLight,
+  outlineVariant: AppColors.outlineVariantLight,
 );
 
-InputDecorationTheme _inputDecorationTheme({
-  required Color fillColor,
-  required Color hintColor,
-}) {
-  return InputDecorationTheme(
-    filled: true,
-    fillColor: fillColor,
-    border: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(30)),
-      borderSide: BorderSide.none,
+const ColorScheme _darkScheme = ColorScheme.dark(
+  primary: AppColors.primaryDark,
+  onPrimary: AppColors.onPrimaryDark,
+  primaryContainer: AppColors.primaryContainerDark,
+  onPrimaryContainer: AppColors.onPrimaryContainerDark,
+  secondary: AppColors.secondaryDark,
+  onSecondary: AppColors.onSecondaryDark,
+  secondaryContainer: AppColors.secondaryContainerDark,
+  onSecondaryContainer: AppColors.onSecondaryContainerDark,
+  error: AppColors.errorDark,
+  onError: AppColors.onErrorDark,
+  errorContainer: AppColors.errorContainerDark,
+  onErrorContainer: AppColors.onErrorContainerDark,
+  surface: AppColors.surfaceDark,
+  onSurface: AppColors.onSurfaceDark,
+  onSurfaceVariant: AppColors.onSurfaceVariantDark,
+  surfaceContainerHighest: AppColors.surfaceMutedDark,
+  outline: AppColors.outlineDark,
+  outlineVariant: AppColors.outlineVariantDark,
+);
+
+/// Eight-role type scale; `bodySmall`/`labelMedium` carry the muted role.
+TextTheme _textTheme(ColorScheme scheme) {
+  final Color text = scheme.onSurface;
+  final Color muted = scheme.onSurfaceVariant;
+  return TextTheme(
+    headlineSmall: TextStyle(
+      color: text,
+      fontSize: 24,
+      fontWeight: FontWeight.w700,
+      height: 1.25,
     ),
-    focusedBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(30)),
-      borderSide: BorderSide.none,
+    titleLarge: TextStyle(
+      color: text,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      height: 1.3,
     ),
-    enabledBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(30)),
-      borderSide: BorderSide.none,
-    ),
-    errorBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(30)),
-      borderSide: BorderSide(color: AppColors.redColor),
-    ),
-    focusedErrorBorder: const OutlineInputBorder(
-      borderRadius: BorderRadius.all(Radius.circular(30)),
-      borderSide: BorderSide(color: AppColors.redColor),
-    ),
-    hintStyle: TextStyle(
-      color: hintColor,
+    titleMedium: TextStyle(
+      color: text,
+      fontSize: 16,
       fontWeight: FontWeight.w600,
-      fontSize: FontSize.extraSmall,
+      height: 1.35,
     ),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+    bodyLarge: TextStyle(
+      color: text,
+      fontSize: 16,
+      fontWeight: FontWeight.w400,
+      height: 1.55,
+    ),
+    bodyMedium: TextStyle(
+      color: text,
+      fontSize: 14,
+      fontWeight: FontWeight.w400,
+      height: 1.6,
+    ),
+    bodySmall: TextStyle(
+      color: muted,
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      height: 1.55,
+    ),
+    labelLarge: TextStyle(
+      color: text,
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      height: 1.2,
+    ),
+    labelMedium: TextStyle(
+      color: muted,
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      height: 1.3,
+    ),
   );
 }
 
-final ThemeData lightModeTheme = ThemeData(
-  scaffoldBackgroundColor: AppColors.whiteColor,
-  brightness: Brightness.light,
-  appBarTheme: const AppBarTheme(
-    iconTheme: IconThemeData(color: AppColors.blackColor),
-    backgroundColor: AppColors.whiteColor,
-    elevation: 1,
-    centerTitle: false,
-  ),
-  colorScheme: const ColorScheme.light(
-    primary: AppColors.primaryColor,
-    secondary: AppColors.whiteColor,
-    brightness: Brightness.light,
-  ),
-  textTheme: const TextTheme(
-    bodyLarge: TextStyle(
-      color: AppColors.blackColor,
-      fontWeight: FontWeight.w800,
-      fontSize: FontSize.large,
+/// Every component theme is derived from [scheme], so a role cannot drift.
+ThemeData _buildTheme({
+  required ColorScheme scheme,
+  required ChatPalette palette,
+}) {
+  final ThemeData base = ThemeData(
+    brightness: scheme.brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    textTheme: _textTheme(scheme),
+  );
+  // Read the merged theme: ThemeData fills in the platform family and
+  // decoration, and component styles must match what Text widgets render.
+  final TextTheme textTheme = base.textTheme;
+  const radiusSm = BorderRadius.all(Radius.circular(AppRadius.sm));
+  const radiusMd = BorderRadius.all(Radius.circular(AppRadius.md));
+  const radiusCard = BorderRadius.all(Radius.circular(AppRadius.card));
+  const radiusPill = BorderRadius.all(Radius.circular(AppRadius.pill));
+
+  return base.copyWith(
+    appBarTheme: AppBarThemeData(
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+      titleTextStyle: textTheme.titleLarge,
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
     ),
-    bodyMedium: TextStyle(
-      color: AppColors.blackColor,
-      fontWeight: FontWeight.w600,
-      fontSize: FontSize.medium,
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: scheme.surfaceContainerHighest,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: radiusCard,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
     ),
-    bodySmall: TextStyle(
-      color: AppColors.greyColor,
-      fontWeight: FontWeight.w400,
-      fontSize: FontSize.small,
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: textTheme.titleMedium,
+      subtitleTextStyle: textTheme.bodySmall,
+      iconColor: scheme.onSurfaceVariant,
     ),
-  ),
-  elevatedButtonTheme: _elevatedButtonTheme,
-  inputDecorationTheme: _inputDecorationTheme(
-    fillColor: AppColors.whiteLightColor,
-    hintColor: AppColors.onInputSurfaceMutedLight,
-  ),
-  extensions: const <ThemeExtension<dynamic>>[ChatPalette.light()],
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: radiusCard),
+      titleTextStyle: textTheme.titleLarge,
+      contentTextStyle: textTheme.bodyMedium,
+    ),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: scheme.surfaceContainerHighest,
+      border: OutlineInputBorder(
+        borderRadius: radiusMd,
+        borderSide: BorderSide(color: scheme.outline),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: radiusMd,
+        borderSide: BorderSide(color: scheme.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: radiusMd,
+        borderSide: BorderSide(color: scheme.primary, width: 1.5),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: radiusMd,
+        borderSide: BorderSide(color: scheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: radiusMd,
+        borderSide: BorderSide(color: scheme.error),
+      ),
+      hintStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith<Color>(
+          (states) =>
+              states.contains(WidgetState.selected)
+                  ? scheme.secondaryContainer
+                  : Colors.transparent,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith<Color>((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return scheme.onSurfaceVariant;
+          }
+          return states.contains(WidgetState.selected)
+              ? scheme.onSecondaryContainer
+              : scheme.onSurface;
+        }),
+        side: WidgetStatePropertyAll<BorderSide>(
+          BorderSide(color: scheme.outline),
+        ),
+        textStyle: WidgetStatePropertyAll<TextStyle>(textTheme.labelLarge!),
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ButtonStyle(
+        // resolveWith keeps the disabled state visibly inert; a flat All would
+        // paint a disabled CTA with the brand fill.
+        backgroundColor: WidgetStateProperty.resolveWith<Color>(
+          (states) =>
+              states.contains(WidgetState.disabled)
+                  ? scheme.surfaceContainerHighest
+                  : scheme.primary,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith<Color>(
+          (states) =>
+              states.contains(WidgetState.disabled)
+                  ? scheme.onSurfaceVariant
+                  : scheme.onPrimary,
+        ),
+        shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(borderRadius: radiusPill),
+        ),
+        textStyle: WidgetStatePropertyAll<TextStyle>(textTheme.labelLarge!),
+        minimumSize: const WidgetStatePropertyAll<Size>(Size.fromHeight(52)),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: ButtonStyle(
+        foregroundColor: WidgetStateProperty.resolveWith<Color>(
+          (states) =>
+              states.contains(WidgetState.disabled)
+                  ? scheme.onSurfaceVariant
+                  : scheme.primary,
+        ),
+        textStyle: WidgetStatePropertyAll<TextStyle>(textTheme.labelLarge!),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      labelStyle: textTheme.bodyMedium,
+      shape: RoundedRectangleBorder(
+        borderRadius: radiusSm,
+        side: BorderSide(color: scheme.outline),
+      ),
+      side: BorderSide(color: scheme.outline),
+    ),
+    extensions: <ThemeExtension<dynamic>>[palette],
+  );
+}
+
+final ThemeData lightModeTheme = _buildTheme(
+  scheme: _lightScheme,
+  palette: const ChatPalette.light(),
 );
 
-final ThemeData darkModeTheme = ThemeData(
-  scaffoldBackgroundColor: AppColors.blackColor,
-  brightness: Brightness.dark,
-  appBarTheme: const AppBarTheme(
-    iconTheme: IconThemeData(color: AppColors.whiteColor),
-    backgroundColor: AppColors.blackColor,
-    elevation: 1,
-    centerTitle: false,
-  ),
-  colorScheme: const ColorScheme.dark(
-    primary: AppColors.primaryColor,
-    secondary: AppColors.whiteColor,
-    brightness: Brightness.dark,
-  ),
-  textTheme: const TextTheme(
-    bodyLarge: TextStyle(
-      color: AppColors.whiteColor,
-      fontWeight: FontWeight.w800,
-      fontSize: FontSize.large,
-    ),
-    bodyMedium: TextStyle(
-      color: AppColors.whiteColor,
-      fontWeight: FontWeight.w600,
-      fontSize: FontSize.medium,
-    ),
-    bodySmall: TextStyle(
-      color: AppColors.whiteColor,
-      fontWeight: FontWeight.w400,
-      fontSize: FontSize.small,
-    ),
-  ),
-  elevatedButtonTheme: _elevatedButtonTheme,
-  inputDecorationTheme: _inputDecorationTheme(
-    fillColor: AppColors.greyColor,
-    hintColor: AppColors.onInputSurfaceMutedDark,
-  ),
-  extensions: const <ThemeExtension<dynamic>>[ChatPalette.dark()],
+final ThemeData darkModeTheme = _buildTheme(
+  scheme: _darkScheme,
+  palette: const ChatPalette.dark(),
 );

@@ -23,7 +23,8 @@ void main() {
     });
 
     test('translucent overlays carry the documented alpha', () {
-      expect(AppColors.composerShadow.a, closeTo(0x33 / 0xFF, 0.001));
+      expect(AppColors.composerShadowLight.a, closeTo(0x14 / 0xFF, 0.001));
+      expect(AppColors.composerShadowDark.a, closeTo(0x40 / 0xFF, 0.001));
       expect(AppColors.errorBubble.a, closeTo(0x33 / 0xFF, 0.001));
     });
 
