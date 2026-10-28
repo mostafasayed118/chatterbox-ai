@@ -323,23 +323,32 @@ class _KeySetupCard extends StatelessWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
-            TextField(
-              controller: controller,
-              focusNode: focusNode,
-              obscureText: obscure,
-              autocorrect: false,
-              enableSuggestions: false,
-              textInputAction: TextInputAction.done,
-              onSubmitted: (_) => onAccept(),
-              decoration: InputDecoration(
-                // The card title names the field; a floating label would repeat
-                // it and ellipsise inside the field.
-                hintText: 'rv_...',
-                errorText: errorText,
-                suffixIcon: IconButton(
-                  tooltip: l10n.settingsApiKey,
-                  onPressed: onToggleObscure,
-                  icon: Icon(obscure ? Icons.visibility_off : Icons.visibility),
+            // The card title names the field visually only, so the semantics
+            // tree would otherwise label it from the "rv_..." hint alone. No
+            // `textField` flag: annotating the existing editable node keeps it
+            // one focusable node instead of a named, dead box above the input.
+            Semantics(
+              label: l10n.settingsApiKey,
+              child: TextField(
+                controller: controller,
+                focusNode: focusNode,
+                obscureText: obscure,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => onAccept(),
+                decoration: InputDecoration(
+                  // A floating label would repeat the card title and ellipsise
+                  // inside the field.
+                  hintText: 'rv_...',
+                  errorText: errorText,
+                  suffixIcon: IconButton(
+                    tooltip: l10n.settingsApiKey,
+                    onPressed: onToggleObscure,
+                    icon: Icon(
+                      obscure ? Icons.visibility_off : Icons.visibility,
+                    ),
+                  ),
                 ),
               ),
             ),

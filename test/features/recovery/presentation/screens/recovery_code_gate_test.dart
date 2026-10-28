@@ -149,9 +149,10 @@ void main() {
   /// The service's code, recovered from what the screen shows.
   ///
   /// The display breaks the code into lines for legibility: a line break stands
-  /// where the code has the hyphen that joins the two groups. Replacing the
-  /// breaks with that hyphen gives back the raw code, which is what a screen
-  /// reader must announce and what the clipboard gets.
+  /// where the code has a hyphen joining two groups, so three of the twelve
+  /// separators sit as line breaks and the display shows the other nine.
+  /// Replacing the breaks with hyphens gives back the raw code, which is what a
+  /// screen reader must announce and what the clipboard gets.
   Future<String> shownCode(WidgetTester tester) async {
     final String shown =
         tester.widget<SelectableText>(find.byType(SelectableText)).data!;

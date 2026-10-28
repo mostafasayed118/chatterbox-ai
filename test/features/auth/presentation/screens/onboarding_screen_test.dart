@@ -9,6 +9,7 @@ import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/auth/presentation/providers/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -206,6 +207,39 @@ void main() {
         findsNothing,
         reason: 'the duplicate "River AI ..." label is gone',
       );
+    });
+
+    testWidgets('the key field is named for screen readers', (tester) async {
+      await pumpOnboarding(tester);
+      await openKeyStep(tester);
+
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      try {
+        await tester.enterText(find.byType(TextField), 'rv_secret');
+        await tester.pump();
+
+        // The editable node itself, not a label box stacked above it.
+        final SemanticsNode field = tester.getSemantics(find.byType(TextField));
+        expect(
+          field.label,
+          contains(enL10n.settingsApiKey),
+          reason: 'the card title must reach the semantics tree too',
+        );
+        expect(
+          field.label,
+          isNot('rv_...'),
+          reason: 'on its own the hint does not name the field',
+        );
+        // A dead label box stacked above the field carries no value; this one
+        // is the node the user types into.
+        expect(
+          field.value,
+          isNotEmpty,
+          reason: 'the named node is the editable field',
+        );
+      } finally {
+        semantics.dispose();
+      }
     });
 
     testWidgets('the key CTA grows instead of clipping at 2.0 scale', (
