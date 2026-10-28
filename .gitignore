@@ -65,3 +65,9 @@ secrets.json
 
 # Raw emulator captures: the first-run screen exposes a one-time recovery code.
 store/screenshots/raw/
+
+# Backend proxy (server/): dependencies, local secrets and wrangler state.
+server/node_modules/
+server/.dev.vars
+server/.wrangler/
+
