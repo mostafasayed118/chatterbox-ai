@@ -14,6 +14,14 @@ class _ScriptedStore implements ConversationStore {
   bool clearResult = true;
   int clearCalls = 0;
   String? activeId;
+
+  /// Per-call gates for [saveActiveId], consumed in call order, so a test can
+  /// make an earlier write finish after a later one.
+  final List<Completer<void>> activeGates = <Completer<void>>[];
+
+  /// The ids handed to [saveActiveId], in call order.
+  final List<String?> activeWrites = <String?>[];
+
   Completer<void>? gate;
 
   @override
@@ -32,6 +40,11 @@ class _ScriptedStore implements ConversationStore {
 
   @override
   Future<bool> saveActiveId(String? id) async {
+    final int index = activeWrites.length;
+    activeWrites.add(id);
+    if (index < activeGates.length) {
+      await activeGates[index].future;
+    }
     activeId = id;
     return saveActiveResult;
   }
@@ -224,6 +237,32 @@ void main() {
         isTrue,
       );
       expect(notifications, 0);
+    });
+  });
+
+  group('ConversationWriter active id ordering', () {
+    test('two rapid writes land in call order, not completion order', () async {
+      final store = _ScriptedStore();
+      store.activeGates.addAll(<Completer<void>>[
+        Completer<void>(),
+        Completer<void>(),
+      ]);
+      final writer = ConversationWriter(store);
+
+      final Future<bool> first = writer.persistActiveId('first');
+      final Future<bool> second = writer.persistActiveId('second');
+      await Future<void>.delayed(Duration.zero);
+
+      // The slower earlier write finishes last: completion order must not win.
+      store.activeGates[1].complete();
+      store.activeGates[0].complete();
+      await Future.wait(<Future<bool>>[first, second]);
+
+      expect(
+        store.activeId,
+        'second',
+        reason: 'the last thread the user opened must be the durable id',
+      );
     });
   });
 }
