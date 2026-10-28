@@ -124,13 +124,12 @@ lib/
 └── features/                             # vertical slices: never import each other
     ├── chat/
     │   ├── domain/
-    │   │   ├── entities/{message,conversation}.dart
+    │   │   ├── entities/{message,conversation,chat_state}.dart
     │   │   ├── ports/conversation_store.dart
-    │   │   └── services/conversation_service.dart      # was ConversationRepository
+    │   │   └── services/{conversation_service,conversation_writer,chat_history_window}.dart
     │   ├── data/
     │   │   ├── datasources/{prefs_conversation_store,memory_conversation_store}.dart
-    │   │   ├── mappers/conversation_hydration.dart
-    │   │   └── writers/conversation_writer.dart
+    │   │   └── mappers/conversation_hydration.dart
     │   └── presentation/
     │       ├── providers/
     │       ├── screens/{home_screen,conversations_screen}.dart
@@ -236,7 +235,9 @@ Paths are `lib/`-relative. Files not listed keep their path.
 |---|---|
 | `features/chat/providers/*` (except below) | `features/chat/presentation/providers/*` |
 | `features/chat/providers/conversation_repository.dart` | `features/chat/domain/services/conversation_service.dart` (class `ConversationRepository` -> `ConversationService`) |
-| `features/chat/providers/conversation_writer.dart` | `features/chat/data/writers/conversation_writer.dart` |
+| `features/chat/providers/conversation_writer.dart` | `features/chat/domain/services/conversation_writer.dart` (it depends only on the store port, so it is domain-pure) |
+| `features/chat/providers/chat_state.dart` | `features/chat/domain/entities/chat_state.dart` |
+| `features/chat/providers/chat_history_window.dart` | `features/chat/domain/services/chat_history_window.dart` |
 | `features/chat/screens/*` | `features/chat/presentation/screens/*` |
 | `features/chat/widgets/*` | `features/chat/presentation/widgets/*` |
 | `features/auth/onboarding_provider.dart` | `features/auth/presentation/providers/onboarding_provider.dart` |

@@ -583,20 +583,25 @@ git commit -m "refactor(chat): move conversation storage into the chat data laye
 
 **Files:**
 - Move: `lib/features/chat/providers/conversation_repository.dart` -> `lib/features/chat/domain/services/conversation_service.dart`
-- Move: `lib/features/chat/providers/conversation_writer.dart` -> `lib/features/chat/data/writers/conversation_writer.dart`
+- Move: `lib/features/chat/providers/conversation_writer.dart` -> `lib/features/chat/domain/services/conversation_writer.dart`
+- Move: `lib/features/chat/providers/chat_state.dart` -> `lib/features/chat/domain/entities/chat_state.dart`
+- Move: `lib/features/chat/providers/chat_history_window.dart` -> `lib/features/chat/domain/services/chat_history_window.dart`
 - Create: `lib/features/chat/presentation/providers/conversation_providers.dart` (the service provider)
 - Modify: every reference to `ConversationRepository` / `conversationRepositoryProvider`
 
 **Interfaces:**
 - Produces: `class ConversationService` with the current `ConversationRepository` API: `loadAll()`, `loadActiveId()`, `observe(List<Conversation>)`, `nowMs()`, `freshConversation()`, `maxConversations`, and the write/delete/rename methods it already exposes.
-- Produces: `class ConversationWriter` at the data path with the same constructor.
+- Produces: `class ConversationWriter` at the domain services path with the same constructor and members. It imports only the store port, the entities, `dart:developer` and `core/utils/debug_log.dart`.
+- Produces: `class ChatState` at `features/chat/domain/entities/chat_state.dart` and `ChatHistoryWindow` at `features/chat/domain/services/chat_history_window.dart`, unchanged.
 - Produces: `final conversationServiceProvider = Provider<ConversationService>((ref) => ConversationService(ref.watch(conversationStoreProvider)));`
 
 - [ ] **Step 1: Move and rename with the analyzer**
 
 ```bash
 git mv lib/features/chat/providers/conversation_repository.dart lib/features/chat/domain/services/conversation_service.dart
-git mv lib/features/chat/providers/conversation_writer.dart lib/features/chat/data/writers/conversation_writer.dart
+git mv lib/features/chat/providers/conversation_writer.dart lib/features/chat/domain/services/conversation_writer.dart
+git mv lib/features/chat/providers/chat_state.dart lib/features/chat/domain/entities/chat_state.dart
+git mv lib/features/chat/providers/chat_history_window.dart lib/features/chat/domain/services/chat_history_window.dart
 ```
 
 Rename the class `ConversationRepository` -> `ConversationService` and its constructor. Rename the file-local variables/types at call sites. Do not change behavior or method bodies.
