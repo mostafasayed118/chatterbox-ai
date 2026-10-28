@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;

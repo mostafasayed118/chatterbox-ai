@@ -11,7 +11,7 @@ import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/storage/secret_wrap.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:chat_ai_app/core/storage/web_key_store.dart';
-import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/notifications/reminder_store.dart';

@@ -2,7 +2,7 @@ import 'package:chat_ai_app/app/links.dart';
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
-import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

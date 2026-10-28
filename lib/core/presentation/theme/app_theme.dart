@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/utils/app_colors.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class FontSize {

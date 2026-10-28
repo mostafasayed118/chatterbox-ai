@@ -1,5 +1,5 @@
 import 'package:chat_ai_app/core/chat/message.dart' show kMaxMessageChars;
-import 'package:chat_ai_app/core/theme/app_theme.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

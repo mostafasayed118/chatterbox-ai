@@ -1,6 +1,6 @@
 import 'package:chat_ai_app/app/routes.dart';
-import 'package:chat_ai_app/core/theme/app_theme.dart';
-import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
+import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/chat/widgets/model_picker.dart';
 import 'package:chat_ai_app/features/chat/widgets/status_chip.dart';

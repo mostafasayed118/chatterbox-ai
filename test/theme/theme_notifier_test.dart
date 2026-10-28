@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
-import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

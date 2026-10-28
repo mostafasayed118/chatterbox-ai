@@ -7,7 +7,7 @@ import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
-import 'package:chat_ai_app/core/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
 import 'package:chat_ai_app/features/notifications/reminder_store.dart';
