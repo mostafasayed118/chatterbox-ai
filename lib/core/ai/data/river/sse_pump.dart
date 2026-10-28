@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'ai_service.dart';
+import '../../domain/ai_service.dart';
 import 'http_error_mapper.dart';
 import 'sse_protocol.dart';
 

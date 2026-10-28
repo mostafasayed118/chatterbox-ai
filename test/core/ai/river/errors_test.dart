@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/ai/api_config.dart';
-import 'package:chat_ai_app/core/ai/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/data/api_config.dart';
+import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

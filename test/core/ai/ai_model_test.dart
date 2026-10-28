@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/ai_model.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _nemotronId =

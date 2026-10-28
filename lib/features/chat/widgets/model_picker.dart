@@ -1,8 +1,8 @@
 import 'package:chat_ai_app/app/routes.dart';
-import 'package:chat_ai_app/core/ai/ai_model.dart';
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

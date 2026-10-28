@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'ai_service.dart';
+import '../../domain/ai_service.dart';
 import 'http_error_mapper.dart';
 
 /// Server-sent-event framing and response-size guards for the River API.

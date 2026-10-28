@@ -1,19 +1,14 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/ai_model.dart';
-import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/ai/api_config.dart';
-import 'package:chat_ai_app/core/ai/base_url.dart';
-import 'package:chat_ai_app/core/ai/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/data/api_config.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/domain/ports/api_key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-// The settings screen imports the URL policy from this library; keep that
-// surface stable while the implementation lives in `base_url.dart`.
-export 'package:chat_ai_app/core/ai/base_url.dart';
 
 /// The API key read from secure storage during startup.
 ///
@@ -245,9 +240,21 @@ final apiConfigProvider = Provider<ApiConfig>(
   ),
 );
 
+/// Builds the concrete AI backend for a resolved [ApiConfig].
+///
+/// `app/` installs the adapter; this library only knows the port.
+final aiServiceFactoryProvider = Provider<AiService Function(ApiConfig)>(
+  (ref) =>
+      throw UnimplementedError(
+        'aiServiceFactoryProvider must be overridden in ProviderScope',
+      ),
+);
+
 /// The single AI backend used by the app.
 final aiServiceProvider = Provider<AiService>((ref) {
-  final service = RiverAiService(config: ref.watch(apiConfigProvider));
+  final service = ref.watch(aiServiceFactoryProvider)(
+    ref.watch(apiConfigProvider),
+  );
   ref.onDispose(service.dispose);
   return service;
 });

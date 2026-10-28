@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import 'ai_service.dart';
+import '../../domain/ai_service.dart';
 
 /// Maps transport failures and HTTP error responses onto [AiException].
 abstract final class HttpErrorMapper {

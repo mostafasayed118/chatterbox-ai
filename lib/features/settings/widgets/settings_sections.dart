@@ -1,7 +1,7 @@
-import 'package:chat_ai_app/core/ai/api_config.dart';
-import 'package:chat_ai_app/core/ai/base_url.dart';
-import 'package:chat_ai_app/core/ai/max_tokens_provider.dart';
-import 'package:chat_ai_app/core/ai/system_prompt_provider.dart';
+import 'package:chat_ai_app/core/ai/data/api_config.dart';
+import 'package:chat_ai_app/core/ai/domain/base_url.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';

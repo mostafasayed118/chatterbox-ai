@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/ai_model.dart';
-import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 
 /// Shared call counters.
 ///

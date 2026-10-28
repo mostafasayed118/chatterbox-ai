@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/core/ai/ai_model.dart';
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The model the next request actually uses, and the one the picker shows.

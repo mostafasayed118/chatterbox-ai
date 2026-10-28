@@ -2,8 +2,8 @@ import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/app/di/app_providers.dart';
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';

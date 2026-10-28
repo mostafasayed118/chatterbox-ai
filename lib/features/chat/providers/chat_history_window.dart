@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 
 /// Bounds the transcript sent back to the provider.

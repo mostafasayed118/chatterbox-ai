@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/core/ai/api_config.dart';
-import 'package:chat_ai_app/core/ai/base_url.dart';
+import 'package:chat_ai_app/core/ai/data/api_config.dart';
+import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

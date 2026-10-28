@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';

@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/app/app.dart';
+import 'package:chat_ai_app/app/di/app_overrides.dart';
 import 'package:chat_ai_app/app/di/app_providers.dart';
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
@@ -583,7 +584,10 @@ class _BootLoaderState extends State<BootLoader> {
     }
     final BootstrapResult? result = _result;
     if (result != null) {
-      return ProviderScope(overrides: result.overrides, child: const MyApp());
+      return ProviderScope(
+        overrides: <Override>[...appOverrides(), ...result.overrides],
+        child: const MyApp(),
+      );
     }
     if (_isWeb && _webKeyResolved && _error == null) {
       // The gate is gone and the keyed bootstrap is still running; keep the

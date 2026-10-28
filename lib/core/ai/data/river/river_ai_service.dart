@@ -4,10 +4,10 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import 'ai_model.dart';
-import 'ai_service.dart';
-import 'api_config.dart';
-import 'base_url.dart';
+import '../../domain/ai_model.dart';
+import '../../domain/ai_service.dart';
+import '../api_config.dart';
+import '../../domain/base_url.dart';
 import 'http_error_mapper.dart';
 import 'sse_protocol.dart';
 import 'sse_pump.dart';

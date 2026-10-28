@@ -1,11 +1,12 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/ai_model.dart';
-import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/ai/api_config.dart';
-import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
-import 'package:chat_ai_app/core/ai/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/data/api_config.dart';
+import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/base_url.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
@@ -79,6 +80,11 @@ ProviderContainer _containerWith(
       sharedPreferencesProvider.overrideWithValue(prefs),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
+      // The real adapter: these containers exercise `aiServiceProvider`
+      // itself, so the factory must build the production service.
+      aiServiceFactoryProvider.overrideWithValue(
+        (ApiConfig config) => RiverAiService(config: config),
+      ),
       if (service != null) aiServiceProvider.overrideWithValue(service),
     ],
   );
