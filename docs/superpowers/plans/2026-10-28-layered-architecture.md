@@ -764,7 +764,8 @@ git commit -m "refactor(notifications): split the reminder feature into layers"
 
 **Interfaces:**
 - Produces: `abstract interface class RecoveryService { bool get isConfigured; bool get isSkipped; String? get wrapped; String generateCode(); Future<bool> configure(String code); Future<bool> skip(); }`
-- Produces: `class RecoveryCodeService implements RecoveryService` with constructor `RecoveryCodeService({required ConversationCipher? cipher, required SharedPreferences preferences})` and the same behavior.
+- Produces: `class RecoveryCodeService implements RecoveryService` with constructor `RecoveryCodeService({required ConversationCipher? cipher, required SharedPreferences preferences, KeyWrap? keyWrap, Random? random})` and the same behavior.
+- Produces: `Future<bool> restoreConversationKeyFromCode({required SharedPreferences preferences, required String code, required ConversationKeyVerifier verifier, ConversationKeyStore? conversationKeyStore, KeyWrap? keyWrap})` — the verifier is the only new parameter; boot supplies `ConversationKeyVerifierImpl`.
 - Produces: `abstract interface class ConversationKeyVerifier { bool opensWithKey(Uint8List key); }`
 - Produces: `bool conversationKeyOpens(SharedPreferences preferences, Uint8List key, {ConversationCipher Function(Uint8List)? cipherFactory})` — the single implementation both call sites use.
 - Produces: `class ConversationKeyVerifierImpl implements ConversationKeyVerifier` constructed with `(SharedPreferences preferences, ConversationCipher Function(Uint8List) cipherFactory)`, delegating to `conversationKeyOpens`.
@@ -805,7 +806,7 @@ Create `ConversationEnvelopeReader` that returns every stored string under the c
 
 Move `WebKeyStore.hasEncryptedRecords` out of `core/data/keys/web_key_store.dart` into the envelope reader (the gate may import `features/chat/data/` because it lands in `app/shell/`), and remove the R1 allow-list row for `web_key_store -> chat port`. The reader must preserve the exact prefix/legacy-key check and the envelope-like test.
 
-Replace `_candidateOpensSavedData` in `recovery_code_service.dart` with a call to the injected `ConversationKeyVerifier`.
+Replace `_candidateOpensSavedData` in `recovery_code_service.dart` with a call to `verifier.opensWithKey(key)`. `restoreConversationKeyFromCode` takes the verifier as a required parameter; boot constructs `ConversationKeyVerifierImpl(preferences, (key) => ConversationCipher(key))`. Recovery data must not import chat data — only the `core/domain` port.
 
 The web gate runs **outside** the `ProviderScope` (it is the pre-boot screen), so it cannot read Riverpod ports. Keep it constructing `ConversationCipher` directly — `app/shell/` is allowed to — but replace its inline loop with the shared `conversationKeyOpens` helper imported from `features/chat/data/datasources/`. That removes the duplicated verification logic without inventing a scope.
 
