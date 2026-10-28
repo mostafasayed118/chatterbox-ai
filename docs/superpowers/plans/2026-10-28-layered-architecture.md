@@ -628,10 +628,14 @@ git commit -m "refactor(chat): rename the conversation orchestrator and move the
 - Move: `lib/features/chat/screens/*` -> `lib/features/chat/presentation/screens/`
 - Move: `lib/features/chat/widgets/*` -> `lib/features/chat/presentation/widgets/`
 - Modify: `lib/features/chat/presentation/providers/conversation_providers.dart` (add the store and migration providers)
+- Create: `lib/features/chat/presentation/widgets/chat_migration_tile.dart`
+- Modify: `lib/app/app.dart` (inject the new tile next to `ChatDataTile`)
+- Modify: `lib/features/settings/screens/settings_screen.dart` (remove the migration banner and its action)
 
 **Interfaces:**
 - Produces: all current chat provider/screen/widget symbols under `features/chat/presentation/`, with unchanged names and types.
 - Produces: `conversationStoreProvider` now declares `Provider<ConversationStore>` that throws `'conversationStoreProvider must be overridden by boot so saved conversations use the resolved encryption key.'`
+- Produces: `class ChatMigrationTile extends ConsumerStatefulWidget` that watches `conversationMigrationFailedProvider`, renders the same banner (`SettingsEncryptionMigrationBanner` is in `settings_sections.dart`; move that widget into the chat tile or duplicate its exact layout there) and calls `store.migrateToEncrypted()` then `status.report(!migrated)`, with the same snackbar on failure.
 
 - [ ] **Step 1: Move the files**
 
@@ -647,7 +651,9 @@ Cut `conversationStoreProvider`, `initialConversationMigrationFailedProvider` an
 
 Update `app/boot.dart` (`BootstrapResult.overrides`) and any test that overrides those providers to import them from the new chat presentation path.
 
-Settings must not import chat presentation (R2). Relocate the "retry encryption" banner and its `_retryMigration` action out of `settings_screen.dart` into a chat-owned tile injected through the existing `extraTiles` seam, following `chat_data_tile.dart`. Remove the settings allow-list row; do not re-key it to the new provider path.
+Settings must not import chat presentation (R2). Relocate the "retry encryption" banner and its `_retryMigration` action out of `settings_screen.dart` into `features/chat/presentation/widgets/chat_migration_tile.dart`, injected through the existing `extraTiles` seam in `app/app.dart` next to `ChatDataTile`. Remove the settings allow-list row; do not re-key it to the new provider path. Delete the now-unused imports and state fields from `SettingsScreen`.
+
+`SettingsEncryptionMigrationBanner` currently lives in `settings/widgets/settings_sections.dart`. Move that widget into the chat tile file (verbatim layout and strings) so chat does not import settings.
 
 - [ ] **Step 4: Run the gates**
 
