@@ -7,7 +7,6 @@ class AppColors {
   static const Color whiteColor = Color(0xFFFFFFFF);
   static const Color blackColor = Color(0xFF000000);
   static const Color whiteLightColor = Color(0xFFF4F4F4);
-  static const Color greyLightColor = Color(0xFF757575);
   static const Color greyColor = Color(0xFF3E3E3E);
   static const Color greyBlueColor = Color(0xFF292D32);
   static const Color redColor = Color(0xFFE53935);
@@ -66,6 +65,10 @@ class AppColors {
   // ColorScheme — light.
 
   static const Color primaryLight = primaryColor;
+
+  /// Brand ink for text sitting on [surfaceMutedLight]: [primaryLight] is only
+  /// 4.15:1 there, this tone clears 4.5:1. Never a fill colour.
+  static const Color primaryTextLight = Color(0xFF2A57D8);
   static const Color onPrimaryLight = whiteColor;
   static const Color primaryContainerLight = Color(0xFFE3EAFE);
   static const Color onPrimaryContainerLight = Color(0xFF0B2E7A);
@@ -83,7 +86,9 @@ class AppColors {
 
   /// The `surfaceContainerHighest` role: muted card and input fill.
   static const Color surfaceMutedLight = Color(0xFFF4F4F4);
-  static const Color outlineLight = Color(0xFFB9BEC7);
+
+  /// >= 3:1 on [surfaceLight] (WCAG 1.4.11 non-text contrast).
+  static const Color outlineLight = Color(0xFF8B9099);
   static const Color outlineVariantLight = Color(0xFFE3E5EA);
 
   // ColorScheme — dark.
@@ -107,7 +112,9 @@ class AppColors {
 
   /// The `surfaceContainerHighest` role: muted card and input fill.
   static const Color surfaceMutedDark = Color(0xFF1A1D21);
-  static const Color outlineDark = Color(0xFF4A4F57);
+
+  /// >= 3:1 on [surfaceDark] (WCAG 1.4.11 non-text contrast).
+  static const Color outlineDark = Color(0xFF7A808A);
   static const Color outlineVariantDark = Color(0xFF2A2E34);
 }
 

@@ -250,48 +250,56 @@ TextTheme _textTheme(ColorScheme scheme) {
       fontSize: 24,
       fontWeight: FontWeight.w700,
       height: 1.25,
+      letterSpacing: 0,
     ),
     titleLarge: TextStyle(
       color: text,
       fontSize: 20,
       fontWeight: FontWeight.w700,
       height: 1.3,
+      letterSpacing: 0,
     ),
     titleMedium: TextStyle(
       color: text,
       fontSize: 16,
       fontWeight: FontWeight.w600,
       height: 1.35,
+      letterSpacing: 0,
     ),
     bodyLarge: TextStyle(
       color: text,
       fontSize: 16,
       fontWeight: FontWeight.w400,
       height: 1.55,
+      letterSpacing: 0,
     ),
     bodyMedium: TextStyle(
       color: text,
       fontSize: 14,
       fontWeight: FontWeight.w400,
       height: 1.6,
+      letterSpacing: 0,
     ),
     bodySmall: TextStyle(
       color: muted,
       fontSize: 13,
       fontWeight: FontWeight.w400,
       height: 1.55,
+      letterSpacing: 0,
     ),
     labelLarge: TextStyle(
       color: text,
       fontSize: 16,
       fontWeight: FontWeight.w600,
       height: 1.2,
+      letterSpacing: 0,
     ),
     labelMedium: TextStyle(
       color: muted,
       fontSize: 12,
       fontWeight: FontWeight.w500,
       height: 1.3,
+      letterSpacing: 0,
     ),
   );
 }
@@ -310,12 +318,19 @@ ThemeData _buildTheme({
   // Read the merged theme: ThemeData fills in the platform family and
   // decoration, and component styles must match what Text widgets render.
   final TextTheme textTheme = base.textTheme;
+  final bool isDark = scheme.brightness == Brightness.dark;
+  // Brand ink for text (link/CTA labels). `primary` is only 4.15:1 on the light
+  // muted surface, so the light theme uses a darker text tone.
+  final Color textPrimary =
+      isDark ? scheme.primary : AppColors.primaryTextLight;
   const radiusSm = BorderRadius.all(Radius.circular(AppRadius.sm));
   const radiusMd = BorderRadius.all(Radius.circular(AppRadius.md));
   const radiusCard = BorderRadius.all(Radius.circular(AppRadius.card));
   const radiusPill = BorderRadius.all(Radius.circular(AppRadius.pill));
 
   return base.copyWith(
+    // DropdownMenu/dialog legacy surface: Material defaults this to grey.
+    canvasColor: scheme.surfaceContainerHighest,
     appBarTheme: AppBarThemeData(
       backgroundColor: scheme.surface,
       foregroundColor: scheme.onSurface,
@@ -341,9 +356,14 @@ ThemeData _buildTheme({
       iconColor: scheme.onSurfaceVariant,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: scheme.surface,
+      // On the black dark surface a dialog needs a lifted fill to read as a
+      // surface at all; the hairline keeps both themes' edges visible.
+      backgroundColor: isDark ? scheme.surfaceContainerHighest : scheme.surface,
       surfaceTintColor: Colors.transparent,
-      shape: const RoundedRectangleBorder(borderRadius: radiusCard),
+      shape: RoundedRectangleBorder(
+        borderRadius: radiusCard,
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
       titleTextStyle: textTheme.titleLarge,
       contentTextStyle: textTheme.bodyMedium,
     ),
@@ -423,8 +443,10 @@ ThemeData _buildTheme({
         foregroundColor: WidgetStateProperty.resolveWith<Color>(
           (states) =>
               states.contains(WidgetState.disabled)
-                  ? scheme.onSurfaceVariant
-                  : scheme.primary,
+                  // Material's disabled ink: 38% of onSurface, distinct from the
+                  // enabled brand tone even at a glance.
+                  ? scheme.onSurface.withValues(alpha: 0.38)
+                  : textPrimary,
         ),
         textStyle: WidgetStatePropertyAll<TextStyle>(textTheme.labelLarge!),
       ),
@@ -435,7 +457,6 @@ ThemeData _buildTheme({
         borderRadius: radiusSm,
         side: BorderSide(color: scheme.outline),
       ),
-      side: BorderSide(color: scheme.outline),
     ),
     extensions: <ThemeExtension<dynamic>>[palette],
   );

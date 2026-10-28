@@ -1,37 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:chat_ai_app/core/presentation/theme/app_colors.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// WCAG 2.x relative luminance of an sRGB channel.
-double _linearize(double channel) {
-  return channel <= 0.03928
-      ? channel / 12.92
-      : math.pow((channel + 0.055) / 1.055, 2.4).toDouble();
-}
-
-double _luminance(Color color) {
-  return 0.2126 * _linearize(color.r) +
-      0.7152 * _linearize(color.g) +
-      0.0722 * _linearize(color.b);
-}
-
-double _contrastRatio(Color foreground, Color background) {
-  final double a = _luminance(foreground);
-  final double b = _luminance(background);
-  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
-}
-
-void _expectReadable(Color foreground, Color background, String label) {
-  final double ratio = _contrastRatio(foreground, background);
-  expect(
-    ratio,
-    greaterThanOrEqualTo(4.5),
-    reason: '$label is ${ratio.toStringAsFixed(2)}:1',
-  );
-}
+import '../../../helpers/contrast.dart';
 
 BorderRadius _radiusOf(ShapeBorder shape) {
   return (shape as RoundedRectangleBorder).borderRadius as BorderRadius;
@@ -103,8 +75,19 @@ void _expectComponents(ThemeData theme) {
   expect(tile.contentPadding, isNull);
 
   final DialogThemeData dialog = theme.dialogTheme;
-  expect(dialog.backgroundColor, scheme.surface);
-  expect(_radiusOf(dialog.shape!), BorderRadius.circular(AppRadius.card));
+  if (theme.brightness == Brightness.dark) {
+    // A dialog on the black dark surface needs a lifted fill.
+    expect(dialog.backgroundColor, scheme.surfaceContainerHighest);
+    expect(dialog.backgroundColor, isNot(scheme.surface));
+  } else {
+    expect(dialog.backgroundColor, scheme.surface);
+  }
+  expect(dialog.surfaceTintColor, Colors.transparent);
+  final RoundedRectangleBorder dialogShape =
+      dialog.shape! as RoundedRectangleBorder;
+  expect(dialogShape.borderRadius, BorderRadius.circular(AppRadius.card));
+  expect(dialogShape.side.color, scheme.outlineVariant);
+  expect(dialogShape.side.width, 1);
   expect(dialog.titleTextStyle, text.titleLarge);
   expect(dialog.contentTextStyle, text.bodyMedium);
 
@@ -173,15 +156,32 @@ void _expectComponents(ThemeData theme) {
     elevated.minimumSize!.resolve(<WidgetState>{}),
     const Size.fromHeight(52),
   );
+  expect(elevated.textStyle!.resolve(<WidgetState>{}), text.labelLarge);
 
   final ButtonStyle textButton = theme.textButtonTheme.style!;
-  expect(textButton.foregroundColor!.resolve(<WidgetState>{}), scheme.primary);
+  expect(
+    textButton.foregroundColor!.resolve(<WidgetState>{}),
+    theme.brightness == Brightness.light
+        ? AppColors.primaryTextLight
+        : scheme.primary,
+  );
+  expect(
+    textButton.foregroundColor!.resolve(<WidgetState>{WidgetState.disabled}),
+    scheme.onSurface.withValues(alpha: 0.38),
+  );
   expect(textButton.textStyle!.resolve(<WidgetState>{}), text.labelLarge);
 
   final ChipThemeData chip = theme.chipTheme;
   expect(chip.labelStyle, text.bodyMedium);
-  expect(_radiusOf(chip.shape!), BorderRadius.circular(AppRadius.sm));
-  expect(chip.side!.color, scheme.outline);
+  final RoundedRectangleBorder chipShape =
+      chip.shape! as RoundedRectangleBorder;
+  expect(chipShape.borderRadius, BorderRadius.circular(AppRadius.sm));
+  expect(chipShape.side.color, scheme.outline);
+  // The outline comes from the shape alone; leaving `side` set would shadow it.
+  expect(chip.side, isNull);
+
+  // Dropdown menus and other canvas consumers must not fall back to grey.
+  expect(theme.canvasColor, scheme.surfaceContainerHighest);
 }
 
 void main() {
@@ -263,6 +263,33 @@ void main() {
     test('dark theme carries the eight-role scale', () {
       _expectTypeScale(darkModeTheme);
     });
+
+    test('every role pins letterSpacing to 0 so Arabic never inherits it', () {
+      for (final ThemeData theme in <ThemeData>[
+        lightModeTheme,
+        darkModeTheme,
+      ]) {
+        final TextTheme text = theme.textTheme;
+        final List<TextStyle?> roles = <TextStyle?>[
+          text.headlineSmall,
+          text.titleLarge,
+          text.titleMedium,
+          text.bodyLarge,
+          text.bodyMedium,
+          text.bodySmall,
+          text.labelLarge,
+          text.labelMedium,
+        ];
+        expect(roles, hasLength(8));
+        for (final TextStyle? style in roles) {
+          expect(
+            style!.letterSpacing,
+            0,
+            reason: '${theme.brightness.name} role lost its tracking reset',
+          );
+        }
+      }
+    });
   });
 
   group('Component themes', () {
@@ -290,15 +317,15 @@ void main() {
         darkModeTheme,
       ]) {
         final ColorScheme scheme = theme.colorScheme;
-        _expectReadable(
+        expectReadable(
+          'onSurfaceVariant/surface',
           scheme.onSurfaceVariant,
           scheme.surface,
-          'onSurfaceVariant/surface',
         );
-        _expectReadable(
+        expectReadable(
+          'onSurfaceVariant/surfaceContainerHighest',
           scheme.onSurfaceVariant,
           scheme.surfaceContainerHighest,
-          'onSurfaceVariant/surfaceContainerHighest',
         );
       }
     });
@@ -308,17 +335,59 @@ void main() {
         lightModeTheme,
         darkModeTheme,
       ]) {
-        _expectReadable(
+        expectReadable(
+          'bodyLarge/scaffold',
           theme.textTheme.bodyLarge!.color!,
           theme.scaffoldBackgroundColor,
-          'bodyLarge/scaffold',
         );
-        _expectReadable(
+        expectReadable(
+          'bodySmall/scaffold',
           theme.textTheme.bodySmall!.color!,
           theme.scaffoldBackgroundColor,
-          'bodySmall/scaffold',
         );
       }
+    });
+
+    test('light text-button ink clears 4.5:1 on both light surfaces', () {
+      final ColorScheme scheme = lightModeTheme.colorScheme;
+      expect(AppColors.primaryTextLight, const Color(0xFF2A57D8));
+      // The brand fill stays put: only the text tone moves.
+      expect(scheme.primary, AppColors.primaryLight);
+      expectReadable(
+        'primaryTextLight/surfaceContainerHighest',
+        AppColors.primaryTextLight,
+        scheme.surfaceContainerHighest,
+      );
+      expectReadable(
+        'primaryTextLight/surface',
+        AppColors.primaryTextLight,
+        scheme.surface,
+      );
+    });
+
+    test('outline clears 3:1 on surface in both themes', () {
+      for (final ThemeData theme in <ThemeData>[
+        lightModeTheme,
+        darkModeTheme,
+      ]) {
+        expectReadable(
+          'outline/surface (${theme.brightness.name})',
+          theme.colorScheme.outline,
+          theme.colorScheme.surface,
+          minimum: 3,
+        );
+      }
+    });
+
+    test('outlineVariant stays a hairline, not a contrast token', () {
+      expect(
+        lightModeTheme.colorScheme.outlineVariant,
+        AppColors.outlineVariantLight,
+      );
+      expect(
+        darkModeTheme.colorScheme.outlineVariant,
+        AppColors.outlineVariantDark,
+      );
     });
   });
 
