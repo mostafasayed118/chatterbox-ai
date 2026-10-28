@@ -18,7 +18,10 @@ import '../helpers/l10n.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<ProviderContainer> pumpApp(WidgetTester tester) async {
+  Future<ProviderContainer> pumpApp(
+    WidgetTester tester, {
+    bool conversationMigrationFailed = false,
+  }) async {
     tester.view.physicalSize = const Size(1000, 1200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -38,6 +41,8 @@ void main() {
         aiServiceProvider.overrideWithValue(
           FakeAiService(models: FakeAiService.widgetModels),
         ),
+        if (conversationMigrationFailed)
+          initialConversationMigrationFailedProvider.overrideWithValue(true),
       ],
     );
     addTearDown(container.dispose);
@@ -57,11 +62,17 @@ void main() {
   testWidgets('reports a failure while the settings route is current', (
     tester,
   ) async {
-    final ProviderContainer container = await pumpApp(tester);
+    final ProviderContainer container = await pumpApp(
+      tester,
+      conversationMigrationFailed: true,
+    );
 
     await tester.tap(find.byTooltip(enL10n.settingsTitle));
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
+    // The settings screen no longer renders the banner itself: the text only
+    // exists when `app.dart` injects the chat-owned `ChatMigrationTile`.
+    expect(find.text(enL10n.settingsEncryptionMigrationFailed), findsOneWidget);
 
     reportFailure(container);
     await tester.pump();
