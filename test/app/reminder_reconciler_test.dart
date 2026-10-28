@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/app/reminder_reconciler.dart';
+import 'package:chat_ai_app/app/listeners/reminder_reconciler.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';

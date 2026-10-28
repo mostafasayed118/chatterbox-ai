@@ -1,6 +1,6 @@
-import 'package:chat_ai_app/app/persistence_failure_listener.dart';
-import 'package:chat_ai_app/app/reminder_reconciler.dart';
-import 'package:chat_ai_app/app/routes.dart';
+import 'package:chat_ai_app/app/listeners/persistence_failure_listener.dart';
+import 'package:chat_ai_app/app/listeners/reminder_reconciler.dart';
+import 'package:chat_ai_app/app/routing/routes.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';

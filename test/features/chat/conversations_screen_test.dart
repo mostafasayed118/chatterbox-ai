@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/app/persistence_failure_listener.dart';
+import 'package:chat_ai_app/app/listeners/persistence_failure_listener.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
