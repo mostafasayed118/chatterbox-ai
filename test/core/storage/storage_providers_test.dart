@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

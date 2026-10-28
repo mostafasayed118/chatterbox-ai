@@ -2,13 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-import 'package:chat_ai_app/core/storage/conversation_hydration.dart';
+import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-export 'package:chat_ai_app/core/storage/conversation_hydration.dart';
 
 /// The SharedPreferences-backed implementation.
 class PrefsConversationStore implements ConversationStore {

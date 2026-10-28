@@ -6,7 +6,7 @@ import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';

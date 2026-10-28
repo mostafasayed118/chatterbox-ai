@@ -5,7 +5,7 @@ import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provide
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';

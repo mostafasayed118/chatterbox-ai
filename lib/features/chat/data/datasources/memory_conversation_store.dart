@@ -1,6 +1,6 @@
+import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/conversation_hydration.dart';
 
 /// A [ConversationStore] that never leaves this process.
 ///

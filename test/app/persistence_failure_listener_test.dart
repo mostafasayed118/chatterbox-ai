@@ -1,6 +1,6 @@
 import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';

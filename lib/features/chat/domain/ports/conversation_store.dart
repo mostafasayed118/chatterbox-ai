@@ -58,3 +58,7 @@ abstract interface class ConversationStore {
   /// Returns true when there is nothing left to migrate.
   Future<bool> migrateToEncrypted();
 }
+
+/// A decoded chat history, ready to seed the first state before the frame runs.
+typedef HydratedConversations =
+    ({List<Conversation> conversations, String? activeId});

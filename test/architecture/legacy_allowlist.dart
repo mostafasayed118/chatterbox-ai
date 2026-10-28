@@ -6,23 +6,10 @@
 /// require another task's file, and the row names the task that deletes it.
 /// Task 18 deletes the map.
 const Map<String, Set<String>> kLegacyViolations = <String, Set<String>>{
-  // Task 4 moved the crypto adapters under `core/data/`, while these consumers
-  // were still layer-less. The chat files lose the rows in Task 9 (store split
-  // plus the hydration move); the recovery service and the web gate in Task 13.
-  'core/storage/conversation_hydration.dart': <String>{
-    'core/data/crypto/conversation_cipher.dart',
-    'features/chat/domain/entities/conversation.dart',
-    'features/chat/domain/ports/conversation_store.dart',
-  },
-  'core/storage/conversation_store.dart': <String>{
-    'core/data/crypto/conversation_cipher.dart',
-    'features/chat/domain/entities/conversation.dart',
-    'features/chat/domain/ports/conversation_store.dart',
-  },
-  'core/storage/memory_conversation_store.dart': <String>{
-    'features/chat/domain/entities/conversation.dart',
-    'features/chat/domain/ports/conversation_store.dart',
-  },
+  // Task 4 moved the crypto adapters under `core/data/`, and Task 9 moved the
+  // chat store implementations and the hydration mapper under
+  // `features/chat/data/`, so the chat files no longer reach a feature from
+  // `core/`. The recovery service's row clears in Task 13.
   'core/storage/recovery_code_service.dart': <String>{
     'core/data/crypto/conversation_cipher.dart',
     'core/data/crypto/secret_wrap.dart',
@@ -39,9 +26,9 @@ const Map<String, Set<String>> kLegacyViolations = <String, Set<String>>{
   // Task 8 moved the chat entities and the store port into
   // `features/chat/domain/`. `conversationStoreProvider` keeps this edge until
   // Task 11 moves it into chat presentation. The settings screen's "retry
-  // encrypted migration" action and `web_key_store`'s pre-boot envelope scan
-  // are not relocated by any earlier task, so their rows retire with the map
-  // in Task 18 unless a later wave extracts a port.
+  // encrypted migration" action clears its row in Task 11 as well (the banner
+  // becomes a chat-owned tile), and `web_key_store`'s pre-boot envelope scan
+  // clears its row in Task 13 (the scan becomes `ConversationEnvelopeReader`).
   'core/presentation/providers/storage_providers.dart': <String>{
     'features/chat/domain/ports/conversation_store.dart',
   },

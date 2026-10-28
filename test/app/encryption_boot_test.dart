@@ -7,7 +7,7 @@ import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-import 'package:chat_ai_app/core/storage/conversation_hydration.dart';
+import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';

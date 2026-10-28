@@ -17,10 +17,6 @@ typedef ConversationHydrationPayload =
       Set<String> tombstones,
     });
 
-/// A decoded chat history, ready to seed the first state before the frame runs.
-typedef HydratedConversations =
-    ({List<Conversation> conversations, String? activeId});
-
 /// A decoded history plus the evidence the store needs to repair storage.
 class HydrationResult {
   const HydrationResult({
