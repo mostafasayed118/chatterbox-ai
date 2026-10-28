@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/di/app_providers.dart';
-import 'package:chat_ai_app/core/services/clipboard_service.dart';
+import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';

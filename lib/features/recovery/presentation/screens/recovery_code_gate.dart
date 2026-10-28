@@ -1,5 +1,5 @@
 import 'package:chat_ai_app/app/di/app_providers.dart';
-import 'package:chat_ai_app/core/services/clipboard_service.dart';
+import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

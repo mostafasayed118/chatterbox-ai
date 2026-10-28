@@ -205,8 +205,10 @@ lib/
 │   │   ├── crypto/               # conversation_cipher, secret_wrap, conversation_key_lock
 │   │   └── keys/                 # secure/memory/web key stores, key_preferences, legacy_key_migration
 │   ├── domain/ports/             # key_store, api_key_preferences, conversation_key_verifier
-│   ├── presentation/             # providers (key store, storage) + theme (app_theme, app_colors, theme_notifier)
-│   ├── services/                 # clipboard_service (clipboard writes behind a test seam)
+│   ├── presentation/
+│   │   ├── clipboard/            # clipboard_service (clipboard writes behind a test seam)
+│   │   ├── providers/            # key store, storage
+│   │   └── theme/                # app_theme, app_colors, theme_notifier
 │   └── utils/                    # app_assets, debug_log
 ├── features/
 │   ├── auth/                     # presentation-only: onboarding provider + screen
