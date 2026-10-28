@@ -590,6 +590,70 @@ void main() {
     });
 
     test(
+      'reconcile keeps the reminder on when the OS schedule query fails',
+      () async {
+        await setUpContainer(
+          reminderScheduledOnOs: true,
+          initialValues: const <String, Object>{
+            ReminderStore.enabledKey: true,
+            ReminderStore.hourKey: 8,
+            ReminderStore.minuteKey: 30,
+          },
+        );
+        platform.throwOnScheduledQuery = true;
+
+        final bool reconciled = await readNotifier().reconcile(
+          title: 'ChatterBox AI',
+          body: 'Your daily nudge to chat.',
+          channelName: 'Daily reminder',
+          languageCode: 'en',
+        );
+
+        expect(reconciled, isFalse);
+        expect(
+          readSettings().enabled,
+          isTrue,
+          reason: 'an unknown OS state must not be reported as OFF',
+        );
+        expect(platform.scheduled, isEmpty);
+        expect(platform.cancelCalls, 0);
+        expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
+      },
+    );
+
+    test(
+      'a failed OS query never disarms a reminder when rescheduling fails too',
+      () async {
+        await setUpContainer(
+          failScheduling: true,
+          reminderScheduledOnOs: true,
+          initialValues: const <String, Object>{
+            ReminderStore.enabledKey: true,
+            ReminderStore.hourKey: 8,
+            ReminderStore.minuteKey: 30,
+          },
+        );
+        platform.throwOnScheduledQuery = true;
+
+        await readNotifier().reconcile(
+          title: 'ChatterBox AI',
+          body: 'Your daily nudge to chat.',
+          channelName: 'Daily reminder',
+          languageCode: 'en',
+        );
+
+        expect(
+          readSettings().enabled,
+          isTrue,
+          reason: 'a transient platform failure must not turn the setting off',
+        );
+        expect(prefs.getBool(ReminderStore.enabledKey), isTrue);
+        expect(platform.cancelCalls, 0);
+        expect(platform.reminderScheduledOnOs, isTrue);
+      },
+    );
+
+    test(
       'a denied permission that cannot cancel keeps the reminder on',
       () async {
         await setUpContainer(

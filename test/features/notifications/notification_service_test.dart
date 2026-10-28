@@ -179,7 +179,7 @@ void main() {
     );
 
     test(
-      'isReminderScheduled reports the pending alarm and fails closed',
+      'isReminderScheduled reports the pending alarm and null when unknown',
       () async {
         final FakeNotificationPlatform platform = FakeNotificationPlatform();
         final NotificationService service = NotificationService(
@@ -191,7 +191,7 @@ void main() {
         expect(await service.isReminderScheduled(), isTrue);
 
         platform.throwOnEverything = true;
-        expect(await service.isReminderScheduled(), isFalse);
+        expect(await service.isReminderScheduled(), isNull);
       },
     );
 
