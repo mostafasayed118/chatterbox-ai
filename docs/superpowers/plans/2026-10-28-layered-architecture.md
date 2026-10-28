@@ -393,7 +393,7 @@ git commit -m "refactor(core): move provider declarations under core/presentatio
 
 **Files:**
 - Move: `lib/core/ai/ai_model.dart`, `ai_service.dart`, `base_url.dart` -> `lib/core/ai/domain/`
-- Move: `lib/core/ai/api_config.dart` -> `lib/core/ai/data/api_config.dart`
+- Move: `lib/core/ai/api_config.dart` -> `lib/core/ai/domain/api_config.dart`
 - Move: `lib/core/ai/river_ai_service.dart`, `sse_pump.dart`, `sse_protocol.dart`, `http_error_mapper.dart` -> `lib/core/ai/data/river/`
 - Move: `lib/core/ai/ai_providers.dart`, `effective_model_provider.dart`, `max_tokens_provider.dart`, `system_prompt_provider.dart` -> `lib/core/ai/presentation/providers/`
 - Modify: `lib/core/ai/presentation/providers/ai_providers.dart` (drop line 14's `export`, add the factory provider)
@@ -411,7 +411,7 @@ git commit -m "refactor(core): move provider declarations under core/presentatio
 git mv lib/core/ai/ai_model.dart lib/core/ai/domain/ai_model.dart
 git mv lib/core/ai/ai_service.dart lib/core/ai/domain/ai_service.dart
 git mv lib/core/ai/base_url.dart lib/core/ai/domain/base_url.dart
-git mv lib/core/ai/api_config.dart lib/core/ai/data/api_config.dart
+git mv lib/core/ai/api_config.dart lib/core/ai/domain/api_config.dart
 git mv lib/core/ai/river_ai_service.dart lib/core/ai/data/river/river_ai_service.dart
 git mv lib/core/ai/sse_pump.dart lib/core/ai/data/river/sse_pump.dart
 git mv lib/core/ai/sse_protocol.dart lib/core/ai/data/river/sse_protocol.dart

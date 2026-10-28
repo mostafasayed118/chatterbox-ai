@@ -108,9 +108,9 @@ lib/
 │   │   ├── domain/
 │   │   │   ├── ai_model.dart
 │   │   │   ├── ai_service.dart
+│   │   │   ├── api_config.dart
 │   │   │   └── base_url.dart
 │   │   ├── data/
-│   │   │   ├── api_config.dart
 │   │   │   └── river/{river_ai_service,sse_pump,sse_protocol,http_error_mapper}.dart
 │   │   └── presentation/providers/
 │   │       ├── ai_providers.dart
@@ -205,7 +205,7 @@ Paths are `lib/`-relative. Files not listed keep their path.
 | `core/ai/ai_model.dart` | `core/ai/domain/ai_model.dart` |
 | `core/ai/ai_service.dart` | `core/ai/domain/ai_service.dart` |
 | `core/ai/base_url.dart` | `core/ai/domain/base_url.dart` |
-| `core/ai/api_config.dart` | `core/ai/data/api_config.dart` |
+| `core/ai/api_config.dart` | `core/ai/domain/api_config.dart` |
 | `core/ai/river_ai_service.dart` | `core/ai/data/river/river_ai_service.dart` |
 | `core/ai/sse_pump.dart`, `sse_protocol.dart`, `http_error_mapper.dart` | `core/ai/data/river/` |
 | `core/ai/ai_providers.dart` (drop the `export base_url.dart`) | `core/ai/presentation/providers/ai_providers.dart` |
