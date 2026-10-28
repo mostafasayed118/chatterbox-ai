@@ -12,8 +12,10 @@ import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
@@ -152,7 +154,11 @@ void main() {
                   child: SettingsScreen(
                     extraTiles:
                         extraTiles ??
-                        const <Widget>[ChatDataTile(), ReminderSettingsTile()],
+                        const <Widget>[
+                          ChatDataTile(),
+                          ChatMigrationTile(),
+                          ReminderSettingsTile(),
+                        ],
                   ),
                 ),
           ),

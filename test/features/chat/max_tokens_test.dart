@@ -10,7 +10,8 @@ import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_st
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

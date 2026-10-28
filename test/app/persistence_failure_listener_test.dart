@@ -4,7 +4,8 @@ import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_st
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

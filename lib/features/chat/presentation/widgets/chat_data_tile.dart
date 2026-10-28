@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

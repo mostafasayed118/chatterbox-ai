@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/utils/debug_log.dart';
-import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
 
 /// The terminal result of one provider stream.
 sealed class ChatTurnOutcome {

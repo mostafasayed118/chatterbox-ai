@@ -1,7 +1,7 @@
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/widgets/composer.dart';
-import 'package:chat_ai_app/features/chat/widgets/home_app_bar.dart';
-import 'package:chat_ai_app/features/chat/widgets/message_list.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

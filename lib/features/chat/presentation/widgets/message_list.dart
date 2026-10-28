@@ -1,9 +1,9 @@
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
-import 'package:chat_ai_app/features/chat/widgets/empty_state.dart';
-import 'package:chat_ai_app/features/chat/widgets/message_bubble.dart';
-import 'package:chat_ai_app/features/chat/widgets/streaming_answer_bubble.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/empty_state.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_bubble.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/streaming_answer_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

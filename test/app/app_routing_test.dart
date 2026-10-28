@@ -11,9 +11,10 @@ import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
-import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';

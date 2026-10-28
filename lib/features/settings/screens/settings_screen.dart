@@ -5,9 +5,7 @@ import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provi
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
-import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -37,7 +35,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final FocusNode _systemPromptFocusNode;
   bool _obscureKey = true;
   BaseUrlError? _baseUrlError;
-  bool _retryingMigration = false;
 
   @override
   void initState() {
@@ -233,26 +230,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _showSnack(l10n.settingsSystemPromptCleared);
   }
 
-  Future<void> _retryMigration() async {
-    if (_retryingMigration) return;
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final ConversationMigrationStatusNotifier status = ref.read(
-      conversationMigrationFailedProvider.notifier,
-    );
-    final ConversationStore store = ref.read(conversationStoreProvider);
-    setState(() => _retryingMigration = true);
-    bool migrated;
-    try {
-      migrated = await store.migrateToEncrypted();
-    } on Object {
-      migrated = false;
-    }
-    status.report(!migrated);
-    if (!mounted) return;
-    setState(() => _retryingMigration = false);
-    if (!migrated) _showSnack(l10n.persistenceFailed);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -283,7 +260,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final selectedModel = ref.watch(effectiveModelProvider);
     final themeMode = ref.watch(themeProvider);
     final bool hasSystemPrompt = ref.watch(systemPromptProvider).isNotEmpty;
-    final bool migrationFailed = ref.watch(conversationMigrationFailedProvider);
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
@@ -291,15 +267,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
         children: <Widget>[
-          if (migrationFailed) ...<Widget>[
-            SettingsEncryptionMigrationBanner(
-              message: l10n.settingsEncryptionMigrationFailed,
-              retryLabel: l10n.retry,
-              retrying: _retryingMigration,
-              onRetry: _retryMigration,
-            ),
-            const SizedBox(height: 16),
-          ],
           SettingsApiKeySection(
             controller: _apiKeyController,
             focusNode: _apiKeyFocusNode,

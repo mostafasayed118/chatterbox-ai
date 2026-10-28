@@ -9,10 +9,10 @@ import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_turn_runner.dart';
-import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
-import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_turn_runner.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Owns the conversation threads and drives the AI backend.

@@ -1,10 +1,10 @@
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/providers/conversation_search.dart';
-import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
-import 'package:chat_ai_app/features/chat/widgets/conversation_parts.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_search.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/conversations_screen.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/conversation_parts.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -13,7 +13,7 @@ import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/memory_conversation_store.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
-import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

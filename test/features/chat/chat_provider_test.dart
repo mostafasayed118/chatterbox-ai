@@ -6,12 +6,12 @@ import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provide
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
-import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
-import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

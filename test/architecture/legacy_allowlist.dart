@@ -24,18 +24,12 @@ const Map<String, Set<String>> kLegacyViolations = <String, Set<String>>{
     'features/chat/domain/ports/conversation_store.dart',
   },
   // Task 8 moved the chat entities and the store port into
-  // `features/chat/domain/`. `conversationStoreProvider` keeps this edge until
-  // Task 11 moves it into chat presentation. The settings screen's "retry
-  // encrypted migration" action clears its row in Task 11 as well (the banner
-  // becomes a chat-owned tile), and `web_key_store`'s pre-boot envelope scan
-  // clears its row in Task 13 (the scan becomes `ConversationEnvelopeReader`).
-  'core/presentation/providers/storage_providers.dart': <String>{
-    'features/chat/domain/ports/conversation_store.dart',
-  },
+  // `features/chat/domain/`. Task 11 moved `conversationStoreProvider` into
+  // chat presentation, so `core/` no longer reaches a feature from the
+  // storage provider file and the settings banner became a chat-owned tile.
+  // `web_key_store`'s pre-boot envelope scan clears its row in Task 13 (the
+  // scan becomes `ConversationEnvelopeReader`).
   'core/data/keys/web_key_store.dart': <String>{
-    'features/chat/domain/ports/conversation_store.dart',
-  },
-  'features/settings/screens/settings_screen.dart': <String>{
     'features/chat/domain/ports/conversation_store.dart',
   },
 };

@@ -1,8 +1,8 @@
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
-import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
-import 'package:chat_ai_app/features/chat/widgets/message_bubble.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';

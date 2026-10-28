@@ -6,9 +6,10 @@ import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
-import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
-import 'package:chat_ai_app/features/chat/screens/home_screen.dart';
-import 'package:chat_ai_app/features/chat/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/conversations_screen.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/recovery_code_gate.dart';
 import 'package:chat_ai_app/features/recovery/recovery_code_tile.dart';
@@ -92,6 +93,7 @@ class _MyAppState extends ConsumerState<MyApp> {
             (_) => const SettingsScreen(
               extraTiles: <Widget>[
                 ChatDataTile(),
+                ChatMigrationTile(),
                 ReminderSettingsTile(),
                 RecoveryCodeTile(),
               ],

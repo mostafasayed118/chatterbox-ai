@@ -1,5 +1,5 @@
 import 'package:chat_ai_app/core/services/clipboard_service.dart';
-import 'package:chat_ai_app/features/chat/widgets/answer_parts.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/answer_parts.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';

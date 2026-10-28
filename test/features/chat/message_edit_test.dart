@@ -1,11 +1,11 @@
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
-import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/chat/widgets/composer.dart'
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart'
     show kMaxComposerChars;
-import 'package:chat_ai_app/features/chat/widgets/message_actions.dart';
-import 'package:chat_ai_app/features/chat/widgets/message_list.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_actions.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
