@@ -137,7 +137,7 @@
   "privacyConsentBody": "Before you start, please read the Privacy Policy. Your messages are sent to the AI provider you configure to answer them.",
   "privacyAccept": "I agree to the Privacy Policy",
   "privacyPolicyLink": "Privacy Policy",
-  "privacyPolicyLocation": "The full policy ships with the app source as PRIVACY.md.",
+  "privacyPolicyLocation": "Read the full policy at:",
 
   "settingsKeyStorageFailed": "The key could not be stored securely on this device. It will be used only for this session.",
   "settingsEncryptionMigrationFailed": "Some saved chats couldn't be encrypted. Retry to secure them.",

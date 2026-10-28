@@ -773,7 +773,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyPolicyLocation.
   ///
   /// In en, this message translates to:
-  /// **'The full policy ships with the app source as PRIVACY.md.'**
+  /// **'Read the full policy at:'**
   String get privacyPolicyLocation;
 
   /// No description provided for @settingsKeyStorageFailed.

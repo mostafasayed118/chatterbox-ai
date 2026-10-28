@@ -137,7 +137,7 @@
   "privacyConsentBody": "قبل ما تبدأ، اقرأ سياسة الخصوصية. رسائلك بتتبعت لمزوّد الذكاء الاصطناعي اللي تضبطه عشان يجاوب عليها.",
   "privacyAccept": "أوافق على سياسة الخصوصية",
   "privacyPolicyLink": "سياسة الخصوصية",
-  "privacyPolicyLocation": "السياسة الكاملة موجودة مع سورس التطبيق في ملف PRIVACY.md.",
+  "privacyPolicyLocation": "اقرأ السياسة الكاملة على:",
 
   "settingsKeyStorageFailed": "مش قادرين نخزّن المفتاح بشكل آمن على الجهاز ده. هيتستخدم في الجلسة الحالية بس.",
   "settingsEncryptionMigrationFailed": "بعض المحادثات المحفوظة لم يتم تشفيرها. جرّب تاني لتأمينها.",

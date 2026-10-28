@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/app/links.dart';
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/storage_providers.dart';
@@ -134,6 +135,11 @@ void main() {
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(find.textContaining(enL10n.privacyConsentBody), findsOneWidget);
       expect(find.textContaining(enL10n.privacyPolicyLocation), findsOneWidget);
+      expect(
+        find.widgetWithText(SelectableText, kPrivacyPolicyUrl),
+        findsOneWidget,
+        reason: 'the dialog must show the hosted policy address',
+      );
     });
 
     testWidgets(
