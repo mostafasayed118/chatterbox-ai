@@ -13,7 +13,7 @@ import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
-import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
+import 'package:chat_ai_app/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/reminder_settings_provider.dart';

@@ -19,8 +19,8 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_ti
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
-import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
-import 'package:chat_ai_app/features/settings/locale_provider.dart';
+import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
