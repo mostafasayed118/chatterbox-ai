@@ -62,3 +62,6 @@ secrets.json
 .env.local
 *.jks
 *.keystore
+
+# Raw emulator captures: the first-run screen exposes a one-time recovery code.
+store/screenshots/raw/
