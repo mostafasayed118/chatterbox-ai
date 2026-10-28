@@ -10,4 +10,5 @@ Baseline (2026-10-28, HEAD after Task 1 at `41230ad`):
 
 | Wave | Commit | Analyze | Tests | Allow-list rows | Notes |
 |---|---|---|---|---|---|
-| W0 | `41230ad` | 0 | 942 | 0 | harness + baseline; this log lands in a docs-only commit on top |
+| W0 | `41230ad` + `187b87f` | 0 | 942 | 0 | harness + baseline; the log itself is the docs-only `187b87f` |
+| W1 | `1ed302f`..`c393eec` | 0 | 942 | 4 | theme/colors -> `core/presentation/theme`; crypto -> `core/data/crypto`; key store split into port + adapters; provider declarations -> `core/presentation/providers`; `conversationCipherProvider` -> `app/di`; `keyPreferencesProvider` is a throwing port installed by boot |
