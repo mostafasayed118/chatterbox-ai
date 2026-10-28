@@ -611,6 +611,8 @@ Use `git mv` per file (13 widgets, 2 screens, the remaining 10 providers). Keep 
 
 Cut `conversationStoreProvider`, `initialConversationMigrationFailedProvider` and `conversationMigrationFailedProvider` from `core/presentation/providers/storage_providers.dart` into `features/chat/presentation/providers/conversation_providers.dart`. Keep `sharedPreferencesProvider` in core; `conversationCipherProvider` already lives in `app/di/app_providers.dart` from Task 6.
 
+Update `app/boot.dart` (`BootstrapResult.overrides`) and any test that overrides those providers to import them from the new chat presentation path.
+
 - [ ] **Step 4: Run the gates**
 
 Targeted: `flutter test test/features/chat`. Then analyze, full suite, boundary test. Expected: 0 issues, count unchanged. The allow-list rows for chat are now removable; delete them and re-run the boundary test.
