@@ -2,7 +2,7 @@ import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
 import 'package:chat_ai_app/features/chat/providers/conversation_writer.dart';

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
+import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
@@ -9,7 +10,7 @@ import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
 import 'package:chat_ai_app/features/chat/screens/home_screen.dart';

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/app/app.dart';
+import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
@@ -13,7 +14,7 @@ import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart
 import 'package:chat_ai_app/core/storage/memory_conversation_store.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
@@ -79,6 +80,7 @@ class BootstrapResult {
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
     keyStoreProvider.overrideWithValue(keyStore),
+    keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
     initialApiKeyProvider.overrideWithValue(initialApiKey),
     initialKeyStorageFailedProvider.overrideWithValue(keyStorageFailed),
     initialConversationMigrationFailedProvider.overrideWithValue(

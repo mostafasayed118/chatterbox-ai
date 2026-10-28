@@ -1,6 +1,6 @@
 import 'package:chat_ai_app/app/persistence_failure_listener.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';

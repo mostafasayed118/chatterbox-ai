@@ -1,8 +1,6 @@
+import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-import '../data/crypto/conversation_cipher.dart';
-import 'conversation_store.dart';
 
 /// Overridden in `main()` with the instance created before the app starts.
 ///
@@ -28,14 +26,6 @@ final conversationStoreProvider = Provider<ConversationStore>((ref) {
     'conversations use the resolved encryption key.',
   );
 });
-
-/// The cipher active for this launch, or null for a session-only launch or a
-/// test boot with encryption disabled.
-///
-/// Boot overrides this with the cipher it created. Widgets must never read the
-/// key bytes through it; recovery setup goes through
-/// `recoveryCodeServiceProvider`, which owns key access.
-final conversationCipherProvider = Provider<ConversationCipher?>((ref) => null);
 
 /// Whether boot could not finish encrypting the legacy history.
 ///

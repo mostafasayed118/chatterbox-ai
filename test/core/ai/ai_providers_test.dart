@@ -7,10 +7,11 @@ import 'package:chat_ai_app/core/ai/api_config.dart';
 import 'package:chat_ai_app/core/ai/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/river_ai_service.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -77,6 +78,7 @@ ProviderContainer _containerWith(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(prefs),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
+      keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
       if (service != null) aiServiceProvider.overrideWithValue(service),
     ],
   );
@@ -209,6 +211,7 @@ void main() {
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
           initialKeyStorageFailedProvider.overrideWithValue(true),
         ],
       );
@@ -834,6 +837,7 @@ void main() {
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
+          keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
           aiServiceProvider.overrideWith((ref) {
             ref.watch(apiConfigProvider);
             return FakeAiService(counter: counter, models: served);

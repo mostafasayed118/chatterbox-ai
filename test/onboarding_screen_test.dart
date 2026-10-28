@@ -1,9 +1,10 @@
 import 'package:chat_ai_app/app/links.dart';
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
 import 'package:flutter/material.dart';
@@ -39,6 +40,9 @@ void main() {
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(preferences ?? prefs),
+          keyPreferencesProvider.overrideWithValue(
+            KeyPreferences(preferences ?? prefs),
+          ),
           keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
         ],
         child: MaterialApp(

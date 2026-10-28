@@ -1,6 +1,6 @@
 import 'dart:ui' show Tristate;
 
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
 import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/notifications/reminder_store.dart';

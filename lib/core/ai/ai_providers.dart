@@ -8,7 +8,7 @@ import 'package:chat_ai_app/core/ai/river_ai_service.dart';
 import 'package:chat_ai_app/core/domain/ports/api_key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // The settings screen imports the URL policy from this library; keep that

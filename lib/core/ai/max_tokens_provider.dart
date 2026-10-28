@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/ai_service.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The output token budget requested for every completion.

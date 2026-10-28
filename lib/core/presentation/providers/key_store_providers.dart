@@ -1,12 +1,16 @@
-import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/api_key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Checked preference operations bound to the app's preference store.
+/// Checked preference operations for the API-key lifecycle.
+///
+/// Overridden by boot with the adapter bound to the app's preference store. A
+/// missing override fails loudly instead of silently losing key state.
 final keyPreferencesProvider = Provider<ApiKeyPreferences>(
-  (ref) => KeyPreferences(ref.watch(sharedPreferencesProvider)),
+  (ref) =>
+      throw UnimplementedError(
+        'keyPreferencesProvider must be overridden in ProviderScope',
+      ),
 );
 
 /// The key store the app uses.

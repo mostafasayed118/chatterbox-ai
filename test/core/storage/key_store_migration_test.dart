@@ -1,10 +1,11 @@
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
+import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/legacy_key_migration.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -233,6 +234,7 @@ void main() {
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           keyStoreProvider.overrideWithValue(store),
+          keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
           initialApiKeyProvider.overrideWithValue(migration.sessionKey ?? ''),
         ],
       );
@@ -259,6 +261,7 @@ void main() {
           overrides: <Override>[
             sharedPreferencesProvider.overrideWithValue(prefs),
             keyStoreProvider.overrideWithValue(store),
+            keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
           ],
         );
         addTearDown(container.dispose);

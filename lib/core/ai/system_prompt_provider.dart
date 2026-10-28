@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/storage/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Custom instructions sent as the leading `system` turn of every request.
