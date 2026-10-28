@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/services/clipboard_service.dart';
@@ -57,6 +58,24 @@ class _RefusingPreferences implements SharedPreferences {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _GatedRecoveryCodeService extends RecoveryCodeService {
+  _GatedRecoveryCodeService({
+    required super.cipher,
+    required super.preferences,
+    required super.keyWrap,
+  });
+
+  final Completer<void> gate = Completer<void>();
+  int configureCalls = 0;
+
+  @override
+  Future<bool> configure(String code) async {
+    configureCalls++;
+    await gate.future;
+    return super.configure(code);
+  }
 }
 
 void main() {
@@ -280,5 +299,34 @@ void main() {
 
     expect(find.text('app-content'), findsOneWidget);
     expect(find.text(enL10n.recoveryCodeTitle), findsNothing);
+  });
+
+  testWidgets('a second tap while saving does not start a second wrap', (
+    tester,
+  ) async {
+    final prefs = await mockPreferences();
+    final service = _GatedRecoveryCodeService(
+      cipher: ConversationCipher(key()),
+      preferences: prefs,
+      keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
+    );
+
+    await pumpGate(tester, prefs: prefs, service: service);
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    expect(service.configureCalls, 1);
+
+    await tester.tap(find.byType(FilledButton));
+    await tester.pump();
+    expect(
+      service.configureCalls,
+      1,
+      reason: 'a double tap must not run two concurrent key wraps',
+    );
+
+    service.gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.text('app-content'), findsOneWidget);
   });
 }
