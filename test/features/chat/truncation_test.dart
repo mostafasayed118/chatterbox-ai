@@ -3,7 +3,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

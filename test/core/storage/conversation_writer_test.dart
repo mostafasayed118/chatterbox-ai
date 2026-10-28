@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/features/chat/providers/conversation_writer.dart';
+import 'package:chat_ai_app/features/chat/domain/services/conversation_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A store whose writes can be held open and made to fail.

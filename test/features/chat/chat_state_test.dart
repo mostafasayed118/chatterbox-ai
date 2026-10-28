@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

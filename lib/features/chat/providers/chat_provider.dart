@@ -4,11 +4,12 @@ import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
-import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_turn_runner.dart';
-import 'package:chat_ai_app/features/chat/providers/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
@@ -16,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Owns the conversation threads and drives the AI backend.
 class ChatNotifier extends Notifier<ChatState> {
-  late ConversationRepository _repository;
+  late ConversationService _repository;
 
   /// The streaming-bubble owner captured at build time so disposal can clear a
   /// bubble left behind by an abandoned request without touching `ref` late.
@@ -55,7 +56,7 @@ class ChatNotifier extends Notifier<ChatState> {
   @override
   ChatState build() {
     _disposed = false;
-    _repository = ref.read(conversationRepositoryProvider);
+    _repository = ref.read(conversationServiceProvider);
     _repository.setWriteFailureListener(_onWriteFailed);
     ref.onDispose(() => _repository.clearWriteFailureListener(_onWriteFailed));
     _streamingAnswers = ref.read(streamingAnswerProvider.notifier);

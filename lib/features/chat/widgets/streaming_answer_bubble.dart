@@ -1,6 +1,6 @@
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/providers/streaming_answer.dart';
 import 'package:chat_ai_app/features/chat/widgets/answer_parts.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

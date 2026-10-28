@@ -7,7 +7,7 @@ import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_st
 import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/providers/conversation_repository.dart';
+import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
 import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -240,13 +240,13 @@ void main() {
     });
   });
 
-  group('ConversationRepository.stateFromSnapshot', () {
-    late ConversationRepository repository;
+  group('ConversationService.stateFromSnapshot', () {
+    late ConversationService repository;
 
     setUp(() async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
-      repository = ConversationRepository(PrefsConversationStore(prefs));
+      repository = ConversationService(PrefsConversationStore(prefs));
     });
 
     test('orders newest-first and keeps a valid active id', () {

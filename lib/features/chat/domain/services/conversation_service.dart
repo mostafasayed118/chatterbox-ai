@@ -1,12 +1,10 @@
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
-import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_history_window.dart';
-import 'package:chat_ai_app/features/chat/providers/chat_state.dart';
-import 'package:chat_ai_app/features/chat/providers/conversation_writer.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:chat_ai_app/features/chat/domain/services/chat_history_window.dart';
+import 'package:chat_ai_app/features/chat/domain/services/conversation_writer.dart';
 
 /// Ordering, the creation limit and state transitions for the conversation
 /// list.
@@ -14,8 +12,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Owns newest-first ordering and title derivation, so the notifier stays
 /// about the request lifecycle. [ChatHistoryWindow] bounds the provider
 /// context and [ConversationWriter] serializes disk writes.
-class ConversationRepository {
-  ConversationRepository(this._store) : _writer = ConversationWriter(_store);
+class ConversationService {
+  ConversationService(this._store) : _writer = ConversationWriter(_store);
 
   final ConversationStore _store;
   final ConversationWriter _writer;
@@ -277,9 +275,3 @@ class ConversationRepository {
   /// Returns false when any durable step failed.
   Future<bool> clearAll(ChatSnapshot Function() read) => _writer.clearAll(read);
 }
-
-/// One repository per provider scope: the coalesced write and the monotonic
-/// clock must survive a notifier rebuild.
-final conversationRepositoryProvider = Provider<ConversationRepository>(
-  (ref) => ConversationRepository(ref.watch(conversationStoreProvider)),
-);
