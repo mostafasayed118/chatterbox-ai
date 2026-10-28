@@ -185,7 +185,7 @@ git commit -m "docs(arch): record the pre-restructure gate baseline"
 
 **Interfaces:**
 - Consumes: nothing from earlier tasks.
-- Produces: `package:chat_ai_app/core/presentation/theme/{app_theme,theme_notifier,app_colors}.dart` with unchanged public symbols (`AppTheme`, `themeProvider`, `ThemeNotifier`, `AppColors`, `kThemeModes`).
+- Produces: `package:chat_ai_app/core/presentation/theme/{app_theme,theme_notifier,app_colors}.dart` with unchanged public symbols (`lightModeTheme`, `darkModeTheme`, `ChatPalette`, `FontSize`, `themeProvider`, `ThemeNotifier`, `AppColors`, `kThemeModes`).
 
 - [ ] **Step 1: Move the files**
 
@@ -353,7 +353,7 @@ Verify: `rg "core/storage/storage_providers" lib test` returns nothing, and `rg 
 
 - [ ] **Step 3: Run the gates**
 
-Analyze, full suite, boundary test. Expected: 0 issues, count unchanged. The allow-list row for `theme_notifier -> storage` added in Task 3 is now stale; remove it and confirm the test passes. `core/presentation/**` must have no `core/data/` import.
+Analyze, full suite, boundary test. Expected: 0 issues, count unchanged. No allow-list row was needed in Task 3 (`core/storage/` had no layer segment yet), so do not remove one now; if a row exists, remove it and confirm the test passes. `core/presentation/**` must have no `core/data/` import.
 
 - [ ] **Step 4: Commit**
 
