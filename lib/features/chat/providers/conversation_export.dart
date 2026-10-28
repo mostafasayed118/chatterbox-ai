@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 
 /// Renders a saved thread as Markdown: one `##` section per persisted turn,
 /// separated by one blank line.

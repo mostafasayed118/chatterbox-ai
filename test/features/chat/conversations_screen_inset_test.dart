@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/core/chat/message.dart';
-import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/screens/conversations_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

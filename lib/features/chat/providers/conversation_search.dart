@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:flutter/foundation.dart';
 
 /// The lowercase search text of one thread, tagged with the timestamp it was

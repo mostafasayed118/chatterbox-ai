@@ -7,7 +7,7 @@ import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provide
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

@@ -1,14 +1,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/storage/conversation.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
-
-/// The preference-key prefix under which each encoded thread is stored.
-const String conversationStorageKeyPrefix = 'chat.conversation.';
-
-/// The preference key holding one encoded thread.
-String conversationStorageKey(String id) => '$conversationStorageKeyPrefix$id';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 
 /// The raw chat keys needed to rebuild the history off the UI isolate.
 ///

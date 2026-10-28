@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
-import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

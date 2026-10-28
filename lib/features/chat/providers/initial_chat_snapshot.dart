@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/core/storage/conversation_hydration.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Chat history decoded off the UI isolate before `runApp`.

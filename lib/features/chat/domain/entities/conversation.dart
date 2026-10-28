@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 
 /// One saved chat thread.
 class Conversation {

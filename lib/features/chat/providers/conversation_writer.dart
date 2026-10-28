@@ -1,7 +1,7 @@
 import 'dart:developer' as developer;
 
-import 'package:chat_ai_app/core/storage/conversation.dart';
-import 'package:chat_ai_app/core/storage/conversation_store.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/utils/debug_log.dart';
 
 /// A snapshot of what must be written to disk.

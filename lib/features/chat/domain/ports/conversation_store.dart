@@ -1,0 +1,60 @@
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+
+/// The preference-key prefix under which each encoded thread is stored.
+const String conversationStorageKeyPrefix = 'chat.conversation.';
+
+/// The preference key holding one encoded thread.
+String conversationStorageKey(String id) => '$conversationStorageKeyPrefix$id';
+
+/// Historical creation guidance, retained for callers that still reference it.
+///
+/// Threads are no longer capped: loading keeps every stored thread and
+/// creating a new one is always allowed. This constant is not enforced.
+const int maxHydratedConversations = 100;
+
+/// Persists the conversation threads.
+///
+/// Each thread has its own key, with a small id index for the order. Saving a
+/// message therefore rewrites only the touched thread instead of the whole
+/// history; if transcripts grow, swap the implementation for SQLite behind this
+/// interface.
+abstract interface class ConversationStore {
+  /// Legacy key: the entire history as one JSON array. Read once, migrated to
+  /// one key per thread, then removed.
+  static const String conversationsKey = 'chat.conversations';
+
+  /// Newest-first ids of the per-thread keys that exist.
+  static const String conversationIdsKey = 'chat.conversation_ids';
+
+  static const String conversationKeyPrefix = conversationStorageKeyPrefix;
+
+  static const String activeIdKey = 'chat.active_conversation_id';
+
+  /// Ids deleted locally whose record key could not be removed from disk.
+  ///
+  /// A failed removal must not resurrect a thread on the next launch, so the
+  /// intent is recorded until a later removal succeeds and prunes it.
+  static const String deletedConversationIdsKey =
+      'chat.deleted_conversation_ids';
+
+  static String conversationKey(String id) => conversationStorageKey(id);
+
+  /// Every saved thread, newest first.
+  List<Conversation> loadAll();
+
+  /// Writes the history. Returns false when any durable write failed.
+  Future<bool> saveAll(List<Conversation> conversations);
+
+  String? loadActiveId();
+
+  /// Writes the active id. Returns false when the durable write failed.
+  Future<bool> saveActiveId(String? id);
+
+  /// Removes every stored thread. Returns false when any removal failed.
+  Future<bool> clear();
+
+  /// Rewrites any remaining legacy plaintext records as encrypted envelopes.
+  ///
+  /// Returns true when there is nothing left to migrate.
+  Future<bool> migrateToEncrypted();
+}

@@ -1,4 +1,5 @@
-import 'package:chat_ai_app/core/storage/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 
 /// Counts how many times the chat layer wrote the transcript to disk.

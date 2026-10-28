@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/chat/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/widgets/answer_parts.dart';
 import 'package:chat_ai_app/features/chat/widgets/code_block.dart';
