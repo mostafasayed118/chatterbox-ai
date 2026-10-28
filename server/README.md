@@ -3,6 +3,8 @@
 A Cloudflare Worker that holds the River AI key server-side, so a store build
 never ships a provider key and users do not paste their own.
 
+**Deployed instance:** <https://chatterbox-proxy.al3tar66.workers.dev>
+
 It is a transparent pass-through for the two calls the app makes:
 
 | App call | Proxy behaviour |
@@ -10,7 +12,7 @@ It is a transparent pass-through for the two calls the app makes:
 | `GET /v1/models` | Forwarded with the server-side key |
 | `POST /v1/chat/completions` | Forwarded with the server-side key; the response body is streamed back untouched, so SSE deltas keep arriving live |
 
-The app needs **no code change**: set its base URL to `https://<worker>/v1` and
+The app needs **no code change**: set its base URL to `https://chatterbox-proxy.al3tar66.workers.dev/v1` and
 the proxy token as the key.
 
 ## Deploy
@@ -31,16 +33,16 @@ Then point the app at it:
 
 ```bash
 flutter build apk --release \
-  --dart-define=RIVER_BASE_URL=https://chatterbox-proxy.<subdomain>.workers.dev/v1 \
+  --dart-define=RIVER_BASE_URL=https://chatterbox-proxy.al3tar66.workers.dev/v1 \
   --dart-define=RIVER_API_KEY=<PROXY_TOKEN>
 ```
 
 `wrangler deploy` prints the exact URL. Verify the deployment:
 
 ```bash
-curl -s https://<worker>/health                              # {"ok":true}
-curl -s -o /dev/null -w '%{http_code}\n' https://<worker>/v1/models              # 401
-curl -s -H "Authorization: Bearer $PROXY_TOKEN" https://<worker>/v1/models       # 200 + model list
+curl -s https://chatterbox-proxy.al3tar66.workers.dev/health                              # {"ok":true}
+curl -s -o /dev/null -w '%{http_code}\n' https://chatterbox-proxy.al3tar66.workers.dev/v1/models              # 401
+curl -s -H "Authorization: Bearer $PROXY_TOKEN" https://chatterbox-proxy.al3tar66.workers.dev/v1/models       # 200 + model list
 ```
 
 ## What it refuses
