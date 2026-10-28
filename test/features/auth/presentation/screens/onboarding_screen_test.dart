@@ -5,6 +5,7 @@ import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/auth/presentation/providers/onboarding_provider.dart';
 import 'package:chat_ai_app/features/auth/presentation/screens/onboarding_screen.dart';
 import 'package:flutter/material.dart';
@@ -28,10 +29,13 @@ void main() {
     SharedPreferences? preferences,
     Locale? locale,
     KeyStore? keyStore,
+    Size size = const Size(1000, 2000),
+    double textScale = 1,
   }) async {
-    // Tall enough that the consent card and the key step are both laid out
-    // on screen, so taps hit the buttons instead of the scroll viewport.
-    tester.view.physicalSize = const Size(1000, 2000);
+    // Tall enough by default that the consent card and the key step are both
+    // laid out on screen, so taps hit the buttons instead of the scroll
+    // viewport. Callers pass a real phone size to exercise clipping.
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -47,8 +51,18 @@ void main() {
         ],
         child: MaterialApp(
           locale: locale,
+          // The real theme: the CTA size, the muted subtitle and the type
+          // scale under test all come from it.
+          theme: lightModeTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
+          builder:
+              (BuildContext context, Widget? child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
+                child: child ?? const SizedBox.shrink(),
+              ),
           initialRoute: AppRoutes.onboarding,
           routes: <String, WidgetBuilder>{
             AppRoutes.onboarding: (_) => const OnboardingScreen(),
@@ -62,8 +76,10 @@ void main() {
   }
 
   Future<void> openKeyStep(WidgetTester tester) async {
+    await tester.ensureVisible(find.byType(Checkbox));
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
+    await tester.ensureVisible(find.text(enL10n.continueButton));
     await tester.tap(find.text(enL10n.continueButton));
     await tester.pump();
   }
@@ -128,6 +144,90 @@ void main() {
         find.widgetWithText(ElevatedButton, enL10n.continueButton),
       );
       expect(enabled.onPressed, isNotNull);
+    });
+
+    testWidgets('the continue button spans the page and holds its label', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, size: const Size(360, 640));
+
+      expect(tester.takeException(), isNull, reason: 'nothing may overflow');
+
+      final Rect button = tester.getRect(
+        find.widgetWithText(ElevatedButton, enL10n.continueButton),
+      );
+      final Rect label = tester.getRect(find.text(enL10n.continueButton));
+      final Rect arrow = tester.getRect(find.byIcon(Icons.arrow_forward));
+
+      expect(
+        button.width,
+        closeTo(360 - 32, 0.5),
+        reason: 'the CTA fills the page padding instead of a fixed 290',
+      );
+      expect(button.height, greaterThanOrEqualTo(52));
+      expect(label.left, greaterThanOrEqualTo(button.left));
+      expect(label.right, lessThanOrEqualTo(button.right));
+      expect(arrow.right, lessThanOrEqualTo(button.right));
+    });
+
+    testWidgets('a 2.0 text scale does not clip the continue button', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, size: const Size(360, 640), textScale: 2);
+
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'a fixed-height row clipped the label before',
+      );
+
+      final Rect button = tester.getRect(
+        find.widgetWithText(ElevatedButton, enL10n.continueButton),
+      );
+      final Rect label = tester.getRect(find.text(enL10n.continueButton));
+      expect(label.left, greaterThanOrEqualTo(button.left));
+      expect(label.right, lessThanOrEqualTo(button.right));
+      expect(button.height, greaterThanOrEqualTo(52));
+    });
+
+    testWidgets('the key field has no floating label', (tester) async {
+      await pumpOnboarding(tester);
+      await openKeyStep(tester);
+
+      final TextField field = tester.widget<TextField>(find.byType(TextField));
+      expect(
+        field.decoration!.labelText,
+        isNull,
+        reason: 'the card title names the field, so a label would repeat it',
+      );
+      expect(field.decoration!.hintText, 'rv_...');
+      expect(
+        find.text(enL10n.settingsApiKey),
+        findsNothing,
+        reason: 'the duplicate "River AI ..." label is gone',
+      );
+    });
+
+    testWidgets('the key CTA grows instead of clipping at 2.0 scale', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, size: const Size(360, 640), textScale: 2);
+      await openKeyStep(tester);
+
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'a fixed-height CTA would clip the label here',
+      );
+      final Rect button = tester.getRect(
+        find.widgetWithText(ElevatedButton, enL10n.onboardingKeyAction),
+      );
+      final Rect label = tester.getRect(find.text(enL10n.onboardingKeyAction));
+      expect(label.left, greaterThanOrEqualTo(button.left));
+      expect(label.right, lessThanOrEqualTo(button.right));
+      expect(label.top, greaterThanOrEqualTo(button.top));
+      expect(label.bottom, lessThanOrEqualTo(button.bottom));
+      expect(button.height, greaterThanOrEqualTo(52));
     });
 
     testWidgets('the privacy policy opens from the onboarding card', (

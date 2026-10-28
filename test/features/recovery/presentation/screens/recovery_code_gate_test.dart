@@ -6,9 +6,11 @@ import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code_gate.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +101,8 @@ void main() {
     ConversationCipher? cipher,
     RecoveryCodeService? service,
     ClipboardService? clipboard,
+    Locale? locale,
+    double textScale = 1,
   }) async {
     final ConversationCipher active = cipher ?? ConversationCipher(key());
     final RecoveryCodeService activeService =
@@ -121,17 +125,49 @@ void main() {
           ),
         ],
         child: MaterialApp(
+          theme: lightModeTheme,
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           builder:
-              (context, child) =>
-                  RecoveryCodeGate(child: child ?? const SizedBox.shrink()),
+              (context, child) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(textScale)),
+                child: RecoveryCodeGate(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
           home: const Scaffold(body: Text('app-content')),
         ),
       ),
     );
     await tester.pumpAndSettle();
     return active;
+  }
+
+  /// The service's code, recovered from what the screen shows.
+  ///
+  /// The display breaks the code into lines for legibility: a line break stands
+  /// where the code has the hyphen that joins the two groups. Replacing the
+  /// breaks with that hyphen gives back the raw code, which is what a screen
+  /// reader must announce and what the clipboard gets.
+  Future<String> shownCode(WidgetTester tester) async {
+    final String shown =
+        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final String raw = shown.replaceAll('\n', '-');
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    try {
+      await tester.pump();
+      expect(
+        find.bySemanticsLabel(raw),
+        findsOneWidget,
+        reason: 'the raw code, not the line-broken display, is the label',
+      );
+    } finally {
+      semantics.dispose();
+    }
+    return raw;
   }
 
   testWidgets('shows a fresh code when no envelope or skip exists', (
@@ -148,19 +184,99 @@ void main() {
     expect(find.text(enL10n.recoveryCodeSkip), findsOneWidget);
     expect(find.text(enL10n.recoveryCodeSkipWarning), findsOneWidget);
     expect(find.text('app-content'), findsNothing);
-    final code =
-        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final code = await shownCode(tester);
     expect(
       code,
       matches(RegExp(r'^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){12}$')),
     );
   });
 
+  testWidgets('lays the code out in intact groups, monospaced and centred', (
+    tester,
+  ) async {
+    final prefs = await mockPreferences();
+
+    await pumpGate(tester, prefs: prefs);
+
+    final String raw = await shownCode(tester);
+    final SelectableText field = tester.widget<SelectableText>(
+      find.byType(SelectableText),
+    );
+    final String shown = field.data!;
+    final TextStyle style = field.style!;
+    expect(style.fontFamily, 'monospace');
+    expect(style.fontSize, 16);
+    expect(style.height, 1.6);
+    expect(style.letterSpacing, 2);
+    expect(field.textAlign, TextAlign.center);
+
+    // Four groups per line, and a group is never split: the display only
+    // breaks where the code itself has a hyphen, so joining the lines back
+    // reproduces the code exactly.
+    final List<String> lines = shown.split('\n');
+    expect(lines.join('-'), raw);
+    expect(
+      lines
+          .take(lines.length - 1)
+          .every((String line) => line.split('-').length == 4),
+      isTrue,
+      reason: 'every line but the last carries four whole groups',
+    );
+    expect(lines.last.split('-').length, lessThanOrEqualTo(4));
+    expect(lines.length, greaterThan(1), reason: 'the code is wrapped');
+  });
+
+  testWidgets('the primary action fits a 360x640 screen without scrolling', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpGate(tester, prefs: await mockPreferences());
+
+    expect(tester.takeException(), isNull);
+    final Rect button = tester.getRect(
+      find.widgetWithText(FilledButton, enL10n.recoveryCodeSaved),
+    );
+    expect(
+      button.top,
+      greaterThanOrEqualTo(0),
+      reason: '"I saved it" must start on screen',
+    );
+    expect(
+      button.bottom,
+      lessThanOrEqualTo(640),
+      reason: '"I saved it" must be tappable without scrolling',
+    );
+    expect(button.height, greaterThanOrEqualTo(52));
+  });
+
+  testWidgets('a 2.0 text scale in Arabic does not overflow at 320dp', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpGate(
+      tester,
+      prefs: await mockPreferences(),
+      locale: const Locale('ar'),
+      textScale: 2,
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(find.text(AppLocalizationsAr().recoveryCodeTitle), findsOneWidget);
+    expect(find.byType(SelectableText), findsOneWidget);
+  });
+
   testWidgets('confirm stores an envelope and reveals the app', (tester) async {
     final prefs = await mockPreferences();
     final active = await pumpGate(tester, prefs: prefs);
-    final code =
-        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final code = await shownCode(tester);
 
     await tester.tap(find.text(enL10n.recoveryCodeSaved));
     await tester.pumpAndSettle();
@@ -245,13 +361,17 @@ void main() {
     final prefs = await mockPreferences();
     final clipboard = _FakeClipboard();
     await pumpGate(tester, prefs: prefs, clipboard: clipboard);
-    final code =
-        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+    final code = await shownCode(tester);
 
     await tester.tap(find.text(enL10n.recoveryCodeCopy));
     await tester.pump();
 
     expect(clipboard.last, code);
+    expect(
+      clipboard.last,
+      isNot(contains('\n')),
+      reason: 'the clipboard gets the code, not its line-broken display',
+    );
     expect(find.text(enL10n.recoveryCodeCopied), findsOneWidget);
   });
 

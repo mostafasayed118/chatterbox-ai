@@ -2,7 +2,6 @@ import 'package:chat_ai_app/core/routing/links.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
-import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/auth/presentation/providers/onboarding_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -168,30 +167,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               Text(
                 l10n.onboardingTitle,
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyLarge!.copyWith(
-                  color: Theme.of(context).colorScheme.primary,
-                  fontSize: FontSize.extraLarge,
-                ),
+                style: theme.textTheme.headlineSmall,
               ),
               const SizedBox(height: 10),
               Text(
                 l10n.onboardingSubtitle,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
-              Image.asset(AppAssets.onboarding, height: 220),
+              Image.asset(AppAssets.onboarding, height: 180),
               const SizedBox(height: 16),
               _ConsentCard(
                 accepted: _accepted,
@@ -321,7 +320,7 @@ class _KeySetupCard extends StatelessWidget {
           children: <Widget>[
             Text(
               l10n.onboardingKeyTitle,
-              style: Theme.of(context).textTheme.bodyMedium,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 8),
             TextField(
@@ -333,7 +332,8 @@ class _KeySetupCard extends StatelessWidget {
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => onAccept(),
               decoration: InputDecoration(
-                labelText: l10n.settingsApiKey,
+                // The card title names the field; a floating label would repeat
+                // it and ellipsise inside the field.
                 hintText: 'rv_...',
                 errorText: errorText,
                 suffixIcon: IconButton(
@@ -353,11 +353,7 @@ class _KeySetupCard extends StatelessWidget {
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: submitting ? null : onAccept,
-              style: Theme.of(context).elevatedButtonTheme.style,
-              child: SizedBox(
-                height: 50,
-                child: Center(child: Text(l10n.onboardingKeyAction)),
-              ),
+              child: Text(l10n.onboardingKeyAction),
             ),
             TextButton(
               onPressed: submitting ? null : onLater,
@@ -381,18 +377,13 @@ class _ContinueButton extends StatelessWidget {
     return ElevatedButton(
       // Disabled until the privacy notice is accepted.
       onPressed: onPressed,
-      style: Theme.of(context).elevatedButtonTheme.style,
-      child: SizedBox(
-        height: 50,
-        width: 290,
-        child: Row(
-          children: <Widget>[
-            const Spacer(),
-            Text(l10n.continueButton),
-            const Spacer(),
-            const Icon(Icons.arrow_forward),
-          ],
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(l10n.continueButton),
+          const SizedBox(width: 8),
+          const Icon(Icons.arrow_forward),
+        ],
       ),
     );
   }

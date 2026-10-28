@@ -6,6 +6,26 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/// Four 4-character groups per line.
+///
+/// A group must never break across lines: the code is transcribed by hand, so
+/// the display only wraps after a hyphen. Four groups (19 characters) is the
+/// widest line that still fits a 360dp screen at the code's 16px monospace.
+const int _groupsPerLine = 4;
+
+/// Lays [code] out as [_groupsPerLine] groups per line.
+///
+/// The service groups the canonical code into 4-character blocks, so splitting
+/// on the hyphen keeps every block whole.
+String _displayCode(String code) {
+  final List<String> groups = code.split('-');
+  final List<String> lines = <String>[
+    for (var i = 0; i < groups.length; i += _groupsPerLine)
+      groups.skip(i).take(_groupsPerLine).join('-'),
+  ];
+  return lines.join('\n');
+}
+
 /// Blocks the app until the user saves or explicitly skips a recovery code.
 ///
 /// The gate replaces the app in place (no route is pushed), so dismissing it
@@ -105,10 +125,10 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
                 children: <Widget>[
                   Icon(
                     Icons.key_outlined,
-                    size: 48,
+                    size: 40,
                     color: theme.colorScheme.primary,
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   Text(
                     l10n.recoveryCodeTitle,
                     textAlign: TextAlign.center,
@@ -120,27 +140,37 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: SelectableText(
-                      _code,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        letterSpacing: 1.2,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
+                    // The line breaks are for the eye only: the screen reader
+                    // gets the raw code from the label, not the wrapped
+                    // display, so the breaks are never read as characters.
+                    child: Semantics(
+                      label: _code,
+                      child: ExcludeSemantics(
+                        child: SelectableText(
+                          _displayCode(_code),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontFamily: 'monospace',
+                            height: 1.6,
+                            letterSpacing: 2,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _saving ? null : _save,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
                     child:
                         _saving
                             ? const SizedBox(
