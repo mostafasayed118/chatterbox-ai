@@ -370,8 +370,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get privacyPolicyLink => 'Privacy Policy';
 
   @override
-  String get privacyPolicyLocation =>
-      'The full policy ships with the app source as PRIVACY.md.';
+  String get privacyPolicyLocation => 'Read the full policy at:';
 
   @override
   String get settingsKeyStorageFailed =>

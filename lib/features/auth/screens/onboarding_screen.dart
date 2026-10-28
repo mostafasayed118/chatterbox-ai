@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/app/links.dart';
 import 'package:chat_ai_app/app/routes.dart';
 import 'package:chat_ai_app/core/ai/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
@@ -51,9 +52,23 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           (dialogContext) => AlertDialog(
             title: Text(l10n.privacyPolicyLink),
             content: SingleChildScrollView(
-              child: Text(
-                '${l10n.privacyConsentBody}\n\n'
-                '${l10n.privacyPolicyLocation}',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(l10n.privacyConsentBody),
+                  const SizedBox(height: 16),
+                  Text(l10n.privacyPolicyLocation),
+                  const SizedBox(height: 4),
+                  // Selectable so the address can be copied into a browser; the
+                  // app has no link plugin, and the same URL is on the store
+                  // listing. Forced LTR because a URL is always left-to-right,
+                  // including in the Arabic UI.
+                  const Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SelectableText(kPrivacyPolicyUrl),
+                  ),
+                ],
               ),
             ),
             actions: <Widget>[

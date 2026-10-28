@@ -364,8 +364,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get privacyPolicyLink => 'سياسة الخصوصية';
 
   @override
-  String get privacyPolicyLocation =>
-      'السياسة الكاملة موجودة مع سورس التطبيق في ملف PRIVACY.md.';
+  String get privacyPolicyLocation => 'اقرأ السياسة الكاملة على:';
 
   @override
   String get settingsKeyStorageFailed =>
