@@ -1,9 +1,9 @@
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
-import 'package:chat_ai_app/core/storage/secret_wrap.dart';
+import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A web launch had neither an unlocked key nor an explicit session-only mode.

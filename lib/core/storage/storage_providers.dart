@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'conversation_cipher.dart';
+import '../data/crypto/conversation_cipher.dart';
 import 'conversation_store.dart';
 
 /// Overridden in `main()` with the instance created before the app starts.

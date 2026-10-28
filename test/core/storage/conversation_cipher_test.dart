@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

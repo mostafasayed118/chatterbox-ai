@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/storage/secret_wrap.dart';
+import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 

@@ -2,10 +2,10 @@ import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
-import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
-import 'package:chat_ai_app/core/storage/secret_wrap.dart';
+import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/storage/web_key_store.dart';
 import 'package:chat_ai_app/features/recovery/web_encryption_gate.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

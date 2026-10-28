@@ -5,7 +5,7 @@ import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/app/boot.dart';
 import 'package:chat_ai_app/core/chat/message.dart';
 import 'package:chat_ai_app/core/storage/conversation.dart';
-import 'package:chat_ai_app/core/storage/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/conversation_store.dart';
 import 'package:chat_ai_app/core/storage/key_store.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';

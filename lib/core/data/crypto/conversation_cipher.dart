@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/storage/conversation_key_lock.dart';
+import 'package:chat_ai_app/core/data/crypto/conversation_key_lock.dart';
 import 'package:chat_ai_app/core/utils/debug_log.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
