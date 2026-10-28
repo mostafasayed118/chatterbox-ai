@@ -82,11 +82,23 @@ class ConversationWriter {
     return written;
   }
 
+  /// Serializes active-id writes so the id the user picked last is the one that
+  /// survives, even when an earlier platform write completes later.
+  Future<bool> _activeIdTail = Future<bool>.value(true);
+
   /// Writes only the active id; the transcripts are left untouched.
   ///
   /// Switching threads used to persist the full history just to change one
-  /// value. Waiting for an in-flight write keeps the newest id last.
-  Future<bool> persistActiveId(String? id) async {
+  /// value. Calls are queued behind [persistActiveId]'s previous write: two
+  /// rapid taps used to race two platform writes, and whichever completed last
+  /// won, so the next launch could open the wrong thread.
+  Future<bool> persistActiveId(String? id) {
+    final Future<bool> next = _activeIdTail.then((_) => _writeActiveId(id));
+    _activeIdTail = next.catchError((Object _) => false);
+    return next;
+  }
+
+  Future<bool> _writeActiveId(String? id) async {
     final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       try {
