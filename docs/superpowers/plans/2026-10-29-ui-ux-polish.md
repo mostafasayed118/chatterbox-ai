@@ -292,7 +292,13 @@ only), tests.
    - `settingsApiKeyConfigured` (ar): "المفتاح متظبط".
    - `noConversations` (ar): "مفيش محادثات لسه".
    - `deleteAllChatsConfirmBody` (ar): "هيتم حذف كل المحادثات المحفوظة. مش هينفع ترجع تاني."
+   - Remove the now-unused `toggleDarkMode` key from both ARBs (the app-bar
+     toggle is gone; nothing reads it).
    - No `letterSpacing` added anywhere. Run `flutter gen-l10n`.
+   - `StatusChip`: "Unavailable" is longer than "Offline" and overflows the
+     46px row at 320dp × 2.0. Wrap the label in `Flexible` with a single line +
+     ellipsis (the picker beside it is already `Expanded`), and add a test that
+     the app bar has no exception at 320×640 with `TextScaler.linear(2)`.
 2. **Error → Settings:** in `message_bubble.dart`, when
    `message.errorCode` is `ChatErrorCode.notConfigured` or
    `ChatErrorCode.unauthorized`, render an `OpenSettingsButton` beside the retry
