@@ -1,7 +1,5 @@
+import 'package:chat_ai_app/features/notifications/domain/ports/notification_platform.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'platform_notifications.dart';
 
 /// Schedules the optional daily chat reminder.
 ///
@@ -14,8 +12,8 @@ import 'platform_notifications.dart';
 /// service without awaiting anything, and the plugin setup (notification
 /// channel, timezone data) only runs when a reminder is actually scheduled.
 class NotificationService {
-  NotificationService({NotificationPlatform? platform})
-    : _platform = platform ?? FlutterLocalNotificationsPlatform();
+  NotificationService({required NotificationPlatform platform})
+    : _platform = platform;
 
   /// Why a parameter: the channel name should be localised, but
   /// `AppLocalizations` needs a `BuildContext` and the service is created in
@@ -153,8 +151,3 @@ class NotificationService {
     }
   }
 }
-
-final notificationServiceProvider = Provider<NotificationService>(
-  (ref) =>
-      NotificationService(platform: ref.watch(notificationPlatformProvider)),
-);

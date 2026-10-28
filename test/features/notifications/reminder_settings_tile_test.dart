@@ -1,9 +1,10 @@
 import 'dart:ui' show Tristate;
 
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
@@ -33,6 +34,9 @@ void main() {
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           notificationPlatformProvider.overrideWithValue(platform),
+          reminderStoreProvider.overrideWith(
+            (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+          ),
         ],
         child: MaterialApp(
           locale: locale,

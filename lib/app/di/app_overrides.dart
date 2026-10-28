@@ -1,15 +1,27 @@
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Stateless ports whose adapter every launch builds the same way.
 ///
 /// The AI factory lives here because `core/ai/data` may only be imported by
 /// `app/`; the rest of the app resolves the service through
-/// `aiServiceProvider`.
+/// `aiServiceProvider`. The notification adapters live here for the same
+/// reason: `presentation/providers` declares the ports and `app/` composes
+/// their data implementations.
 List<Override> appOverrides() => <Override>[
   aiServiceFactoryProvider.overrideWithValue(
     (ApiConfig config) => RiverAiService(config: config),
+  ),
+  notificationPlatformProvider.overrideWithValue(
+    FlutterLocalNotificationsPlatform(),
+  ),
+  reminderStoreProvider.overrideWith(
+    (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
   ),
 ];

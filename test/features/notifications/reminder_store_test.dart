@@ -1,4 +1,6 @@
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

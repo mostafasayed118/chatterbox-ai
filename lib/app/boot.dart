@@ -23,7 +23,7 @@ import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/onboarding_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:chat_ai_app/features/recovery/web_encryption_gate.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';

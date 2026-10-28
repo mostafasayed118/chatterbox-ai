@@ -6,6 +6,9 @@ import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
+import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/storage/recovery_code_service.dart';
@@ -46,6 +49,12 @@ void main() {
           ),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
           if (service != null) aiServiceProvider.overrideWithValue(service),
+          notificationPlatformProvider.overrideWithValue(
+            FlutterLocalNotificationsPlatform(),
+          ),
+          reminderStoreProvider.overrideWith(
+            (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+          ),
         ],
         child: const MyApp(),
       ),

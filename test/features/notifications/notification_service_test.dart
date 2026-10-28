@@ -1,5 +1,6 @@
-import 'package:chat_ai_app/features/notifications/notification_service.dart';
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/domain/services/notification_service.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

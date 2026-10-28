@@ -1,40 +1,10 @@
 import 'package:chat_ai_app/core/utils/debug_log.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/notification_platform.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
-
-/// The seam between the reminder feature and the notifications plugin.
-///
-/// Tests inject a fake so no platform channel is ever touched.
-abstract class NotificationPlatform {
-  Future<void> init({required String channelName});
-
-  Future<bool> requestPermission();
-
-  /// The OS-level permission state, without prompting the user.
-  ///
-  /// Null means the platform could not answer; callers must not treat that as
-  /// a confirmed denial.
-  Future<bool?> checkPermission();
-
-  /// Whether reminder id 1001 is currently registered with the OS.
-  Future<bool> isReminderScheduled();
-
-  Future<void> scheduleDaily({
-    required int hour,
-    required int minute,
-    required String title,
-    required String body,
-  });
-
-  /// Returns whether the reminder is now guaranteed to be gone.
-  Future<bool> cancel();
-
-  bool get isSupported;
-}
 
 /// Real implementation backed by `flutter_local_notifications`.
 ///
@@ -327,7 +297,3 @@ tz.TZDateTime nextDailyOccurrence({
     minute,
   );
 }
-
-final notificationPlatformProvider = Provider<NotificationPlatform>(
-  (ref) => FlutterLocalNotificationsPlatform(),
-);

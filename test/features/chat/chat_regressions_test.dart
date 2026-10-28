@@ -7,9 +7,9 @@ import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_st
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/reminder_settings_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

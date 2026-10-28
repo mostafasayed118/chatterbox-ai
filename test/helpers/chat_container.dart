@@ -5,6 +5,8 @@ import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +40,9 @@ Future<ProviderContainer> buildChatContainer({
       ),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       aiServiceProvider.overrideWithValue(fake ?? FakeAiService()),
+      reminderStoreProvider.overrideWith(
+        (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+      ),
       ...extraOverrides,
     ],
   );

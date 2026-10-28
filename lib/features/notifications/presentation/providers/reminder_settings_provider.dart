@@ -1,35 +1,15 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/features/notifications/notification_service.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
-import 'package:flutter/foundation.dart';
+import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/services/notification_service.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-const int _defaultHour = 9;
-const int _defaultMinute = 0;
 
 // Fallback for callers without a BuildContext (the widget always supplies the
 // localised ARB copy). It keeps the scheduler usable outside the widget tree.
 const String _fallbackTitle = 'Chat reminder';
 const String _fallbackBody = 'Your daily chat reminder is ready.';
-
-/// Persisted state of the optional daily reminder.
-@immutable
-class ReminderSettings {
-  const ReminderSettings({
-    this.enabled = false,
-    this.hour = _defaultHour,
-    this.minute = _defaultMinute,
-    this.permissionDenied = false,
-  });
-
-  final bool enabled;
-  final int hour;
-  final int minute;
-
-  /// True when the user asked for the reminder but the OS denied permission.
-  final bool permissionDenied;
-}
 
 class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
   /// Serialises every mutation so the last committed state always matches the
@@ -41,8 +21,8 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
     final ReminderSnapshot stored = ref.read(reminderStoreProvider).read();
     return ReminderSettings(
       enabled: stored.enabled,
-      hour: stored.hour ?? _defaultHour,
-      minute: stored.minute ?? _defaultMinute,
+      hour: stored.hour ?? defaultReminderHour,
+      minute: stored.minute ?? defaultReminderMinute,
     );
   }
 

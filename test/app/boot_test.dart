@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/app/boot.dart';
+import 'package:chat_ai_app/app/di/app_overrides.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
@@ -13,8 +14,9 @@ import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/auth/screens/onboarding_screen.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/reminder_settings_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,7 +93,7 @@ void main() {
       expect(result.initialChatSnapshot.conversations, isEmpty);
 
       final ProviderContainer container = ProviderContainer(
-        overrides: result.overrides,
+        overrides: <Override>[...appOverrides(), ...result.overrides],
       );
       addTearDown(container.dispose);
       expect(
@@ -119,7 +121,7 @@ void main() {
 
         expect(prefs.get(ReminderStore.cleanupKey), isNull);
         final ProviderContainer container = ProviderContainer(
-          overrides: result.overrides,
+          overrides: <Override>[...appOverrides(), ...result.overrides],
         );
         addTearDown(container.dispose);
         expect(

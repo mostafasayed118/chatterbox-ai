@@ -16,8 +16,9 @@ import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.d
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/settings/screens/settings_screen.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -126,6 +127,9 @@ void main() {
         ),
         keyStoreProvider.overrideWithValue(store ?? keyStore),
         notificationPlatformProvider.overrideWithValue(platform),
+        reminderStoreProvider.overrideWith(
+          (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+        ),
         if (initialKeyFailure)
           initialKeyStorageFailedProvider.overrideWithValue(true),
         if (initialMigrationFailure)

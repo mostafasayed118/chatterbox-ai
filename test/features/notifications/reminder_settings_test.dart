@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_provider.dart';
-import 'package:chat_ai_app/features/notifications/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
+import 'package:chat_ai_app/features/notifications/presentation/providers/reminder_settings_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,7 +41,12 @@ void main() {
       overrides: <Override>[
         sharedPreferencesProvider.overrideWithValue(prefs),
         notificationPlatformProvider.overrideWithValue(platform),
-        if (store != null) reminderStoreProvider.overrideWithValue(store),
+        if (store != null)
+          reminderStoreProvider.overrideWithValue(store)
+        else
+          reminderStoreProvider.overrideWith(
+            (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+          ),
       ],
     );
     addTearDown(container.dispose);
@@ -319,6 +326,9 @@ void main() {
       final List<Override> overrides = <Override>[
         sharedPreferencesProvider.overrideWithValue(shared),
         notificationPlatformProvider.overrideWithValue(fakePlatform),
+        reminderStoreProvider.overrideWith(
+          (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+        ),
       ];
 
       final ProviderContainer first = ProviderContainer(overrides: overrides);

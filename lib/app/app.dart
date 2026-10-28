@@ -10,7 +10,7 @@ import 'package:chat_ai_app/features/chat/presentation/screens/conversations_scr
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
-import 'package:chat_ai_app/features/notifications/reminder_settings_tile.dart';
+import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/recovery_code_gate.dart';
 import 'package:chat_ai_app/features/recovery/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/locale_provider.dart';

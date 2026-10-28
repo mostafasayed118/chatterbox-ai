@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/features/notifications/platform_notifications.dart';
+import 'package:chat_ai_app/features/notifications/domain/ports/notification_platform.dart';
 
 class ScheduledReminder {
   const ScheduledReminder({
