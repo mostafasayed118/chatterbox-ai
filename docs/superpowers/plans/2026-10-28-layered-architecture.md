@@ -557,6 +557,10 @@ Cut `PrefsConversationStore` and the hydration helpers into the new files withou
 
 Move the hydration mapper with `git mv`; it imports `conversationStorageKey`, `conversationStorageKeyPrefix`, and `maxHydratedConversations` from the domain port and does not redefine them.
 
+Also move the `HydratedConversations` typedef next to the port in `features/chat/domain/ports/conversation_store.dart`, and have the mapper import it. Otherwise `initial_chat_snapshot.dart` and the repository keep importing the data mapper for the typedef, creating avoidable R6/R3 rows.
+
+Update the two allow-list annotations that currently say Task 18 for `core/data/keys/web_key_store.dart` and `features/settings/screens/settings_screen.dart` to name Tasks 13 and 11 (their real clearing points, per the Task 8 review).
+
 - [ ] **Step 3: Rewrite imports and delete the old files**
 
 Verify: `rg "core/storage/conversation_store|core/storage/memory_conversation_store|core/storage/conversation_hydration" lib test` returns nothing.
@@ -637,6 +641,8 @@ Use `git mv` per file (13 widgets, 2 screens, the remaining 10 providers). Keep 
 Cut `conversationStoreProvider`, `initialConversationMigrationFailedProvider` and `conversationMigrationFailedProvider` from `core/presentation/providers/storage_providers.dart` into `features/chat/presentation/providers/conversation_providers.dart`. Keep `sharedPreferencesProvider` in core; `conversationCipherProvider` already lives in `app/di/app_providers.dart` from Task 6.
 
 Update `app/boot.dart` (`BootstrapResult.overrides`) and any test that overrides those providers to import them from the new chat presentation path.
+
+Settings must not import chat presentation (R2). Relocate the "retry encryption" banner and its `_retryMigration` action out of `settings_screen.dart` into a chat-owned tile injected through the existing `extraTiles` seam, following `chat_data_tile.dart`. Remove the settings allow-list row; do not re-key it to the new provider path.
 
 - [ ] **Step 4: Run the gates**
 
@@ -785,6 +791,8 @@ Copy the boot version (`boot.dart:776-803` region) into `recovery_code_dialog.da
 - [ ] **Step 3: Add the verifier and remove the key-prefix scan**
 
 Create `ConversationEnvelopeReader` that returns every stored string under the conversation key prefix plus the legacy key. Create `ConversationKeyVerifierImpl` that delegates to `conversationKeyOpens` with the injected cipher factory; it returns true when any envelope opens, or when no exact envelope exists.
+
+Move `WebKeyStore.hasEncryptedRecords` out of `core/data/keys/web_key_store.dart` into the envelope reader (the gate may import `features/chat/data/` because it lands in `app/shell/`), and remove the R1 allow-list row for `web_key_store -> chat port`. The reader must preserve the exact prefix/legacy-key check and the envelope-like test.
 
 Replace `_candidateOpensSavedData` in `recovery_code_service.dart` with a call to the injected `ConversationKeyVerifier`.
 
