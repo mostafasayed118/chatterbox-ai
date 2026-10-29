@@ -1,9 +1,11 @@
 # UI/UX audit — 2026-10-29
 
 **Capture set:** Windows desktop build of the real app, window at 360dp logical
-width (540px at 150% DPI) and a 320–333dp pass, light + dark, English + Arabic.
-Driven through the Windows accessibility tree. No golden tests exist in the repo,
-and no Android device was attached.
+width (540px at 150% DPI) and a 320–333dp pass, on a machine whose Windows text
+scale is **130%** — so the rendered type was effectively 360dp × 1.3, stricter
+than the 1.0 baseline. Light + dark, English + Arabic. Driven through the Windows
+accessibility tree. No golden tests exist in the repo, and no Android device was
+attached.
 
 **Not covered:** a physical Android pass and a `textScaler 2.0` visual pass. The
 fix campaign adds automated 2.0 + 320/360dp overflow probes to close the second
