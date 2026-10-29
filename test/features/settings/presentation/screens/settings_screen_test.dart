@@ -23,7 +23,9 @@ import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,6 +91,9 @@ class _MigrationStore extends PrefsConversationStore {
   }
 }
 
+/// Arabic strings for the RTL alignment probes.
+final AppLocalizationsAr arL10n = AppLocalizationsAr();
+
 void main() {
   late SharedPreferences prefs;
   late MemoryKeyStore keyStore;
@@ -113,6 +118,7 @@ void main() {
     Size size = const Size(1000, 2400),
     double textScaler = 1,
     ThemeData? theme,
+    Locale? locale,
   }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
@@ -148,6 +154,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: theme ?? lightModeTheme,
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
@@ -208,6 +215,34 @@ void main() {
     state.position.jumpTo(extent);
     await tester.pump();
     expect(tester.takeException(), isNull);
+  }
+
+  /// The section rules currently built, top to bottom.
+  List<Rect> ruleRects(WidgetTester tester) {
+    final Finder rules = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Divider),
+    );
+    return <Rect>[
+      for (var i = 0; i < rules.evaluate().length; i++)
+        tester.getRect(rules.at(i)),
+    ]..sort((Rect a, Rect b) => a.top.compareTo(b.top));
+  }
+
+  /// Walks the list down to the answer-length control.
+  Future<void> revealAnswerLengthRow(WidgetTester tester) async {
+    await tester.scrollUntilVisible(
+      find.byType(DropdownButton<int>),
+      200,
+      scrollable:
+          find
+              .descendant(
+                of: find.byType(ListView),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+    );
+    await tester.pumpAndSettle();
   }
 
   /// Asserts the selected theme segment is filled from the theme token in the
@@ -525,6 +560,80 @@ void main() {
         theme.colorScheme.outlineVariant,
         reason: 'the rule is the hairline token, not a default grey',
       );
+    });
+
+    testWidgets('pins the rule count in the default settings state', (
+      tester,
+    ) async {
+      // Default harness: conversations are not encrypted, so no recovery tile.
+      await pumpSettings(tester);
+
+      // api key, base URL, prompt, model, answer length, theme, language,
+      // chat data, reminder, security note: ten sections, nine rules.
+      expect(ruleRects(tester), hasLength(9));
+    });
+
+    testWidgets('a hidden recovery tile leaves no empty band between rules', (
+      tester,
+    ) async {
+      // The recovery tile hides itself (`SizedBox.shrink`) unless conversations
+      // are encrypted, which is this harness's default.
+      await pumpSettings(
+        tester,
+        extraTiles: const <Widget>[
+          ReminderSettingsTile(),
+          RecoveryCodeTile(),
+          ChatDataTile(),
+        ],
+      );
+
+      expect(find.text(enL10n.settingsRecovery), findsNothing);
+      final Rect hidden = tester.getRect(find.byType(RecoveryCodeTile));
+      expect(hidden.height, 0, reason: 'the tile must take no space at all');
+
+      final List<Rect> rules = ruleRects(tester);
+      // api key, base URL, prompt, model, answer length, theme, language,
+      // reminder, chat data, security note.
+      expect(rules, hasLength(9));
+
+      for (var i = 1; i < rules.length; i++) {
+        expect(
+          rules[i].top - rules[i - 1].top,
+          greaterThan(32),
+          reason:
+              'two rules may never touch: a zero-height tile between them is '
+              'the empty band this test exists to prevent',
+        );
+      }
+
+      // The precise shape of the regression: the hidden tile sat between the
+      // rule for the tile above it and the rule before the security note.
+      final bool ruleAbove = rules.any(
+        (Rect rule) => (rule.bottom - hidden.top).abs() < 1,
+      );
+      final bool ruleBelow = rules.any(
+        (Rect rule) => (rule.top - hidden.bottom).abs() < 1,
+      );
+      expect(
+        ruleAbove && ruleBelow,
+        isFalse,
+        reason: 'the hidden recovery tile must not be sandwiched by two rules',
+      );
+    });
+
+    testWidgets('keeps the header slot out of the section rhythm', (
+      tester,
+    ) async {
+      await pumpSettings(tester, initialMigrationFailure: true);
+
+      final Rect banner = tester.getRect(
+        find.text(enL10n.settingsEncryptionMigrationFailed),
+      );
+      final Rect apiKey = tester.getRect(find.byType(SettingsApiKeySection));
+      expect(banner.bottom, lessThanOrEqualTo(apiKey.top));
+
+      final List<Rect> rules = ruleRects(tester);
+      expect(rules.first.top, greaterThanOrEqualTo(apiKey.bottom));
     });
 
     testWidgets('both pickers are underline-free dropdowns', (tester) async {
@@ -1023,6 +1132,32 @@ void main() {
 
       expect(control.value, 1024);
     });
+
+    for (final Size size in const <Size>[Size(320, 640), Size(360, 640)]) {
+      for (final Locale locale in const <Locale>[Locale('en'), Locale('ar')]) {
+        testWidgets('keeps the answer length value on the title line at '
+            '${size.width}dp (${locale.languageCode})', (tester) async {
+          await pumpSettings(tester, size: size, locale: locale);
+          await revealAnswerLengthRow(tester);
+          expect(tester.takeException(), isNull);
+
+          final AppLocalizations l10n =
+              locale.languageCode == 'ar' ? arL10n : enL10n;
+          final Finder title = find.text(l10n.settingsMaxTokens);
+          expect(title, findsOneWidget);
+
+          final Rect titleBox = tester.getRect(title);
+          final Rect control = tester.getRect(find.byType(DropdownButton<int>));
+          expect(
+            (control.center.dy - titleBox.center.dy).abs(),
+            lessThanOrEqualTo(4),
+            reason:
+                'the value belongs on the title line, not centred against '
+                'the help paragraph',
+          );
+        });
+      }
+    }
 
     testWidgets('changing the answer length persists the new budget', (
       tester,

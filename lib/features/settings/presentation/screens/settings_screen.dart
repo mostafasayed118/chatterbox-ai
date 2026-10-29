@@ -24,10 +24,13 @@ class SettingsScreen extends ConsumerStatefulWidget {
     this.extraTiles = const <Widget>[],
   });
 
-  /// Feature banners rendered above the API-key section.
+  /// Feature banners rendered above the API-key section. Each banner owns its
+  /// own trailing gap, so a hidden banner leaves no hole.
   final List<Widget> headerTiles;
 
   /// Feature tiles rendered between the language picker and the security note.
+  /// Each tile owns the rule that introduces it, so a tile that hides itself
+  /// takes its hairline with it.
   final List<Widget> extraTiles;
 
   @override
@@ -318,10 +321,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             locale: ref.watch(localeProvider),
             onChanged: _setLocale,
           ),
-          for (final Widget tile in widget.extraTiles) ...<Widget>[
-            const Divider(height: 32),
-            tile,
-          ],
+          for (final Widget tile in widget.extraTiles) tile,
           const Divider(height: 32),
           Text(
             l10n.settingsSecurityNote,

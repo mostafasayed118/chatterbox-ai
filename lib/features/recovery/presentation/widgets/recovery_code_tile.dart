@@ -44,6 +44,10 @@ class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        // The rule belongs to this tile: when conversations are not encrypted
+        // the whole tile is a `SizedBox.shrink` and must not leave a stray
+        // hairline behind in the settings list.
+        const Divider(height: 32),
         Row(
           children: <Widget>[
             Icon(

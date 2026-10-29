@@ -40,14 +40,24 @@ class ChatDataTile extends ConsumerWidget {
     // Reporting lives at the app root now, so this action cannot double-report
     // while a chat screen is still mounted below it.
     final ThemeData theme = Theme.of(context);
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: TextButton.icon(
-        onPressed: () => _confirmAndClear(context, ref),
-        style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
-        icon: const Icon(Icons.delete_outline),
-        label: Text(AppLocalizations.of(context).settingsClearAllChats),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        // The tile owns the rule that introduces it in the settings list.
+        const Divider(height: 32),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton.icon(
+            onPressed: () => _confirmAndClear(context, ref),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+            ),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(AppLocalizations.of(context).settingsClearAllChats),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -139,6 +139,37 @@ void main() {
 
     expect(find.text(enL10n.settingsRecovery), findsNothing);
     expect(find.text(enL10n.settingsRecoverySetUp), findsNothing);
+    expect(
+      find.byType(Divider),
+      findsNothing,
+      reason: 'a hidden tile must not leave its section rule behind',
+    );
+  });
+
+  testWidgets('owns the rule that introduces it', (tester) async {
+    final prefs = await mockPreferences();
+    await pumpTile(
+      tester,
+      prefs: prefs,
+      cipher: ConversationCipher(key()),
+      size: const Size(360, 640),
+    );
+
+    final Finder rule = find.byType(Divider);
+    expect(rule, findsOneWidget);
+    expect(tester.widget<Divider>(rule).height, 32);
+    expect(
+      tester.getSize(rule).width,
+      360,
+      reason: 'the rule spans the row it separates',
+    );
+    expect(
+      tester.getRect(rule).bottom,
+      lessThanOrEqualTo(tester.getRect(find.text(enL10n.settingsRecovery)).top),
+      reason:
+          'the tile carries the hairline that separates it from the tile '
+          'above',
+    );
   });
 
   testWidgets('setup writes an envelope that opens with the shown code', (

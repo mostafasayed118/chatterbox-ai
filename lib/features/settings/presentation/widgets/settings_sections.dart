@@ -16,8 +16,8 @@ ButtonStyle? _destructiveButtonStyle(
         ? TextButton.styleFrom(foregroundColor: theme.colorScheme.error)
         : null;
 
-/// A settings row: the label (and optional help) on the start side, a control
-/// on the trailing edge.
+/// A settings row: the title and its control share one line, and the optional
+/// help spans the full width underneath.
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({required this.title, this.help, required this.control});
 
@@ -28,23 +28,23 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
-    return Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(title, style: textTheme.bodyMedium),
-              if (help != null) ...<Widget>[
-                const SizedBox(height: 4),
-                Text(help!, style: textTheme.bodySmall),
-              ],
-            ],
-          ),
+        // The control rides the title line: a long help paragraph must not
+        // push the value off the label it belongs to.
+        Row(
+          children: <Widget>[
+            Expanded(child: Text(title, style: textTheme.bodyMedium)),
+            const SizedBox(width: 12),
+            control,
+          ],
         ),
-        const SizedBox(width: 12),
-        control,
+        if (help != null) ...<Widget>[
+          const SizedBox(height: 4),
+          Text(help!, style: textTheme.bodySmall),
+        ],
       ],
     );
   }

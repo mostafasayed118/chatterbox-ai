@@ -86,17 +86,26 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
     if (!supported) {
       // A persisted "on" state from another platform must not claim a reminder
       // exists where the OS cannot schedule one.
-      return SwitchListTile(
-        title: Text(l10n.reminderToggle),
-        subtitle: Text(l10n.notificationsUnsupported),
-        value: false,
-        onChanged: null,
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          const Divider(height: 32),
+          SwitchListTile(
+            title: Text(l10n.reminderToggle),
+            subtitle: Text(l10n.notificationsUnsupported),
+            value: false,
+            onChanged: null,
+          ),
+        ],
       );
     }
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
+        // The tile owns the rule that introduces it, so it keeps the settings
+        // rhythm without the list having to know this tile exists.
+        const Divider(height: 32),
         SwitchListTile(
           title: Text(l10n.reminderToggle),
           subtitle: Text(l10n.reminderDescription),

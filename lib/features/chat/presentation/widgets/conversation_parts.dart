@@ -189,7 +189,8 @@ class ConversationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return ListTile(
       selected: isActive,
       // A selected row reads as a filled row, not a blue heading: the fill
@@ -205,7 +206,17 @@ class ConversationTile extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      subtitle: dateLabel.isEmpty ? null : Text(dateLabel),
+      // The date is secondary ink on purpose: `selectedColor` would otherwise
+      // repaint it as body copy.
+      subtitle:
+          dateLabel.isEmpty
+              ? null
+              : Text(
+                dateLabel,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
       trailing: PopupMenuButton<_ConversationAction>(
         tooltip: MaterialLocalizations.of(context).showMenuTooltip,
         onSelected: (action) {

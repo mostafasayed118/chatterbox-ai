@@ -58,6 +58,20 @@ void main() {
       reason: 'a selected title is not a link',
     );
 
+    final Text subtitle = tester.widget<Text>(find.text('Oct 29'));
+    expect(
+      subtitle.style?.color,
+      scheme.onSurfaceVariant,
+      reason: 'the date line keeps the muted role on a selected row',
+    );
+    final RenderParagraph subtitleParagraph = tester
+        .renderObject<RenderParagraph>(find.text('Oct 29'));
+    expect(
+      subtitleParagraph.text.style?.color,
+      scheme.onSurfaceVariant,
+      reason: 'selectedColor must not repaint the date as body copy',
+    );
+
     final Ink fill = tester.widget<Ink>(
       find
           .descendant(of: find.byType(ListTile), matching: find.byType(Ink))
