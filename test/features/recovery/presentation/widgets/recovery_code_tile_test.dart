@@ -5,6 +5,7 @@ import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -80,7 +81,14 @@ void main() {
     required SharedPreferences prefs,
     required ConversationCipher? cipher,
     ClipboardService? clipboard,
+    Size size = const Size(800, 600),
+    double textScaler = 1,
   }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final RecoveryCodeService service = RecoveryCodeService(
       cipher: cipher,
       preferences: prefs,
@@ -96,10 +104,25 @@ void main() {
             clipboard ?? _FakeClipboard(),
           ),
         ],
-        child: const MaterialApp(
+        child: MaterialApp(
+          theme: lightModeTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: RecoveryCodeTile()),
+          home: Builder(
+            builder:
+                (BuildContext context) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: TextScaler.linear(textScaler)),
+                  // The tile lives in the settings list; host it the same way
+                  // so a tall text scale can scroll instead of overflow.
+                  child: Scaffold(
+                    body: ListView(
+                      children: const <Widget>[RecoveryCodeTile()],
+                    ),
+                  ),
+                ),
+          ),
         ),
       ),
     );
@@ -242,5 +265,65 @@ void main() {
       oldEnvelope,
       reason: 'a refused write must not replace a working envelope',
     );
+  });
+
+  testWidgets('the action is fully on screen at 360dp', (tester) async {
+    final prefs = await mockPreferences();
+    await pumpTile(
+      tester,
+      prefs: prefs,
+      cipher: ConversationCipher(key()),
+      size: const Size(360, 640),
+    );
+
+    expect(
+      find.byType(ListTile),
+      findsNothing,
+      reason: 'the action must not ride a ListTile trailing slot',
+    );
+
+    final ThemeData theme = Theme.of(
+      tester.element(find.byType(RecoveryCodeTile)),
+    );
+    final Text title = tester.widget<Text>(find.text(enL10n.settingsRecovery));
+    expect(title.style?.fontSize, theme.textTheme.titleMedium?.fontSize);
+    expect(title.style?.fontWeight, theme.textTheme.titleMedium?.fontWeight);
+    expect(tester.widget<Icon>(find.byIcon(Icons.key_outlined)).size, 20);
+
+    final Text status = tester.widget<Text>(
+      find.text(enL10n.recoveryCodeSkipWarning),
+    );
+    expect(
+      status.style?.color,
+      theme.colorScheme.onSurfaceVariant,
+      reason: 'a status line is ink, not a link',
+    );
+
+    final Rect action = tester.getRect(find.text(enL10n.settingsRecoverySetUp));
+    expect(action.left, greaterThanOrEqualTo(0));
+    expect(action.right, lessThanOrEqualTo(360));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('lays out at 360dp and textScaler 2.0 without overflow', (
+    tester,
+  ) async {
+    final prefs = await mockPreferences();
+    await pumpTile(
+      tester,
+      prefs: prefs,
+      cipher: ConversationCipher(key()),
+      size: const Size(360, 640),
+      textScaler: 2,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text(enL10n.settingsRecoverySetUp));
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final Rect action = tester.getRect(find.text(enL10n.settingsRecoverySetUp));
+    expect(action.left, greaterThanOrEqualTo(0));
+    expect(action.right, lessThanOrEqualTo(360));
   });
 }

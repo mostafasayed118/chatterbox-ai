@@ -93,9 +93,9 @@ class _MyAppState extends ConsumerState<MyApp> {
             (_) => const SettingsScreen(
               headerTiles: <Widget>[ChatMigrationTile()],
               extraTiles: <Widget>[
-                ChatDataTile(),
                 ReminderSettingsTile(),
                 RecoveryCodeTile(),
+                ChatDataTile(),
               ],
             ),
       },

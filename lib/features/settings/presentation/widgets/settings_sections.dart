@@ -6,6 +6,50 @@ import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 
+/// Error ink for a destructive text action, or null when [enabled] is false so
+/// the theme's disabled tint applies instead of painting a disabled red.
+ButtonStyle? _destructiveButtonStyle(
+  ThemeData theme, {
+  required bool enabled,
+}) =>
+    enabled
+        ? TextButton.styleFrom(foregroundColor: theme.colorScheme.error)
+        : null;
+
+/// A settings row: the label (and optional help) on the start side, a control
+/// on the trailing edge.
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({required this.title, this.help, required this.control});
+
+  final String title;
+  final String? help;
+  final Widget control;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(title, style: textTheme.bodyMedium),
+              if (help != null) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(help!, style: textTheme.bodySmall),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        control,
+      ],
+    );
+  }
+}
+
 /// The API-key field and its save/clear actions.
 class SettingsApiKeySection extends StatelessWidget {
   const SettingsApiKeySection({
@@ -69,10 +113,21 @@ class SettingsApiKeySection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        // A Wrap, not a Row: at large text scales the two labels cannot share
+        // one line, and stacking beats clipping them.
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
           children: <Widget>[
             TextButton(onPressed: onSave, child: Text(l10n.settingsSave)),
-            TextButton(onPressed: onRemove, child: Text(l10n.settingsClearKey)),
+            TextButton(
+              onPressed: onRemove,
+              style: _destructiveButtonStyle(
+                Theme.of(context),
+                enabled: onRemove != null,
+              ),
+              child: Text(l10n.settingsClearKey),
+            ),
           ],
         ),
       ],
@@ -189,7 +244,9 @@ class SettingsSystemPromptSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
           children: <Widget>[
             TextButton(
               onPressed: onSave,
@@ -197,6 +254,10 @@ class SettingsSystemPromptSection extends StatelessWidget {
             ),
             TextButton(
               onPressed: onClear,
+              style: _destructiveButtonStyle(
+                Theme.of(context),
+                enabled: onClear != null,
+              ),
               child: Text(l10n.settingsSystemPromptClear),
             ),
           ],
@@ -220,29 +281,22 @@ class SettingsMaxTokensSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text(
-          l10n.settingsMaxTokens,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          l10n.settingsMaxTokensHelp,
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 8),
-        SegmentedButton<int>(
-          segments: <ButtonSegment<int>>[
+    return _SettingsRow(
+      title: l10n.settingsMaxTokens,
+      help: l10n.settingsMaxTokensHelp,
+      control: DropdownButtonHideUnderline(
+        child: DropdownButton<int>(
+          value: value,
+          icon: const Icon(Icons.expand_more),
+          items: <DropdownMenuItem<int>>[
             for (final int tokens in MaxTokensNotifier.allowedValues)
-              ButtonSegment<int>(value: tokens, label: Text('$tokens')),
+              DropdownMenuItem<int>(value: tokens, child: Text('$tokens')),
           ],
-          selected: <int>{value},
-          onSelectionChanged: (selection) => onChanged(selection.first),
+          onChanged: (int? tokens) {
+            if (tokens != null) onChanged(tokens);
+          },
         ),
-      ],
+      ),
     );
   }
 }
@@ -301,26 +355,25 @@ class SettingsLanguageSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(
-        l10n.settingsLanguage,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      trailing: DropdownButton<Locale?>(
-        value: locale,
-        items: <DropdownMenuItem<Locale?>>[
-          DropdownMenuItem<Locale?>(child: Text(l10n.languageSystem)),
-          DropdownMenuItem<Locale?>(
-            value: const Locale('en'),
-            child: Text(l10n.languageEnglish),
-          ),
-          DropdownMenuItem<Locale?>(
-            value: const Locale('ar'),
-            child: Text(l10n.languageArabic),
-          ),
-        ],
-        onChanged: onChanged,
+    return _SettingsRow(
+      title: l10n.settingsLanguage,
+      control: DropdownButtonHideUnderline(
+        child: DropdownButton<Locale?>(
+          value: locale,
+          icon: const Icon(Icons.expand_more),
+          items: <DropdownMenuItem<Locale?>>[
+            DropdownMenuItem<Locale?>(child: Text(l10n.languageSystem)),
+            DropdownMenuItem<Locale?>(
+              value: const Locale('en'),
+              child: Text(l10n.languageEnglish),
+            ),
+            DropdownMenuItem<Locale?>(
+              value: const Locale('ar'),
+              child: Text(l10n.languageArabic),
+            ),
+          ],
+          onChanged: onChanged,
+        ),
       ),
     );
   }

@@ -192,6 +192,10 @@ class ConversationTile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return ListTile(
       selected: isActive,
+      // A selected row reads as a filled row, not a blue heading: the fill
+      // carries the state and the title keeps the normal ink.
+      selectedTileColor: colors.secondaryContainer,
+      selectedColor: colors.onSurface,
       leading: Icon(
         Icons.chat_bubble_outline,
         color: isActive ? colors.primary : colors.onSurfaceVariant,

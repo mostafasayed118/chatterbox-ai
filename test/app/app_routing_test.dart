@@ -4,13 +4,18 @@ import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
+import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
+import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -129,6 +134,33 @@ void main() {
 
     expect(find.text(enL10n.recoveryCodeTitle), findsNothing);
     expect(find.byType(OnboardingScreen), findsOneWidget);
+  });
+
+  testWidgets('settings puts the destructive chat action last', (tester) async {
+    final SharedPreferences prefs = await _prefsWith(<String, Object>{
+      'onboarding.completed': true,
+    });
+    await pumpApp(
+      tester,
+      prefs,
+      service: FakeAiService(models: FakeAiService.widgetModels),
+    );
+    await tester.pump();
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .pushNamed(AppRoutes.settings);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final SettingsScreen screen = tester.widget<SettingsScreen>(
+      find.byType(SettingsScreen),
+    );
+    expect(
+      screen.extraTiles.map((Widget tile) => tile.runtimeType).toList(),
+      <Type>[ReminderSettingsTile, RecoveryCodeTile, ChatDataTile],
+      reason: 'the destructive action must be the last extra tile',
+    );
   });
 
   group('system bar appearance', () {

@@ -39,10 +39,15 @@ class ChatDataTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Reporting lives at the app root now, so this action cannot double-report
     // while a chat screen is still mounted below it.
-    return OutlinedButton.icon(
-      onPressed: () => _confirmAndClear(context, ref),
-      icon: const Icon(Icons.delete_outline),
-      label: Text(AppLocalizations.of(context).settingsClearAllChats),
+    final ThemeData theme = Theme.of(context);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: TextButton.icon(
+        onPressed: () => _confirmAndClear(context, ref),
+        style: TextButton.styleFrom(foregroundColor: theme.colorScheme.error),
+        icon: const Icon(Icons.delete_outline),
+        label: Text(AppLocalizations.of(context).settingsClearAllChats),
+      ),
     );
   }
 }

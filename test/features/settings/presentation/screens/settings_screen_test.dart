@@ -11,6 +11,7 @@ import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -19,6 +20,7 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_ti
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -108,10 +110,13 @@ void main() {
     bool initialKeyFailure = false,
     bool initialMigrationFailure = false,
     double bottomInset = 0,
+    Size size = const Size(1000, 2400),
+    double textScaler = 1,
+    ThemeData? theme,
   }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
-    tester.view.physicalSize = const Size(1000, 2400);
+    tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -142,12 +147,14 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
+          theme: theme ?? lightModeTheme,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder:
                 (BuildContext context) => MediaQuery(
                   data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(textScaler),
                     padding: MediaQuery.paddingOf(
                       context,
                     ).copyWith(bottom: bottomInset),
@@ -177,6 +184,62 @@ void main() {
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
+  }
+
+  /// Walks the whole settings list, failing on any layout exception.
+  ///
+  /// A [ListView] only builds what is on screen, so a probe that stops at the
+  /// first frame would never lay out the rows near the bottom.
+  Future<void> scrollThroughSettings(WidgetTester tester) async {
+    expect(tester.takeException(), isNull);
+    final Finder scrollable = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+    final ScrollableState state = tester.state<ScrollableState>(
+      scrollable.first,
+    );
+    final double extent = state.position.maxScrollExtent;
+    for (double offset = 0; offset <= extent; offset += 200) {
+      state.position.jumpTo(offset);
+      await tester.pump();
+      expect(tester.takeException(), isNull, reason: 'overflow at $offset px');
+    }
+    state.position.jumpTo(extent);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  }
+
+  /// Asserts the selected theme segment is filled from the theme token in the
+  /// theme currently under test.
+  void expectSelectedSegmentFilled(WidgetTester tester) {
+    final Finder segments = find.byType(SegmentedButton<ThemeMode>);
+    final BuildContext context = tester.element(segments);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    expect(
+      Theme.of(context).segmentedButtonTheme.style?.backgroundColor?.resolve(
+        <WidgetState>{WidgetState.selected},
+      ),
+      scheme.secondaryContainer,
+      reason: 'the theme must fill the selected segment',
+    );
+
+    final Material segmentFill = tester.widget<Material>(
+      find
+          .ancestor(
+            of: find.descendant(
+              of: segments,
+              matching: find.text(enL10n.settingsThemeLight),
+            ),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    expect(
+      segmentFill.color,
+      scheme.secondaryContainer,
+      reason: 'a selected segment must be visibly filled, not transparent',
+    );
   }
 
   group('SettingsScreen', () {
@@ -432,6 +495,151 @@ void main() {
       await pumpSettings(tester);
 
       expect(find.text(enL10n.settingsSecurityNote), findsOneWidget);
+    });
+
+    testWidgets('separates major sections with themed hairlines', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      final Finder dividers = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Divider),
+      );
+      expect(dividers, findsWidgets);
+      for (final Divider divider in tester.widgetList<Divider>(dividers)) {
+        expect(
+          divider.height,
+          32,
+          reason: 'one section rhythm, no one-off gaps',
+        );
+      }
+
+      final BuildContext context = tester.element(dividers.first);
+      final ThemeData theme = Theme.of(context);
+      expect(
+        DividerTheme.of(context).color ??
+            (theme.useMaterial3
+                ? theme.colorScheme.outlineVariant
+                : theme.dividerColor),
+        theme.colorScheme.outlineVariant,
+        reason: 'the rule is the hairline token, not a default grey',
+      );
+    });
+
+    testWidgets('both pickers are underline-free dropdowns', (tester) async {
+      await pumpSettings(tester);
+
+      expect(find.byType(DropdownButtonHideUnderline), findsNWidgets(2));
+      expect(find.byType(DropdownButton<int>), findsOneWidget);
+      expect(find.byType(DropdownButton<Locale?>), findsOneWidget);
+      expect(find.byType(SegmentedButton<int>), findsNothing);
+      expect(find.byIcon(Icons.expand_more), findsNWidgets(2));
+    });
+
+    testWidgets('the selected theme segment is filled in the light theme', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+      expectSelectedSegmentFilled(tester);
+    });
+
+    testWidgets('the selected theme segment is filled in the dark theme', (
+      tester,
+    ) async {
+      await pumpSettings(tester, theme: darkModeTheme);
+      expectSelectedSegmentFilled(tester);
+    });
+
+    testWidgets('the destructive actions are painted with the error ink', (
+      tester,
+    ) async {
+      await prefs.setString(SystemPromptNotifier.storageKey, 'Be concise.');
+      await pumpSettings(tester);
+      await tester.enterText(find.byType(TextField).first, 'rv_secret');
+      await tester.tap(find.text(enL10n.settingsSave));
+      await tester.pumpAndSettle();
+
+      final ColorScheme scheme =
+          Theme.of(tester.element(find.byType(SettingsScreen))).colorScheme;
+      Color? ink(String label) => tester
+          .widget<TextButton>(find.widgetWithText(TextButton, label))
+          .style
+          ?.foregroundColor
+          ?.resolve(<WidgetState>{});
+
+      expect(ink(enL10n.settingsClearKey), scheme.error);
+      expect(ink(enL10n.settingsSystemPromptClear), scheme.error);
+      expect(ink(enL10n.settingsClearAllChats), scheme.error);
+
+      await drainSnackBar(tester);
+    });
+
+    testWidgets('a disabled destructive action keeps the muted ink', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      final TextButton removeKey = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, enL10n.settingsClearKey),
+      );
+      expect(removeKey.onPressed, isNull);
+      expect(
+        removeKey.style,
+        isNull,
+        reason: 'a disabled action must not be painted error red',
+      );
+
+      final TextButton clearPrompt = tester.widget<TextButton>(
+        find.widgetWithText(TextButton, enL10n.settingsSystemPromptClear),
+      );
+      expect(clearPrompt.onPressed, isNull);
+      expect(clearPrompt.style, isNull);
+    });
+
+    testWidgets('lays out at 360x640 without overflow', (tester) async {
+      await pumpSettings(
+        tester,
+        size: const Size(360, 640),
+        extraTiles: const <Widget>[
+          ReminderSettingsTile(),
+          RecoveryCodeTile(),
+          ChatDataTile(),
+        ],
+      );
+
+      await scrollThroughSettings(tester);
+    });
+
+    testWidgets('lays out at 320x640 without overflow', (tester) async {
+      await pumpSettings(
+        tester,
+        size: const Size(320, 640),
+        extraTiles: const <Widget>[
+          ReminderSettingsTile(),
+          RecoveryCodeTile(),
+          ChatDataTile(),
+        ],
+      );
+
+      await scrollThroughSettings(tester);
+    });
+
+    testWidgets('lays out at 360x640 and textScaler 2.0 without overflow', (
+      tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        size: const Size(360, 640),
+        textScaler: 2,
+        extraTiles: const <Widget>[
+          ReminderSettingsTile(),
+          RecoveryCodeTile(),
+          ChatDataTile(),
+        ],
+      );
+
+      await scrollThroughSettings(tester);
     });
 
     testWidgets(
@@ -793,15 +1001,13 @@ void main() {
       await prefs.setInt(MaxTokensNotifier.storageKey, 2048);
       await pumpSettings(tester);
 
-      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
-        find.byType(SegmentedButton<int>),
+      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
+        find.byType(DropdownButton<int>),
       );
 
-      expect(control.selected, <int>{2048});
+      expect(control.value, 2048);
       expect(
-        control.segments
-            .map((ButtonSegment<int> segment) => segment.value)
-            .toList(),
+        control.items?.map((DropdownMenuItem<int> item) => item.value).toList(),
         MaxTokensNotifier.allowedValues,
       );
     });
@@ -811,11 +1017,11 @@ void main() {
     ) async {
       await pumpSettings(tester);
 
-      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
-        find.byType(SegmentedButton<int>),
+      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
+        find.byType(DropdownButton<int>),
       );
 
-      expect(control.selected, <int>{1024});
+      expect(control.value, 1024);
     });
 
     testWidgets('changing the answer length persists the new budget', (
@@ -823,9 +1029,9 @@ void main() {
     ) async {
       final ProviderContainer container = await pumpSettings(tester);
 
-      await tester.ensureVisible(find.text('4096'));
+      await tester.tap(find.byType(DropdownButton<int>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('4096'));
+      await tester.tap(find.text('4096').last);
       await tester.pumpAndSettle();
 
       expect(container.read(maxTokensProvider), 4096);
@@ -844,9 +1050,9 @@ void main() {
       );
       store.failWrites = true;
 
-      await tester.ensureVisible(find.text('2048'));
+      await tester.tap(find.byType(DropdownButton<int>));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('2048'));
+      await tester.tap(find.text('2048').last);
       await tester.pumpAndSettle();
 
       expect(
@@ -854,10 +1060,10 @@ void main() {
         1024,
         reason: 'the control must not keep a value the disk rejected',
       );
-      final SegmentedButton<int> control = tester.widget<SegmentedButton<int>>(
-        find.byType(SegmentedButton<int>),
+      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
+        find.byType(DropdownButton<int>),
       );
-      expect(control.selected, <int>{1024});
+      expect(control.value, 1024);
       expect(find.text(enL10n.persistenceFailed), findsOneWidget);
 
       await drainSnackBar(tester);

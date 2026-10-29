@@ -38,28 +38,47 @@ class _RecoveryCodeTileState extends ConsumerState<RecoveryCodeTile> {
     final RecoveryService service = ref.watch(recoveryCodeServiceProvider);
 
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
     final bool configured = service.isConfigured;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: const Icon(Icons.key_outlined),
-      title: Text(
-        l10n.settingsRecovery,
-        style: Theme.of(context).textTheme.bodyMedium,
-      ),
-      subtitle: Text(
-        configured
-            ? l10n.settingsRecoveryConfigured
-            : l10n.recoveryCodeSkipWarning,
-        style: Theme.of(context).textTheme.bodySmall,
-      ),
-      trailing: TextButton(
-        onPressed: _openDialog,
-        child: Text(
-          configured
-              ? l10n.settingsRecoveryRegenerate
-              : l10n.settingsRecoverySetUp,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Icon(
+              Icons.key_outlined,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                l10n.settingsRecovery,
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+          ],
         ),
-      ),
+        const SizedBox(height: 4),
+        // Ink, not a link: the status is not actionable and must not read as
+        // one.
+        Text(
+          configured
+              ? l10n.settingsRecoveryConfigured
+              : l10n.recoveryCodeSkipWarning,
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: _openDialog,
+          child: Text(
+            configured
+                ? l10n.settingsRecoveryRegenerate
+                : l10n.settingsRecoverySetUp,
+          ),
+        ),
+      ],
     );
   }
 }
@@ -147,11 +166,11 @@ class _RecoveryCodeSetupDialogState
             ),
             if (_saved) ...<Widget>[
               const SizedBox(height: 12),
+              // A confirmation, not a link: the brand ink would read as
+              // something tappable on the dialog surface.
               Text(
                 l10n.settingsRecoveryConfigured,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
+                style: theme.textTheme.bodyMedium,
               ),
             ],
             if (_failed) ...<Widget>[
