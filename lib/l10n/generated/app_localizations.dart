@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @emptyPromptOne.
   ///
   /// In en, this message translates to:
-  /// **'Explain quantum computing simply'**
+  /// **'Explain quantum computing'**
   String get emptyPromptOne;
 
   /// No description provided for @emptyPromptTwo.

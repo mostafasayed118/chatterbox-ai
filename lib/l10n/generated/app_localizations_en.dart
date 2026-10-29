@@ -92,7 +92,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Ask anything. Your messages are sent to the AI provider you configured.';
 
   @override
-  String get emptyPromptOne => 'Explain quantum computing simply';
+  String get emptyPromptOne => 'Explain quantum computing';
 
   @override
   String get emptyPromptTwo => 'Write a haiku about autumn';

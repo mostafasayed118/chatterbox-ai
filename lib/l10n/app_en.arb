@@ -31,7 +31,7 @@
 
   "emptyTitle": "Start a conversation",
   "emptySubtitle": "Ask anything. Your messages are sent to the AI provider you configured.",
-  "emptyPromptOne": "Explain quantum computing simply",
+  "emptyPromptOne": "Explain quantum computing",
   "emptyPromptTwo": "Write a haiku about autumn",
   "emptyPromptThree": "Draft a polite follow-up email",
 

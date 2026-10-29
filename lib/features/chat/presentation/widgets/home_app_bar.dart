@@ -1,5 +1,4 @@
 import 'package:chat_ai_app/core/routing/routes.dart';
-import 'package:chat_ai_app/core/utils/app_assets.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/model_picker.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/status_chip.dart';
@@ -21,21 +20,17 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
     return AppBar(
       automaticallyImplyLeading: false,
-      title: Row(
-        children: <Widget>[
-          Image.asset(AppAssets.icon, height: 32),
-          const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              l10n.homeTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge!.copyWith(color: colors.onSurface),
-            ),
-          ),
-        ],
+      // The name is the brand on this screen. A 32dp logo plus its 10dp gap
+      // ate 42dp of the title slot, which at 360dp left the 20/w700 name
+      // ellipsised in both locales; the launcher icon and onboarding already
+      // carry the mark.
+      title: Text(
+        l10n.homeTitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(
+          context,
+        ).textTheme.titleLarge!.copyWith(color: colors.onSurface),
       ),
       actions: <Widget>[
         IconButton(

@@ -57,7 +57,15 @@ class EmptyState extends StatelessWidget {
               children: <Widget>[
                 for (final prompt in prompts)
                   ActionChip(
-                    label: Text(prompt),
+                    // Material lays a chip label out on one line and clips the
+                    // overflow, so a label wider than the chip was cut mid-word
+                    // with no ellipsis. The chip is the last word on the width:
+                    // it ellipsises rather than clips.
+                    label: Text(
+                      prompt,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                     onPressed: () => onPromptSelected(prompt),
                   ),
               ],
