@@ -3,10 +3,14 @@ import 'package:flutter/material.dart';
 
 /// Shows a recovery code as whole 4-character groups.
 ///
-/// Each group is its own [Text] box, so a group can never break across a line
-/// however narrow the surface or large the text scale: the [Wrap] only ever
-/// moves a whole group to the next run. The code is transcribed by hand, so a
-/// split group is a transcription error waiting to happen.
+/// Each group is its own [Text] box, so each group is its own run, and groups
+/// never split at any tested width or scale: the [Wrap] only ever moves a whole
+/// group to the next run. The code is transcribed by hand, so a split group is
+/// a transcription error waiting to happen.
+///
+/// The layout is pinned to LTR: in an RTL locale the [Wrap] would lay the
+/// groups out right to left, so reading the block left to right would spell the
+/// code backwards.
 ///
 /// The visible groups are excluded from semantics; the raw [code] is exposed as
 /// the block's label so assistive tech reads the canonical string, hyphens
@@ -30,22 +34,25 @@ class RecoveryCodeBlock extends StatelessWidget {
       child: Semantics(
         label: code,
         child: ExcludeSemantics(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 10,
-            runSpacing: 6,
-            children: <Widget>[
-              for (final String group in groups)
-                Text(
-                  group,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontFamily: 'monospace',
-                    height: 1.6,
-                    letterSpacing: 2,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              runSpacing: 6,
+              children: <Widget>[
+                for (final String group in groups)
+                  Text(
+                    group,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      fontFamily: 'monospace',
+                      height: 1.6,
+                      letterSpacing: 2,
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -554,8 +554,9 @@ void main() {
         reason: 'the rule token is themed, not left to the M3 default',
       );
 
-      // The theme value alone would still pass on Material's M3 fallback, so
-      // pin what the widget actually paints.
+      // The painted check alone would still pass on Material's M3 fallback
+      // (outlineVariant when DividerTheme.color is null), so the theme
+      // assertion above is the one that fails when dividerTheme is dropped.
       final Container rule = tester.widget<Container>(
         find.descendant(of: dividers.first, matching: find.byType(Container)),
       );

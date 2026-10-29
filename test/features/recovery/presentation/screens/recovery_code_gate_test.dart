@@ -241,6 +241,60 @@ void main() {
     expect(wrap.runSpacing, 6);
   });
 
+  testWidgets('in Arabic the rendered groups read in code order', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpGate(
+      tester,
+      prefs: await mockPreferences(),
+      locale: const Locale('ar'),
+    );
+
+    final String raw = await shownCode(tester);
+    final Finder groupTexts = find.descendant(
+      of: find.byType(RecoveryCodeBlock),
+      matching: find.byType(Text),
+    );
+    expect(groupTexts, findsNWidgets(13));
+
+    // Tree order is code order; the rects say where each group was painted.
+    final List<Rect> rects = <Rect>[
+      for (int i = 0; i < 13; i++) tester.getRect(groupTexts.at(i)),
+    ];
+    final List<String> groups = <String>[
+      for (int i = 0; i < 13; i++) tester.widget<Text>(groupTexts.at(i)).data!,
+    ];
+    // The order a reader's eye follows: top to bottom, left to right within a
+    // run.
+    final List<int> readingOrder = List<int>.generate(13, (int i) => i)
+      ..sort((int a, int b) {
+        final int byTop = rects[a].top.compareTo(rects[b].top);
+        return byTop != 0 ? byTop : rects[a].left.compareTo(rects[b].left);
+      });
+
+    expect(
+      readingOrder.map((int i) => groups[i]).join('-'),
+      raw,
+      reason: 'an RTL locale must not mirror the runs into reverse order',
+    );
+
+    expect(
+      rects[0].top,
+      rects[1].top,
+      reason: 'the first two groups share a run at 360x640',
+    );
+    expect(
+      rects[0].left,
+      lessThan(rects[1].left),
+      reason: 'the first group sits left of the second, not right of it',
+    );
+  });
+
   testWidgets('the primary action fits a 360x640 screen without scrolling', (
     tester,
   ) async {

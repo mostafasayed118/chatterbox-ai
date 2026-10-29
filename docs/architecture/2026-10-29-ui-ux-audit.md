@@ -42,11 +42,14 @@ Severity: **P0** broken, **P1** seriously undermines quality, **P2** polish,
 | 24 | P3 | Chat | No timestamps in the transcript. | Out of scope (data model) — documented debt |
 | 25 | P3 | Chat | Error bubble has no icon for sighted users. | Out of scope |
 
-**Status (2026-10-29 close-out):** finding 18 is implemented — the Chats empty
-state now carries an icon, the empty/search copy, and (when not searching) a
-new-chat action. Findings 20 and 24 remain deferred debt (Settings dirty-state
-guards and transcript timestamps). The error-bubble tint is intentional: it is a
-tint under the bubble's ink, not the `error` role ink.
+**Status (2026-10-29 close-out):** finding 9 shipped as a centred `Wrap` of
+whole 4-character groups, not the "4 groups per line" the table proposed: the
+groups never split, and the run breaks where the available width decides.
+Finding 18 is implemented — the Chats empty state now carries an icon, the
+empty/search copy, and (when not searching) a new-chat action. Findings 20 and
+24 remain deferred debt (Settings dirty-state guards and transcript timestamps).
+The error-bubble tint is intentional: it is a tint under the bubble's ink, not
+the `error` role ink.
 
 ## Non-goals
 
