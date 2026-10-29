@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/app/listeners/persistence_failure_listener.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -14,6 +15,19 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/l10n.dart';
+
+/// Starts the list with no saved threads.
+///
+/// A real boot always seeds one empty thread, so the truly-empty list is only
+/// reachable through an explicit state; the screen still has to render it.
+class _NoThreadsNotifier extends ChatNotifier {
+  @override
+  ChatState build() {
+    // Wire the real repository and listeners first; only the start differs.
+    super.build();
+    return const ChatState();
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,6 +48,48 @@ void main() {
     );
     await tester.pump();
   }
+
+  /// Pumps a host screen and pushes the Chats screen on top of it, so a pop is
+  /// observable.
+  Future<void> pumpPushedScreen(
+    WidgetTester tester,
+    ProviderContainer container,
+  ) async {
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder:
+                (BuildContext context) => Scaffold(
+                  body: Center(
+                    child: TextButton(
+                      onPressed:
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const ConversationsScreen(),
+                            ),
+                          ),
+                      child: const Text('open chats'),
+                    ),
+                  ),
+                ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open chats'));
+    await tester.pumpAndSettle();
+  }
+
+  /// The new-chat text button of the empty state (the app bar exposes an icon,
+  /// not a label).
+  Finder emptyNewChat() => find.ancestor(
+    of: find.text(enL10n.newChat),
+    matching: find.byWidgetPredicate((Widget widget) => widget is TextButton),
+  );
 
   testWidgets('the new-chat action still works at 150 saved threads', (
     WidgetTester tester,
@@ -134,6 +190,68 @@ void main() {
       confirm.style!.foregroundColor!.resolve(<WidgetState>{}),
       colors.error,
       reason: 'the destructive confirm is painted with the error role',
+    );
+  });
+
+  testWidgets('the empty list offers a new chat that pops back to Home', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        chatProvider.overrideWith(_NoThreadsNotifier.new),
+      ],
+    );
+    await pumpPushedScreen(tester, container);
+
+    expect(find.text(enL10n.noConversations), findsOneWidget);
+    expect(find.byIcon(Icons.chat_bubble_outline), findsOneWidget);
+    expect(emptyNewChat(), findsOneWidget);
+
+    await tester.tap(emptyNewChat());
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byType(ConversationsScreen),
+      findsNothing,
+      reason: 'the action returns to the screen the list was opened from',
+    );
+    expect(find.text('open chats'), findsOneWidget);
+    expect(container.read(chatProvider).conversations, hasLength(1));
+  });
+
+  testWidgets('a search with no matches shows copy and no new-chat action', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpPushedScreen(tester, container);
+
+    await tester.enterText(find.byType(TextField), 'zzz');
+    // The filter trails the field by a 200ms debounce.
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump();
+
+    expect(find.text(enL10n.noSearchResults), findsOneWidget);
+    expect(find.byIcon(Icons.search_off), findsOneWidget);
+    expect(
+      emptyNewChat(),
+      findsNothing,
+      reason:
+          'starting a thread would throw away the search the user is '
+          'refining',
     );
   });
 }

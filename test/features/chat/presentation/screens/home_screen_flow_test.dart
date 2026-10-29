@@ -290,5 +290,34 @@ void main() {
         );
       }
     });
+
+    testWidgets('the three starter prompts fit at 320x640', (tester) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        size: const Size(320, 640),
+      );
+
+      final Rect viewport = tester.getRect(find.byType(SingleChildScrollView));
+      for (final String prompt in <String>[
+        enL10n.emptyPromptOne,
+        enL10n.emptyPromptTwo,
+        enL10n.emptyPromptThree,
+      ]) {
+        final Rect chip = tester.getRect(
+          find.widgetWithText(ActionChip, prompt),
+        );
+        expect(
+          chip.top,
+          greaterThanOrEqualTo(viewport.top),
+          reason: '"$prompt" starts below the visible area at 320dp',
+        );
+        expect(
+          chip.bottom,
+          lessThanOrEqualTo(viewport.bottom),
+          reason: '"$prompt" is below the fold at 320dp and needs a scroll',
+        );
+      }
+    });
   });
 }

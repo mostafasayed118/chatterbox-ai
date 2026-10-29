@@ -7,6 +7,7 @@ import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,21 @@ class _FakeClipboard implements ClipboardService {
     last = text;
     return true;
   }
+}
+
+/// A service whose generated code is known to the test.
+class _FixedCodeService extends RecoveryCodeService {
+  _FixedCodeService({
+    required super.cipher,
+    required super.preferences,
+    required super.keyWrap,
+    required this.code,
+  });
+
+  final String code;
+
+  @override
+  String generateCode() => code;
 }
 
 /// A preferences fake whose writes are always refused.
@@ -80,6 +96,7 @@ void main() {
     WidgetTester tester, {
     required SharedPreferences prefs,
     required ConversationCipher? cipher,
+    RecoveryCodeService? service,
     ClipboardService? clipboard,
     Size size = const Size(800, 600),
     double textScaler = 1,
@@ -89,17 +106,15 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final RecoveryCodeService service = RecoveryCodeService(
-      cipher: cipher,
-      preferences: prefs,
-      keyWrap: wrap,
-    );
+    final RecoveryCodeService active =
+        service ??
+        RecoveryCodeService(cipher: cipher, preferences: prefs, keyWrap: wrap);
     await tester.pumpWidget(
       ProviderScope(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           conversationsEncryptedProvider.overrideWithValue(cipher != null),
-          recoveryCodeServiceProvider.overrideWithValue(service),
+          recoveryCodeServiceProvider.overrideWithValue(active),
           clipboardServiceProvider.overrideWithValue(
             clipboard ?? _FakeClipboard(),
           ),
@@ -129,8 +144,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  String displayedCode(WidgetTester tester) =>
-      tester.widget<SelectableText>(find.byType(SelectableText)).data!;
+  /// The service's code, recovered from the block's rendered groups.
+  String displayedCode(WidgetTester tester) => tester
+      .widgetList<Text>(
+        find.descendant(
+          of: find.byType(RecoveryCodeBlock),
+          matching: find.byType(Text),
+        ),
+      )
+      .map((Text text) => text.data!)
+      .join('-');
 
   testWidgets('is hidden when conversations are not encrypted', (tester) async {
     final prefs = await mockPreferences();
@@ -356,5 +379,64 @@ void main() {
     final Rect action = tester.getRect(find.text(enL10n.settingsRecoverySetUp));
     expect(action.left, greaterThanOrEqualTo(0));
     expect(action.right, lessThanOrEqualTo(360));
+  });
+
+  testWidgets('the setup dialog keeps every code group whole at 360dp', (
+    tester,
+  ) async {
+    const String code =
+        'ABCD-EFGH-JKMN-PQRS-TVWX-YZ01-2345-6789-ABCD-EFGH-JKMN-PQRS-TVWX';
+    final List<String> expectedGroups = code.split('-');
+    expect(expectedGroups, hasLength(13));
+
+    for (final double textScale in <double>[1, 2]) {
+      final prefs = await mockPreferences();
+      final service = _FixedCodeService(
+        cipher: ConversationCipher(key()),
+        preferences: prefs,
+        keyWrap: wrap,
+        code: code,
+      );
+      await pumpTile(
+        tester,
+        prefs: prefs,
+        cipher: service.cipher,
+        service: service,
+        size: const Size(360, 640),
+        textScaler: textScale,
+      );
+
+      await tester.tap(find.text(enL10n.settingsRecoverySetUp));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: 'the dialog must not overflow at scale $textScale',
+      );
+
+      final List<String> groups =
+          tester
+              .widgetList<Text>(
+                find.descendant(
+                  of: find.byType(RecoveryCodeBlock),
+                  matching: find.byType(Text),
+                ),
+              )
+              .map((Text text) => text.data!)
+              .toList();
+      expect(
+        groups,
+        expectedGroups,
+        reason:
+            'every 4-character group is one Text box at scale $textScale, so '
+            'a group can never be split across lines',
+      );
+      expect(groups.join('-'), code);
+
+      await tester.tap(find.text(enL10n.cancel));
+      await tester.pumpAndSettle();
+    }
   });
 }

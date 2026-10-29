@@ -9,6 +9,9 @@ class AppColors {
   static const Color whiteLightColor = Color(0xFFF4F4F4);
   static const Color greyColor = Color(0xFF3E3E3E);
   static const Color greyBlueColor = Color(0xFF292D32);
+
+  /// Legacy brand red; the failed-message bubble is a tint of this hue, not
+  /// the `error` role ink.
   static const Color redColor = Color(0xFFE53935);
 
   /// Composer surface in the light theme.
@@ -59,7 +62,7 @@ class AppColors {
   /// Text drawn on [assistantBubbleLight].
   static const Color onAssistantBubbleLight = greyColor;
 
-  /// Tint used for a failed assistant message.
+  /// Intentionally a tint of [redColor], not the `error` role ink.
   static const Color errorBubble = Color(0x33E53935);
 
   // ColorScheme — light.

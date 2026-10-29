@@ -9,6 +9,7 @@ import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code_gate.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:flutter/material.dart';
@@ -146,24 +147,32 @@ void main() {
     return active;
   }
 
+  /// The group texts the shared block rendered, in tree order.
+  List<String> renderedGroups(WidgetTester tester) =>
+      tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.byType(RecoveryCodeBlock),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((Text text) => text.data!)
+          .toList();
+
   /// The service's code, recovered from what the screen shows.
   ///
-  /// The display breaks the code into lines for legibility: a line break stands
-  /// where the code has a hyphen joining two groups, so three of the twelve
-  /// separators sit as line breaks and the display shows the other nine.
-  /// Replacing the breaks with hyphens gives back the raw code, which is what a
-  /// screen reader must announce and what the clipboard gets.
+  /// The block renders one [Text] per 4-character group; joining those groups
+  /// with the code's own hyphen gives back the raw code, which is what a screen
+  /// reader must announce and what the clipboard gets.
   Future<String> shownCode(WidgetTester tester) async {
-    final String shown =
-        tester.widget<SelectableText>(find.byType(SelectableText)).data!;
-    final String raw = shown.replaceAll('\n', '-');
+    final String raw = renderedGroups(tester).join('-');
     final SemanticsHandle semantics = tester.ensureSemantics();
     try {
       await tester.pump();
       expect(
         find.bySemanticsLabel(raw),
         findsOneWidget,
-        reason: 'the raw code, not the line-broken display, is the label',
+        reason: 'the raw code, not the wrapped display, is the label',
       );
     } finally {
       semantics.dispose();
@@ -200,31 +209,36 @@ void main() {
     await pumpGate(tester, prefs: prefs);
 
     final String raw = await shownCode(tester);
-    final SelectableText field = tester.widget<SelectableText>(
-      find.byType(SelectableText),
+    final List<String> groups = renderedGroups(tester);
+    expect(groups, hasLength(13));
+    expect(
+      groups.every((String group) => group.length == 4),
+      isTrue,
+      reason: 'a group is one whole 4-character block',
     );
-    final String shown = field.data!;
-    final TextStyle style = field.style!;
+    expect(groups.join('-'), raw);
+
+    final Finder groupTexts = find.descendant(
+      of: find.byType(RecoveryCodeBlock),
+      matching: find.byType(Text),
+    );
+    final Text first = tester.widget<Text>(groupTexts.first);
+    final TextStyle style = first.style!;
     expect(style.fontFamily, 'monospace');
     expect(style.fontSize, 16);
     expect(style.height, 1.6);
     expect(style.letterSpacing, 2);
-    expect(field.textAlign, TextAlign.center);
+    expect(first.textAlign, TextAlign.center);
 
-    // Four groups per line, and a group is never split: the display only
-    // breaks where the code itself has a hyphen, so joining the lines back
-    // reproduces the code exactly.
-    final List<String> lines = shown.split('\n');
-    expect(lines.join('-'), raw);
-    expect(
-      lines
-          .take(lines.length - 1)
-          .every((String line) => line.split('-').length == 4),
-      isTrue,
-      reason: 'every line but the last carries four whole groups',
+    final Wrap wrap = tester.widget<Wrap>(
+      find.descendant(
+        of: find.byType(RecoveryCodeBlock),
+        matching: find.byType(Wrap),
+      ),
     );
-    expect(lines.last.split('-').length, lessThanOrEqualTo(4));
-    expect(lines.length, greaterThan(1), reason: 'the code is wrapped');
+    expect(wrap.alignment, WrapAlignment.center);
+    expect(wrap.spacing, 10);
+    expect(wrap.runSpacing, 6);
   });
 
   testWidgets('the primary action fits a 360x640 screen without scrolling', (
@@ -271,7 +285,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.text(AppLocalizationsAr().recoveryCodeTitle), findsOneWidget);
-    expect(find.byType(SelectableText), findsOneWidget);
+    expect(find.byType(RecoveryCodeBlock), findsOneWidget);
   });
 
   testWidgets('confirm stores an envelope and reveals the app', (tester) async {

@@ -25,7 +25,6 @@ import 'package:chat_ai_app/features/settings/presentation/screens/settings_scre
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
-import 'package:chat_ai_app/l10n/generated/app_localizations_ar.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,9 +89,6 @@ class _MigrationStore extends PrefsConversationStore {
     return migrationResult;
   }
 }
-
-/// Arabic strings for the RTL alignment probes.
-final AppLocalizationsAr arL10n = AppLocalizationsAr();
 
 void main() {
   late SharedPreferences prefs;
@@ -553,13 +549,24 @@ void main() {
       final BuildContext context = tester.element(dividers.first);
       final ThemeData theme = Theme.of(context);
       expect(
-        DividerTheme.of(context).color ??
-            (theme.useMaterial3
-                ? theme.colorScheme.outlineVariant
-                : theme.dividerColor),
+        DividerTheme.of(context).color,
         theme.colorScheme.outlineVariant,
-        reason: 'the rule is the hairline token, not a default grey',
+        reason: 'the rule token is themed, not left to the M3 default',
       );
+
+      // The theme value alone would still pass on Material's M3 fallback, so
+      // pin what the widget actually paints.
+      final Container rule = tester.widget<Container>(
+        find.descendant(of: dividers.first, matching: find.byType(Container)),
+      );
+      final Border painted =
+          (rule.decoration! as BoxDecoration).border! as Border;
+      expect(
+        painted.bottom.color,
+        theme.colorScheme.outlineVariant,
+        reason: 'the rendered divider resolves the hairline token',
+      );
+      expect(painted.bottom.width, 1, reason: 'a hairline, not a rule');
     });
 
     testWidgets('pins the rule count in the default settings state', (

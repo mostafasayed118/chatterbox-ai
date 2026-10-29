@@ -20,7 +20,7 @@ ButtonStyle? _destructiveButtonStyle(
 ///
 /// Below it the title takes the row's free space and the control stays at its
 /// intrinsic width. At 2.0 the intrinsic width of a dropdown's longest item can
-/// exceed the whole row (Arabic "لغة النظام" at 320dp), and a `Row` cannot
+/// exceed the whole row (Arabic "الإنجليزية" at 320dp), and a `Row` cannot
 /// shrink a non-flexible child.
 const double _kStackControlAtTextScale = 1.5;
 

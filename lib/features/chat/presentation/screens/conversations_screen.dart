@@ -110,6 +110,13 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     });
   }
 
+  /// Starts a blank thread and returns to it. The app bar and the empty state
+  /// share this: both leave the Chats screen for the new conversation.
+  void _startNewChat() {
+    ref.read(chatProvider.notifier).newConversation();
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -130,10 +137,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         actions: <Widget>[
           IconButton(
             tooltip: l10n.newChat,
-            onPressed: () {
-              ref.read(chatProvider.notifier).newConversation();
-              Navigator.of(context).pop();
-            },
+            onPressed: _startNewChat,
             icon: const Icon(Icons.add_comment_outlined),
           ),
         ],
@@ -151,12 +155,9 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
             Expanded(
               child:
                   filtered.isEmpty
-                      ? Center(
-                        child: Text(
-                          hasQuery
-                              ? l10n.noSearchResults
-                              : l10n.noConversations,
-                        ),
+                      ? _ConversationsEmptyState(
+                        hasQuery: hasQuery,
+                        onNewChat: _startNewChat,
                       )
                       : ListView.separated(
                         itemCount: filtered.length,
@@ -185,6 +186,56 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                         },
                       ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The Chats body when the list has nothing to show.
+///
+/// An empty list offers the new-chat action the app bar already exposes; a
+/// search with no matches only explains the miss, because starting a new thread
+/// would discard the query the user is still refining.
+class _ConversationsEmptyState extends StatelessWidget {
+  const _ConversationsEmptyState({
+    required this.hasQuery,
+    required this.onNewChat,
+  });
+
+  final bool hasQuery;
+  final VoidCallback onNewChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final ThemeData theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(
+              hasQuery ? Icons.search_off : Icons.chat_bubble_outline,
+              size: 40,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              hasQuery ? l10n.noSearchResults : l10n.noConversations,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleMedium,
+            ),
+            if (!hasQuery) ...<Widget>[
+              const SizedBox(height: 16),
+              TextButton.icon(
+                onPressed: onNewChat,
+                icon: const Icon(Icons.add_comment_outlined),
+                label: Text(l10n.newChat),
+              ),
+            ],
           ],
         ),
       ),

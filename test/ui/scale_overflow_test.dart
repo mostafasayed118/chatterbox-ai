@@ -31,6 +31,7 @@ import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code_gate.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -638,7 +639,7 @@ Future<void> _recoveryGate(
   final AppLocalizations l10n = _l10nFor(locale);
   expect(find.text(l10n.recoveryCodeTitle), findsOneWidget);
   expect(find.text(l10n.recoveryCodeSaved), findsOneWidget);
-  expect(find.byType(SelectableText), findsOneWidget);
+  expect(find.byType(RecoveryCodeBlock), findsOneWidget);
 }
 
 void main() {

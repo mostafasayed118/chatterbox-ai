@@ -2,6 +2,7 @@ import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -151,23 +152,10 @@ class _RecoveryCodeSetupDialogState
           children: <Widget>[
             Text(l10n.recoveryCodeBody, style: theme.textTheme.bodySmall),
             const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: SelectableText(
-                _code,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  letterSpacing: 1.2,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-              ),
-            ),
+            // The same block the gate shows: whole groups, never split. The
+            // Copy action below is the copy path now that the text is not
+            // selectable.
+            RecoveryCodeBlock(code: _code),
             if (_saved) ...<Widget>[
               const SizedBox(height: 12),
               // A confirmation, not a link: the brand ink would read as

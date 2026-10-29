@@ -7,9 +7,6 @@ class FontSize {
   static const double extraSmall = 13;
   static const double small = 14;
   static const double regular = 15;
-  static const double medium = 16;
-  static const double large = 20;
-  static const double extraLarge = 23;
 }
 
 /// Semantic chat colours, resolved from the active theme.
@@ -367,6 +364,10 @@ ThemeData _buildTheme({
       titleTextStyle: textTheme.titleLarge,
       contentTextStyle: textTheme.bodyMedium,
     ),
+    // The M3 baseline tints a popup menu with the secondary hue, which reads as
+    // a different surface from every other menu-like panel. Pin the token.
+    popupMenuTheme: PopupMenuThemeData(color: scheme.surfaceContainerHighest),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: scheme.surfaceContainerHighest,

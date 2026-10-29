@@ -91,6 +91,14 @@ void _expectComponents(ThemeData theme) {
   expect(dialog.titleTextStyle, text.titleLarge);
   expect(dialog.contentTextStyle, text.bodyMedium);
 
+  // Popup menus carry the same muted panel token as every other menu surface,
+  // not Material's secondary-hue baseline.
+  expect(theme.popupMenuTheme.color, scheme.surfaceContainerHighest);
+
+  // The hairline is a token, not Material's per-brightness default.
+  expect(theme.dividerTheme.color, scheme.outlineVariant);
+  expect(theme.dividerTheme.thickness, 1);
+
   final InputDecorationThemeData input = theme.inputDecorationTheme;
   expect(input.filled, isTrue);
   expect(input.fillColor, scheme.surfaceContainerHighest);

@@ -2,29 +2,10 @@ import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
+import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-/// Four 4-character groups per line.
-///
-/// A group must never break across lines: the code is transcribed by hand, so
-/// the display only wraps after a hyphen. Four groups (19 characters) is the
-/// widest line that still fits a 360dp screen at the code's 16px monospace.
-const int _groupsPerLine = 4;
-
-/// Lays [code] out as [_groupsPerLine] groups per line.
-///
-/// The service groups the canonical code into 4-character blocks, so splitting
-/// on the hyphen keeps every block whole.
-String _displayCode(String code) {
-  final List<String> groups = code.split('-');
-  final List<String> lines = <String>[
-    for (var i = 0; i < groups.length; i += _groupsPerLine)
-      groups.skip(i).take(_groupsPerLine).join('-'),
-  ];
-  return lines.join('\n');
-}
 
 /// Blocks the app until the user saves or explicitly skips a recovery code.
 ///
@@ -141,30 +122,9 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    // The line breaks are for the eye only: the screen reader
-                    // gets the raw code from the label, not the wrapped
-                    // display, so the breaks are never read as characters.
-                    child: Semantics(
-                      label: _code,
-                      child: ExcludeSemantics(
-                        child: SelectableText(
-                          _displayCode(_code),
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            fontFamily: 'monospace',
-                            height: 1.6,
-                            letterSpacing: 2,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
+                  // The code is transcribed by hand: the shared block keeps
+                  // every 4-character group whole at any width or text scale.
+                  RecoveryCodeBlock(code: _code),
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _saving ? null : _save,

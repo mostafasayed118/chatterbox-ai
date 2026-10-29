@@ -12,18 +12,23 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    // The audit's narrowest capture: at 320-333dp the prompt chips wrap to one
+    // per run, and a 120px illustration plus 20px padding pushes the last one
+    // below a 640px viewport. Shrink the art and the frame there, not on the
+    // widths that already fit.
+    final bool narrow = MediaQuery.sizeOf(context).width <= 333;
     final prompts = <String>[
       l10n.emptyPromptOne,
       l10n.emptyPromptTwo,
       l10n.emptyPromptThree,
     ];
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(narrow ? 16 : 20),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Image.asset(AppAssets.onboarding, height: 120),
+            Image.asset(AppAssets.onboarding, height: narrow ? 88 : 120),
             const SizedBox(height: 8),
             Text(
               l10n.emptyTitle,
