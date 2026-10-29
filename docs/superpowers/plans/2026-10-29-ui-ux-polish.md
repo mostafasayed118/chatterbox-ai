@@ -342,6 +342,19 @@ existing test tree convention), plus any layout fixes the probes reveal.
    exposes something outside those files, fix the smallest safe change and
    disclose it.
 3. Record the final count and the exact three sizes in the report.
+4. While these files are open, close the Task 5 minors:
+   - extract `const double kModelPickerMaxWidth = 150;` in `model_picker.dart` and
+     use it for both the picker and the status-chip cap in `home_app_bar.dart`;
+   - pin `didExceedMaxLines == false` for the status label at scale 1.0 (the
+     "Unavailable" label currently has 2px of headroom);
+   - add `runSpacing: 4` to the error-action `Wrap`;
+   - document on `StatusChip` that it requires a bounded width;
+   - assert the app bar exposes the `newChat` / `conversationsTitle` /
+     `settingsTitle` tooltips (the removed theme toggle is currently guarded only
+     by forbidden icons).
+5. Pump the onboarding consent step and the recovery gate once in the dark theme
+   at 360×640 × 1.0 (a smoke pass; the probe above covers both themes' tokens
+   only through code, not rendering).
 
 ---
 
