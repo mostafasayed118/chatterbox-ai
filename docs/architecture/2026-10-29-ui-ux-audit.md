@@ -48,7 +48,10 @@ Severity: **P0** broken, **P1** seriously undermines quality, **P2** polish,
 whole 4-character groups, not the "4 groups per line" the table proposed: the
 groups never split, and the run breaks where the available width decides.
 Finding 18 is implemented — the Chats empty state now carries an icon, the
-empty/search copy, and (when not searching) a new-chat action. Findings 20 and
+empty/search copy, and (when not searching) a new-chat action. Finding 7 is
+closed by giving the brand title the whole app-bar slot at 360dp: the logo left
+the bar and the title no longer ellipsizes there (320dp at large text scales may
+still ellipsize by design). Findings 20 and
 24 remain deferred debt (Settings dirty-state guards and transcript timestamps).
 The error-bubble tint is intentional: it is a tint under the bubble's ink, not
 the `error` role ink.

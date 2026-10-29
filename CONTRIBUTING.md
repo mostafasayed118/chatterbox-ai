@@ -54,9 +54,12 @@ dart format --output=none --set-exit-if-changed lib test
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the full suite must stay green
-(**1020/1020 tests**), and the format gate must be clean — it covers **206 files**
+(**1027/1027 tests**), and the format gate must be clean — it covers **208 files**
 and fails if any file would be reformatted. The boundary test is the reference
 gate for the layer rule below: it fails on any violation and has no exemptions.
+The two fit tests in `test/ui/text_fit_test.dart` load the Flutter SDK's Roboto
+from `bin/cache/artifacts/material_fonts`; run `flutter precache` if that cache is
+missing.
 
 Every layout must survive **320dp** wide at **`textScaler` 2.0** in English and
 Arabic. `test/ui/scale_overflow_test.dart` is the net: it renders the nine probed
