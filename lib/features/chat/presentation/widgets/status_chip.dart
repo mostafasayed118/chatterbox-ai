@@ -22,11 +22,15 @@ class StatusChip extends ConsumerWidget {
       children: <Widget>[
         CircleAvatar(radius: 5, backgroundColor: statusColor),
         const SizedBox(width: 6),
-        Text(
-          connected ? l10n.online : l10n.offline,
-          style: Theme.of(
-            context,
-          ).textTheme.labelMedium!.copyWith(color: statusColor),
+        Flexible(
+          child: Text(
+            connected ? l10n.online : l10n.offline,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium!.copyWith(color: statusColor),
+          ),
         ),
       ],
     );

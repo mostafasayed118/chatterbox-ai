@@ -46,13 +46,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get homeTitle => 'ChatterBox AI';
 
   @override
-  String get online => 'متصل';
+  String get online => 'جاهز';
 
   @override
-  String get offline => 'غير متصل';
+  String get offline => 'غير متاح';
 
   @override
-  String get messageHint => 'اكتب رسالتك هنا';
+  String get messageHint => 'رسالة';
 
   @override
   String get youSaid => 'أنت قلت';
@@ -82,9 +82,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get clearConversation => 'مسح المحادثة';
 
   @override
-  String get toggleDarkMode => 'تبديل الوضع الليلي';
-
-  @override
   String get messageInput => 'حقل كتابة الرسالة';
 
   @override
@@ -112,7 +109,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorNetwork =>
-      'الطلب مفيش يوصل للموديل. اتأكد من الاتصال وجرّب تاني.';
+      'الطلب مش قادر يوصل للموديل. اتأكد من الاتصال وجرّب تاني.';
 
   @override
   String get errorUnauthorized => 'المفتاح مرفوض. راجعه من الإعدادات.';
@@ -180,7 +177,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsApiKey => 'مفتاح River AI';
 
   @override
-  String get settingsApiKeyConfigured => 'تم إعداد مفتاح';
+  String get settingsApiKeyConfigured => 'المفتاح متظبط';
 
   @override
   String get settingsApiKeyMissing => 'لا يوجد مفتاح';
@@ -299,7 +296,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get deleteAllChatsConfirmBody =>
-      'سيتم حذف كل المحادثات المحفوظة. لا يمكن التراجع عن ذلك.';
+      'هيتم حذف كل المحادثات المحفوظة. مش هينفع ترجع تاني.';
 
   @override
   String get deleteAllChatsConfirm => 'حذف الكل';
@@ -315,7 +312,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get newChat => 'محادثة جديدة';
 
   @override
-  String get noConversations => 'لا توجد محادثات بعد';
+  String get noConversations => 'مفيش محادثات لسه';
 
   @override
   String get chatLimitReached =>
@@ -344,7 +341,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reminderToggle => 'تذكير يومي';
 
   @override
-  String get reminderDescription => 'استلم تذكير تجي تحكي مرة في اليوم.';
+  String get reminderDescription => 'تذكير بسيط يفتحلك الشات مرة كل يوم.';
 
   @override
   String get reminderTime => 'وقت التذكير';

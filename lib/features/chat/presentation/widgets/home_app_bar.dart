@@ -55,24 +55,30 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
           icon: const Icon(Icons.settings_outlined),
         ),
       ],
-      bottom: const PreferredSize(
-        preferredSize: Size.fromHeight(46),
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(46),
         child: Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Row(
             children: <Widget>[
-              Icon(Icons.smart_toy_outlined, size: 16),
-              SizedBox(width: 6),
+              const Icon(Icons.smart_toy_outlined, size: 16),
+              const SizedBox(width: 6),
               // The picker caps itself at 150; the Expanded slot keeps the
               // status chip pinned right without letting a 2.0 text scale
               // overflow the 46px row.
-              Expanded(
+              const Expanded(
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: ModelPicker(),
                 ),
               ),
-              StatusChip(),
+              // The chip may use at most the same 150px budget as the picker.
+              // Bounding it is what lets the label ellipsize instead of
+              // pushing the row past the 46px band at large text scales.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: const StatusChip(),
+              ),
             ],
           ),
         ),

@@ -100,4 +100,108 @@ void main() {
       expect(fake.calls, hasLength(2));
     });
   });
+
+  group('feedback: error actions', () {
+    testWidgets('a missing key offers Settings beside Retry, without side '
+        'effects', (WidgetTester tester) async {
+      final FakeAiService fake = FakeAiService(
+        models: FakeAiService.widgetModels,
+        error: const AiException(AiErrorType.notConfigured, 'no key'),
+      );
+      await pumpHomeScreen(tester, fake);
+
+      await sendMessage(tester, 'hello');
+      await settle(tester);
+
+      expect(find.text(enL10n.errorNotConfigured), findsOneWidget);
+      expect(find.text(enL10n.retry), findsOneWidget);
+      expect(find.text(enL10n.openSettings), findsOneWidget);
+
+      final Size target = tester.getSize(
+        find.widgetWithText(TextButton, enL10n.openSettings),
+      );
+      expect(
+        target.width,
+        greaterThanOrEqualTo(48),
+        reason: 'the settings action needs a 48dp target',
+      );
+      expect(target.height, greaterThanOrEqualTo(48));
+
+      await tester.tap(find.text(enL10n.openSettings));
+      await tester.pumpAndSettle();
+      expect(find.text('settings screen'), findsOneWidget);
+
+      // Navigating away must not touch the thread.
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      expect(find.text(enL10n.errorNotConfigured), findsOneWidget);
+      expect(find.text(enL10n.retry), findsOneWidget);
+      expect(fake.calls, hasLength(1));
+    });
+
+    testWidgets('a rejected key also offers Settings', (
+      WidgetTester tester,
+    ) async {
+      final FakeAiService fake = FakeAiService(
+        models: FakeAiService.widgetModels,
+        error: const AiException(AiErrorType.unauthorized, 'rejected'),
+      );
+      await pumpHomeScreen(tester, fake);
+
+      await sendMessage(tester, 'hello');
+      await settle(tester);
+
+      expect(find.text(enL10n.errorUnauthorized), findsOneWidget);
+      expect(find.text(enL10n.openSettings), findsOneWidget);
+    });
+
+    testWidgets('a network failure keeps only Retry', (
+      WidgetTester tester,
+    ) async {
+      final FakeAiService fake = FakeAiService(
+        models: FakeAiService.widgetModels,
+        error: const AiException(AiErrorType.network, 'offline'),
+      );
+      await pumpHomeScreen(tester, fake);
+
+      await sendMessage(tester, 'hello');
+      await settle(tester);
+
+      expect(find.text(enL10n.errorNetwork), findsOneWidget);
+      expect(find.text(enL10n.retry), findsOneWidget);
+      expect(
+        find.text(enL10n.openSettings),
+        findsNothing,
+        reason: 'Settings cannot fix a network failure',
+      );
+    });
+
+    testWidgets('the error actions hold at 320dp and a 2.0 text scale', (
+      WidgetTester tester,
+    ) async {
+      final FakeAiService fake = FakeAiService(
+        models: FakeAiService.widgetModels,
+        error: const AiException(AiErrorType.unauthorized, 'rejected'),
+      );
+      await pumpHomeScreen(
+        tester,
+        fake,
+        size: const Size(320, 640),
+        textScaler: 2,
+      );
+
+      await sendMessage(tester, 'hello');
+      await settle(tester);
+
+      expect(
+        MediaQuery.textScalerOf(
+          tester.element(find.text(enL10n.errorUnauthorized)),
+        ).scale(10),
+        20,
+        reason: 'the pump must actually apply the 2.0 text scale',
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(enL10n.openSettings), findsOneWidget);
+    });
+  });
 }

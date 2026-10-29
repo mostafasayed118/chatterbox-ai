@@ -173,19 +173,19 @@ abstract class AppLocalizations {
   /// No description provided for @online.
   ///
   /// In en, this message translates to:
-  /// **'Online'**
+  /// **'Ready'**
   String get online;
 
   /// No description provided for @offline.
   ///
   /// In en, this message translates to:
-  /// **'Offline'**
+  /// **'Unavailable'**
   String get offline;
 
   /// No description provided for @messageHint.
   ///
   /// In en, this message translates to:
-  /// **'Write your message here'**
+  /// **'Message'**
   String get messageHint;
 
   /// No description provided for @youSaid.
@@ -241,12 +241,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clear conversation'**
   String get clearConversation;
-
-  /// No description provided for @toggleDarkMode.
-  ///
-  /// In en, this message translates to:
-  /// **'Toggle dark mode'**
-  String get toggleDarkMode;
 
   /// No description provided for @messageInput.
   ///

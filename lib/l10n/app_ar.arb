@@ -15,9 +15,9 @@
   "done": "تم",
 
   "homeTitle": "ChatterBox AI",
-  "online": "متصل",
-  "offline": "غير متصل",
-  "messageHint": "اكتب رسالتك هنا",
+  "online": "جاهز",
+  "offline": "غير متاح",
+  "messageHint": "رسالة",
   "youSaid": "أنت قلت",
   "aiSaid": "المساعد الذكي قال",
   "errorLabel": "خطأ",
@@ -27,7 +27,6 @@
   "copyFailed": "تعذّر النسخ إلى الحافظة.",
   "sendMessage": "إرسال الرسالة",
   "clearConversation": "مسح المحادثة",
-  "toggleDarkMode": "تبديل الوضع الليلي",
   "messageInput": "حقل كتابة الرسالة",
 
   "emptyTitle": "ابدأ محادثة",
@@ -38,7 +37,7 @@
 
   "errorUnknown": "حصل خطأ أثناء التواصل مع الموديل. جرّب تاني.",
   "errorNotConfigured": "مفيش مفتاح API مضبوط. ضيف مفتاح River AI من الإعدادات.",
-  "errorNetwork": "الطلب مفيش يوصل للموديل. اتأكد من الاتصال وجرّب تاني.",
+  "errorNetwork": "الطلب مش قادر يوصل للموديل. اتأكد من الاتصال وجرّب تاني.",
   "errorUnauthorized": "المفتاح مرفوض. راجعه من الإعدادات.",
   "errorRateLimited": "طلبات كتير أوي. استنى شوية وجرّب تاني.",
   "errorInvalidRequest": "الموديل رفض الطلب ده. جرّب صياغة تانية.",
@@ -63,7 +62,7 @@
 
   "settingsTitle": "الإعدادات",
   "settingsApiKey": "مفتاح River AI",
-  "settingsApiKeyConfigured": "تم إعداد مفتاح",
+  "settingsApiKeyConfigured": "المفتاح متظبط",
   "settingsApiKeyMissing": "لا يوجد مفتاح",
   "settingsSave": "حفظ",
   "settingsClearKey": "حذف المفتاح",
@@ -114,13 +113,13 @@
   "languageArabic": "العربية",
   "settingsClearAllChats": "مسح كل المحادثات",
   "deleteAllChatsConfirmTitle": "حذف كل المحادثات؟",
-  "deleteAllChatsConfirmBody": "سيتم حذف كل المحادثات المحفوظة. لا يمكن التراجع عن ذلك.",
+  "deleteAllChatsConfirmBody": "هيتم حذف كل المحادثات المحفوظة. مش هينفع ترجع تاني.",
   "deleteAllChatsConfirm": "حذف الكل",
   "settingsSecurityNote": "المفتاح المحفوظ على الجهاز ممكن يتفك منه: بيحفظ في تخزين آمن على الجهاز ده بس. في نسخ المتجر، وجّه رابط الخادم على بروكسي بيحتفظ بالمفتاح في السيرفر.",
 
   "conversationsTitle": "المحادثات",
   "newChat": "محادثة جديدة",
-  "noConversations": "لا توجد محادثات بعد",
+  "noConversations": "مفيش محادثات لسه",
   "chatLimitReached": "وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.",
   "deleteConversation": "حذف المحادثة",
   "renameConversation": "إعادة تسمية المحادثة",
@@ -130,7 +129,7 @@
   "conversationUntitled": "محادثة جديدة",
 
   "reminderToggle": "تذكير يومي",
-  "reminderDescription": "استلم تذكير تجي تحكي مرة في اليوم.",
+  "reminderDescription": "تذكير بسيط يفتحلك الشات مرة كل يوم.",
   "reminderTime": "وقت التذكير",
   "notificationPermissionDenied": "الإشعارات متوقفة. فعّلها من إعدادات النظام عشان توصلك التذكيرات.",
 

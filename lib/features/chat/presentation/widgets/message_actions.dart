@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart'
     show kMaxComposerChars;
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -55,6 +56,27 @@ class RegenerateButton extends StatelessWidget {
       icon: Icons.autorenew_rounded,
       foreground: foreground,
       onPressed: onPressed,
+    );
+  }
+}
+
+/// Opens Settings for the errors the user can actually fix there.
+class OpenSettingsButton extends StatelessWidget {
+  const OpenSettingsButton({super.key, required this.foreground});
+
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),
+      icon: const Icon(Icons.settings_outlined, size: 16),
+      label: Text(AppLocalizations.of(context).openSettings),
+      style: TextButton.styleFrom(
+        foregroundColor: foreground,
+        // 48x48 minimum tap target (house rule).
+        minimumSize: const Size(48, 48),
+      ),
     );
   }
 }

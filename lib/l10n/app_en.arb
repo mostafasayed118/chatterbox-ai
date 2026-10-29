@@ -15,9 +15,9 @@
   "done": "Done",
 
   "homeTitle": "ChatterBox AI",
-  "online": "Online",
-  "offline": "Offline",
-  "messageHint": "Write your message here",
+  "online": "Ready",
+  "offline": "Unavailable",
+  "messageHint": "Message",
   "youSaid": "You said",
   "aiSaid": "AI said",
   "errorLabel": "Error",
@@ -27,7 +27,6 @@
   "copyFailed": "Couldn't copy to the clipboard.",
   "sendMessage": "Send message",
   "clearConversation": "Clear conversation",
-  "toggleDarkMode": "Toggle dark mode",
   "messageInput": "Message input",
 
   "emptyTitle": "Start a conversation",

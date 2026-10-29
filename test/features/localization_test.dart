@@ -131,6 +131,34 @@ void main() {
       keys('lib/l10n/app_en.arb'),
       reason: 'EN and AR must always carry the same keys',
     );
+    expect(
+      keys('lib/l10n/app_en.arb'),
+      isNot(contains('toggleDarkMode')),
+      reason: 'the app-bar theme toggle is gone, so its string is gone too',
+    );
+  });
+
+  test('the polish copy is pinned in both locales', () {
+    final AppLocalizationsEn en = AppLocalizationsEn();
+    final AppLocalizationsAr ar = AppLocalizationsAr();
+
+    expect(en.messageHint, 'Message');
+    expect(ar.messageHint, 'رسالة');
+    expect(en.online, 'Ready');
+    expect(ar.online, 'جاهز');
+    expect(en.offline, 'Unavailable');
+    expect(ar.offline, 'غير متاح');
+    expect(ar.reminderDescription, 'تذكير بسيط يفتحلك الشات مرة كل يوم.');
+    expect(
+      ar.errorNetwork,
+      'الطلب مش قادر يوصل للموديل. اتأكد من الاتصال وجرّب تاني.',
+    );
+    expect(ar.settingsApiKeyConfigured, 'المفتاح متظبط');
+    expect(ar.noConversations, 'مفيش محادثات لسه');
+    expect(
+      ar.deleteAllChatsConfirmBody,
+      'هيتم حذف كل المحادثات المحفوظة. مش هينفع ترجع تاني.',
+    );
   });
 
   test('the model capability labels are localized in both locales', () {

@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/status_chip.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,39 @@ Future<void> _pumpChip(WidgetTester tester, FakeAiService fake) async {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: StatusChip()),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
+Future<void> _pumpAppBar(
+  WidgetTester tester,
+  ProviderContainer container, {
+  required Size size,
+  required Locale locale,
+  required double textScaler,
+}) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: locale,
+        theme: lightModeTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder:
+            (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScaler)),
+              child: child!,
+            ),
+        home: const Scaffold(appBar: HomeAppBar()),
       ),
     ),
   );
@@ -53,5 +87,42 @@ void main() {
       ),
       reason: 'the chip is a label, sized by the labelMedium role',
     );
+  });
+
+  testWidgets('the app bar survives the longest status label at 320dp', (
+    tester,
+  ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    // An empty model list is the offline state, which carries the longest
+    // label ("Unavailable" / "غير متاح").
+    final ProviderContainer container = await buildChatContainer(
+      fake: FakeAiService(models: const <AiModel>[]),
+    );
+
+    for (final Locale locale in const <Locale>[Locale('en'), Locale('ar')]) {
+      for (final Size size in const <Size>[Size(320, 640), Size(360, 640)]) {
+        for (final double scale in const <double>[1, 2]) {
+          await _pumpAppBar(
+            tester,
+            container,
+            size: size,
+            locale: locale,
+            textScaler: scale,
+          );
+
+          expect(
+            tester.takeException(),
+            isNull,
+            reason: '${locale.languageCode} at $size with text scale $scale',
+          );
+          final String label =
+              locale.languageCode == 'ar' ? arL10n.offline : enL10n.offline;
+          final Text text = tester.widget<Text>(find.text(label));
+          expect(text.maxLines, 1);
+          expect(text.overflow, TextOverflow.ellipsis);
+        }
+      }
+    }
   });
 }

@@ -340,6 +340,9 @@ class _WebEncryptionGateState extends State<WebEncryptionGate> {
                 ),
                 TextButton(
                   onPressed: () => Navigator.of(dialogContext).pop(true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(dialogContext).colorScheme.error,
+                  ),
                   child: Text(l10n.deleteAllChatsConfirm),
                 ),
               ],

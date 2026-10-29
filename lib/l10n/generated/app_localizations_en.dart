@@ -46,13 +46,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTitle => 'ChatterBox AI';
 
   @override
-  String get online => 'Online';
+  String get online => 'Ready';
 
   @override
-  String get offline => 'Offline';
+  String get offline => 'Unavailable';
 
   @override
-  String get messageHint => 'Write your message here';
+  String get messageHint => 'Message';
 
   @override
   String get youSaid => 'You said';
@@ -80,9 +80,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearConversation => 'Clear conversation';
-
-  @override
-  String get toggleDarkMode => 'Toggle dark mode';
 
   @override
   String get messageInput => 'Message input';

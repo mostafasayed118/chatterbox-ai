@@ -22,6 +22,7 @@ Future<SharedPreferences> pumpHomeScreen(
   WidgetTester tester,
   FakeAiService fake, {
   Size size = const Size(1000, 1200),
+  double textScaler = 1,
 }) async {
   // The default 800x600 test surface is shorter than any phone, and the
   // empty state of the screen does not fit into it.
@@ -46,6 +47,13 @@ Future<SharedPreferences> pumpHomeScreen(
         darkTheme: darkModeTheme,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
+        builder:
+            (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: TextScaler.linear(textScaler)),
+              child: child!,
+            ),
         routes: <String, WidgetBuilder>{
           AppRoutes.onboarding:
               (_) => const Scaffold(body: Text('onboarding screen')),

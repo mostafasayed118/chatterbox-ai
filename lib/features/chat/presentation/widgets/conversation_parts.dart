@@ -35,6 +35,7 @@ Future<bool> confirmDeleteConversation(BuildContext context) async {
     context: context,
     builder:
         (dialogContext) => AlertDialog(
+          title: Text(l10n.deleteConversation),
           content: Text(l10n.deleteConversationConfirm),
           actions: <Widget>[
             TextButton(
@@ -43,6 +44,9 @@ Future<bool> confirmDeleteConversation(BuildContext context) async {
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
               child: Text(l10n.deleteConversation),
             ),
           ],

@@ -88,4 +88,52 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
     expect(container.read(persistenceStatusProvider), 1);
   });
+
+  testWidgets('the delete dialog is titled and its confirm is error-red', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpScreen(tester, container);
+
+    await tester.tap(
+      find.byWidgetPredicate((Widget widget) => widget is PopupMenuButton),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(enL10n.deleteConversation));
+    await tester.pumpAndSettle();
+
+    final AlertDialog dialog = tester.widget<AlertDialog>(
+      find.byType(AlertDialog),
+    );
+    expect(
+      (dialog.title! as Text).data,
+      enL10n.deleteConversation,
+      reason: 'a destructive dialog names the action it confirms',
+    );
+
+    final TextButton confirm = tester.widget<TextButton>(
+      find.widgetWithText(TextButton, enL10n.deleteConversation),
+    );
+    final ColorScheme colors =
+        Theme.of(tester.element(find.byType(AlertDialog))).colorScheme;
+    expect(
+      confirm.style!.foregroundColor!.resolve(<WidgetState>{}),
+      colors.error,
+      reason: 'the destructive confirm is painted with the error role',
+    );
+  });
 }

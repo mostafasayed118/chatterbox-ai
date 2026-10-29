@@ -158,11 +158,8 @@ void main() {
 
       expect(find.byTooltip(enL10n.newChat), findsOneWidget);
       expect(find.byIcon(Icons.add_comment_outlined), findsOneWidget);
-      expect(
-        find.byTooltip(enL10n.toggleDarkMode),
-        findsNothing,
-        reason: 'the theme picker lives in Settings now',
-      );
+      // The theme picker lives in Settings now, and the toggle string is gone
+      // from the ARBs entirely, so only the icons can be asserted.
       expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);
       expect(find.byIcon(Icons.light_mode_outlined), findsNothing);
     });

@@ -131,7 +131,19 @@ class MessageBubble extends StatelessWidget {
                 ],
               ),
             if (message.isError && isLastAssistant)
-              RetryButton(foreground: foreground),
+              // Settings is where a missing or rejected key gets fixed, so
+              // those failures offer it beside Retry. Any other failure keeps
+              // the single retry action.
+              Wrap(
+                spacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  RetryButton(foreground: foreground),
+                  if (message.errorCode == ChatErrorCode.notConfigured ||
+                      message.errorCode == ChatErrorCode.unauthorized)
+                    OpenSettingsButton(foreground: foreground),
+                ],
+              ),
             // Editing is only offered when it can actually run: while a
             // request holds the slot the control would be a disabled decoration
             // that widens an outgoing bubble.

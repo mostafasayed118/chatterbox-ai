@@ -23,6 +23,9 @@ class ChatDataTile extends ConsumerWidget {
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
               child: Text(dialogL10n.deleteAllChatsConfirm),
             ),
           ],
