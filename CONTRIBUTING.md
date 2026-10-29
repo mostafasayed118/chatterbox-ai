@@ -38,14 +38,15 @@ flutter test
 
 ## Gates
 
-Run all four before you open a pull request. CI runs the analyzer, the full suite
-and the format check; the boundary test is covered inside `flutter test` rather
-than as its own CI step.
+Run all five before you open a pull request. CI runs the analyzer, the full suite
+and the format check; the boundary test and the scale sweep are covered inside
+`flutter test` rather than as their own CI steps.
 
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
 flutter test test/architecture/layer_boundaries_test.dart
+flutter test test/ui/scale_overflow_test.dart
 dart format --output=none --set-exit-if-changed lib test
 ```
 
@@ -53,9 +54,16 @@ dart format --output=none --set-exit-if-changed lib test
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the full suite must stay green
-(**946/946 tests**), and the format gate must be clean — it covers **200 files**
+(**1020/1020 tests**), and the format gate must be clean — it covers **206 files**
 and fails if any file would be reformatted. The boundary test is the reference
 gate for the layer rule below: it fails on any violation and has no exemptions.
+
+Every layout must survive **320dp** wide at **`textScaler` 2.0** in English and
+Arabic. `test/ui/scale_overflow_test.dart` is the net: it renders the nine probed
+surfaces at 320×640, 360×640 and 360×780 in both locales at scale 1.0 and 2.0, and
+fails on any thrown exception, a `RenderFlex` overflow in particular; primary-action
+visibility is pinned by the per-surface tests. An overflow there is a bug, not a
+rough edge.
 
 ## Code conventions
 
