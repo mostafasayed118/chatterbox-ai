@@ -18,7 +18,7 @@ Severity: **P0** broken, **P1** seriously undermines quality, **P2** polish,
 |---|-----|--------|---------|-----|
 | 1 | P0 | Settings → Chat recovery | At 360dp the row collapses: title wraps per word ("Chat / recov / ery"), subtitle into six fragments, trailing "Replace recovery code" clipped. Same in Arabic. `recovery_code_tile.dart:42-63` | Lay the tile out as a column; action below the text |
 | 2 | P0 | Onboarding → key step | "Save key and continue" is cut in half; `SizedBox(height: 50)` cannot grow. `onboarding_screen.dart:354-361` | Remove fixed heights; size CTAs from content |
-| 3 | P1 | App-wide | `bodyLarge` 20/w800 is Material's input text, list-tile title and dialog content; no `titleMedium`/`labelLarge`. Base URL clips to `https://api.river.ai/` at 20px bold; chat rows read as blue headings. `app_theme.dart:279-295` | Five-role TextTheme + `listTileTheme`/`dialogTheme`/`inputDecorationTheme` |
+| 3 | P1 | App-wide | `bodyLarge` 20/w800 is Material's input text, list-tile title and dialog content; no `titleMedium`/`labelLarge`. Base URL clips to `https://api.river.ai/` at 20px bold; chat rows read as blue headings. `app_theme.dart:279-295` | Eight-role TextTheme + `listTileTheme`/`dialogTheme`/`inputDecorationTheme` |
 | 4 | P1 | Settings | `secondaryContainer` resolves to `secondary` = white → selected segment invisible in light, a white slab in dark. `app_theme.dart:274-278` | Fill the scheme roles explicitly |
 | 5 | P1 | Settings | "1024" wraps to "102 / 4" in the 4-segment control at 360dp. `settings_sections.dart:237-245` | Replace with a compact dropdown |
 | 6 | P1 | Dark theme | `bodySmall` is pure white → secondary text as bright as titles. `app_theme.dart:329-333` | Muted `onSurfaceVariant` token in both themes |

@@ -172,10 +172,13 @@ Or skip both: open **Settings** in the app and paste the key there.
 flutter analyze --no-pub
 flutter test --no-pub
 flutter test test/architecture/layer_boundaries_test.dart
+flutter test test/ui/scale_overflow_test.dart
 dart format --output=none --set-exit-if-changed lib test
 ```
 
-Measured at the layered-architecture close-out (2026-10-28): **0 analyzer issues**, **946/946 tests passing**, and the format check covers **200 files with 0 changed**.
+Measured at the ui/ux close-out (2026-10-29): **0 analyzer issues**, **1016/1016 tests passing**, and the format check covers **205 files with 0 changed**.
+
+Every layout must survive **320dp** wide at **`textScaler` 2.0** in English and Arabic. `test/ui/scale_overflow_test.dart` is the net: it renders each surface at 320×640, 360×640 and 360×780 in both locales at scale 1.0 and 2.0, and fails on a `RenderFlex` overflow or a control pushed past the viewport. An overflow there is a bug, not a rough edge.
 
 ## Project structure
 
@@ -223,6 +226,15 @@ lib/
 ```
 
 State management: **Riverpod** (`ProviderScope` + `Notifier`/`FutureProvider`). Navigation: imperative `Navigator` with route constants in `lib/core/routing/routes.dart`.
+
+### Design tokens
+
+The theme lives in `lib/core/presentation/theme/`: `app_theme.dart` builds one `ThemeData` per brightness from a single `ColorScheme` — every component theme is derived from that scheme, so a role cannot drift — and registers a `ChatPalette` extension for the chat-specific surfaces (bubbles, composer, reasoning block, status dots). `app_colors.dart` holds the raw palette and the `AppRadius` scale; `theme_notifier.dart` persists the light/dark choice.
+
+- **Radii** — `AppRadius` is the corner scale: `sm` 12, `md` 14, `card` 16, `bubble` 20, `pill` 30. Text fields take `md`, cards and dialogs `card`, message bubbles `bubble`, buttons the `pill`. The 8dp radius on fenced code blocks is markdown chrome, not part of the scale.
+- **Type** — eight roles: `headlineSmall`, `titleLarge`, `titleMedium`, `bodyLarge`, `bodyMedium`, `bodySmall`, `labelLarge`, `labelMedium`. `bodySmall` and `labelMedium` carry the muted `onSurfaceVariant` ink, the rest read `onSurface`. Text that sits outside the roles (markdown prose and code) takes its size from `FontSize`.
+- **Colour** — widgets read `Theme.of(context).textTheme`, `Theme.of(context).colorScheme` and `Theme.of(context).extension<ChatPalette>()`; literal sizes and colours belong in the theme. `AppColors` is the raw palette that feeds it, not a widget-facing API, because a widget that hard-codes a `Color` cannot follow the brightness switch or the contrast check.
+- **`primaryText`** — brand ink is split by brightness. Dark uses `colorScheme.primary` (`#8FA9FF`); light uses `AppColors.primaryTextLight` (`#2A57D8`), because `primary` (`#3369FF`) is only 4.15:1 on the muted light surface and fails AA for text, while `primaryTextLight` clears 4.5:1. `primary` fills; `primaryTextLight` is never a fill.
 
 ## Web hosting
 
