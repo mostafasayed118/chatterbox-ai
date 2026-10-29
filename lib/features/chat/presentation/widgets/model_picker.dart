@@ -7,6 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
+/// Width budget the app bar gives the model control and the status chip.
+///
+/// One number for both halves of the row: the row still fits a 320dp screen at
+/// `textScaler` 2.0, and the two controls stay visually balanced.
+const double kModelPickerMaxWidth = 150;
+
 /// App-bar control that lets the user pick which model answers the chat.
 class ModelPicker extends ConsumerWidget {
   const ModelPicker({super.key});
@@ -123,7 +129,7 @@ class _ModelDropdown extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return DropdownButtonHideUnderline(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 150),
+        constraints: const BoxConstraints(maxWidth: kModelPickerMaxWidth),
         child: DropdownButton<String>(
           value: value,
           isDense: true,

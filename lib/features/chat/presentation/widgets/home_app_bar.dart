@@ -76,7 +76,9 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
               // Bounding it is what lets the label ellipsize instead of
               // pushing the row past the 46px band at large text scales.
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 150),
+                constraints: const BoxConstraints(
+                  maxWidth: kModelPickerMaxWidth,
+                ),
                 child: const StatusChip(),
               ),
             ],

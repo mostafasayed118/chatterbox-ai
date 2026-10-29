@@ -136,6 +136,9 @@ class MessageBubble extends StatelessWidget {
               // the single retry action.
               Wrap(
                 spacing: 4,
+                // The two actions stack at 320dp x 2.0; without a run gap the
+                // second row touches the first.
+                runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
                   RetryButton(foreground: foreground),

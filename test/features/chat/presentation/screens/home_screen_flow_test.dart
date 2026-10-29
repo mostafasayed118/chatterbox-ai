@@ -158,6 +158,10 @@ void main() {
 
       expect(find.byTooltip(enL10n.newChat), findsOneWidget);
       expect(find.byIcon(Icons.add_comment_outlined), findsOneWidget);
+      // Every remaining action must stay reachable by name, not just by icon:
+      // the removed theme toggle was guarded only by forbidden icons.
+      expect(find.byTooltip(enL10n.conversationsTitle), findsOneWidget);
+      expect(find.byTooltip(enL10n.settingsTitle), findsOneWidget);
       // The theme picker lives in Settings now, and the toggle string is gone
       // from the ARBs entirely, so only the icons can be asserted.
       expect(find.byIcon(Icons.dark_mode_outlined), findsNothing);

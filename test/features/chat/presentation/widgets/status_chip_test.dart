@@ -4,6 +4,7 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart
 import 'package:chat_ai_app/features/chat/presentation/widgets/status_chip.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -121,6 +122,18 @@ void main() {
           final Text text = tester.widget<Text>(find.text(label));
           expect(text.maxLines, 1);
           expect(text.overflow, TextOverflow.ellipsis);
+          if (scale == 1) {
+            // "Unavailable" fits the 150px cap with ~2px to spare. This pins
+            // that it is *not* already ellipsised at the normal scale: the
+            // ellipsis is the large-text escape hatch, not the default look.
+            final RenderParagraph paragraph = tester
+                .renderObject<RenderParagraph>(find.text(label));
+            expect(
+              paragraph.didExceedMaxLines,
+              isFalse,
+              reason: 'the status label must not ellipsise at 1.0',
+            );
+          }
         }
       }
     }

@@ -5,6 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Connection indicator beside the model picker.
+///
+/// Requires a bounded width. The label is one line with an ellipsis, so it can
+/// only shrink below its intrinsic width when the parent caps it; the app bar
+/// does that with `kModelPickerMaxWidth`. Unbounded, a long localized label
+/// ("Unavailable" / "غير متاح") overflows the 46dp model row at large text
+/// scales instead of ellipsising.
 class StatusChip extends ConsumerWidget {
   const StatusChip({super.key});
 
