@@ -22,6 +22,8 @@ import 'package:chat_ai_app/features/chat/presentation/screens/conversations_scr
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_actions.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/retry_button.dart';
 import 'package:chat_ai_app/features/notifications/data/prefs_reminder_store.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
@@ -50,6 +52,16 @@ const List<Size> _sizes = <Size>[
 
 /// The normal scale plus the accessibility worst case.
 const List<double> _scales = <double>[1, 2];
+
+/// Both shipped locales.
+///
+/// The app is Arabic-first, so an en-only matrix would let an RTL or
+/// long-Arabic-string overflow ship green.
+const List<Locale> _locales = <Locale>[Locale('en'), Locale('ar')];
+
+/// The strings of the locale under test, for the surface assertions.
+AppLocalizations _l10nFor(Locale locale) =>
+    locale.languageCode == 'ar' ? arL10n : enL10n;
 
 class _FakeClipboard implements ClipboardService {
   @override
@@ -82,6 +94,11 @@ class _StubRecoveryService implements RecoveryService {
 ///
 /// The repository always seeds a fresh thread, so the "no conversations yet"
 /// branch of the list is only reachable through a state that has none.
+///
+/// `ChatNotifier`'s `late` fields (`_repository`, `_streamingAnswers`) are
+/// initialised in `build()`, which this override skips — deliberately, since
+/// the probe only reads the state. Calling any notifier method on this
+/// instance would fail in the notifier rather than anywhere in the widget.
 class _EmptyChatNotifier extends ChatNotifier {
   @override
   ChatState build() => const ChatState();
@@ -97,8 +114,8 @@ Uint8List _cipherKey() =>
 /// key-step probe would start from the wrong screen.
 int _pumpSerial = 0;
 
-/// Pumps [home] at [size] with [scale] and the provider stack the real app
-/// boots with, minus every network and platform port.
+/// Pumps [home] at [size] with [scale] in [locale] and the provider stack the
+/// real app boots with, minus every network and platform port.
 ///
 /// Never touches the network: the AI backend, clipboard and notification
 /// platform are fakes, and preferences are in-memory.
@@ -106,6 +123,7 @@ Future<void> _pumpSurface(
   WidgetTester tester, {
   required Size size,
   required double scale,
+  required Locale locale,
   required Widget home,
   ThemeData? theme,
   FakeAiService? fake,
@@ -152,7 +170,7 @@ Future<void> _pumpSurface(
       child: MaterialApp(
         key: ValueKey<int>(_pumpSerial++),
         theme: theme ?? lightModeTheme,
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder:
@@ -182,42 +200,58 @@ Future<void> _sendMessage(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
-/// Runs [pump] for every size/scale pair and fails with the pair in the
-/// message, so a break names the surface and the viewport it broke on.
+/// Runs [pump] for every size/scale/locale cell and fails with the cell in the
+/// message, so a break names the surface, the viewport and the locale it broke
+/// on.
 Future<void> _runMatrix(
   WidgetTester tester,
   String surface,
-  Future<void> Function(WidgetTester tester, Size size, double scale) pump,
+  Future<void> Function(
+    WidgetTester tester,
+    Size size,
+    double scale,
+    Locale locale,
+  )
+  pump,
 ) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
   for (final Size size in _sizes) {
     for (final double scale in _scales) {
-      await pump(tester, size, scale);
-      // The riverpod scheduler fires its refresh on a zero-duration timer, and
-      // an unfired timer is itself a test failure at teardown.
-      await tester.pump(const Duration(milliseconds: 1));
-      await tester.pump();
-      expect(
-        tester.takeException(),
-        isNull,
-        reason:
-            '$surface overflows at ${size.width.round()}x'
-            '${size.height.round()} (text scale $scale)',
-      );
+      for (final Locale locale in _locales) {
+        await pump(tester, size, scale, locale);
+        // The riverpod scheduler fires its refresh on a zero-duration timer,
+        // and an unfired timer is itself a test failure at teardown.
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason:
+              '$surface overflows at ${size.width.round()}x'
+              '${size.height.round()} (text scale $scale, '
+              '${locale.languageCode})',
+        );
+      }
     }
   }
 }
 
-Future<void> _homeEmpty(WidgetTester tester, Size size, double scale) async {
+Future<void> _homeEmpty(
+  WidgetTester tester,
+  Size size,
+  double scale,
+  Locale locale,
+) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     home: const HomeScreen(),
   );
   // The surface really is the empty state.
-  expect(find.text(enL10n.emptyTitle), findsOneWidget);
+  expect(find.text(_l10nFor(locale).emptyTitle), findsOneWidget);
   expect(find.byType(ActionChip), findsNWidgets(3));
 }
 
@@ -225,11 +259,13 @@ Future<void> _homeWithUserMessage(
   WidgetTester tester,
   Size size,
   double scale,
+  Locale locale,
 ) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     overrides: <Override>[
       initialChatSnapshotProvider.overrideWithValue((
         conversations: <Conversation>[
@@ -257,6 +293,7 @@ Future<void> _homeWithKeyError(
   WidgetTester tester,
   Size size,
   double scale,
+  Locale locale,
 ) async {
   final FakeAiService fake = FakeAiService(
     models: FakeAiService.widgetModels,
@@ -266,37 +303,69 @@ Future<void> _homeWithKeyError(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     fake: fake,
     home: const HomeScreen(),
   );
   await _sendMessage(tester, 'hello');
 
+  final AppLocalizations l10n = _l10nFor(locale);
   // Both fixes this state offers are rendered: Retry and Open settings.
-  expect(find.text(enL10n.errorNotConfigured), findsOneWidget);
-  expect(find.text(enL10n.retry), findsOneWidget);
-  expect(find.text(enL10n.openSettings), findsOneWidget);
+  expect(find.text(l10n.errorNotConfigured), findsOneWidget);
+  expect(find.text(l10n.retry), findsOneWidget);
+  expect(find.text(l10n.openSettings), findsOneWidget);
+
+  // At 320dp x 2.0 the two actions no longer fit on one run, so the Wrap's
+  // runSpacing is what keeps them apart. A revert to runSpacing: 0 puts the
+  // second button's top exactly on the first one's bottom and fails here.
+  if (size.width == 320 && scale == 2) {
+    final Rect retry = tester.getRect(find.byType(RetryButton));
+    final Rect openSettings = tester.getRect(find.byType(OpenSettingsButton));
+    expect(
+      openSettings.top,
+      greaterThanOrEqualTo(retry.bottom),
+      reason:
+          'the error actions must stack at 320dp x 2.0 '
+          '(${locale.languageCode})',
+    );
+    expect(
+      openSettings.top - retry.bottom,
+      greaterThanOrEqualTo(4),
+      reason:
+          'the stacked error actions need the Wrap runSpacing gap at '
+          '320dp x 2.0 (${locale.languageCode})',
+    );
+  }
 }
 
-Future<void> _chatsEmpty(WidgetTester tester, Size size, double scale) async {
+Future<void> _chatsEmpty(
+  WidgetTester tester,
+  Size size,
+  double scale,
+  Locale locale,
+) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     overrides: <Override>[chatProvider.overrideWith(_EmptyChatNotifier.new)],
     home: const ConversationsScreen(),
   );
-  expect(find.text(enL10n.noConversations), findsOneWidget);
+  expect(find.text(_l10nFor(locale).noConversations), findsOneWidget);
 }
 
 Future<void> _chatsWithTwoRows(
   WidgetTester tester,
   Size size,
   double scale,
+  Locale locale,
 ) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     overrides: <Override>[
       initialChatSnapshotProvider.overrideWithValue((
         conversations: <Conversation>[
@@ -326,11 +395,17 @@ Future<void> _chatsWithTwoRows(
   expect(find.byType(ListTile), findsNWidgets(2));
 }
 
-Future<void> _settings(WidgetTester tester, Size size, double scale) async {
+Future<void> _settings(
+  WidgetTester tester,
+  Size size,
+  double scale,
+  Locale locale,
+) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     home: const SettingsScreen(
       headerTiles: <Widget>[ChatMigrationTile()],
       extraTiles: <Widget>[
@@ -340,6 +415,50 @@ Future<void> _settings(WidgetTester tester, Size size, double scale) async {
       ],
     ),
   );
+
+  // Prove the probe walks the composition it claims to walk: a tile that
+  // started returning `SizedBox.shrink()` would otherwise leave this cell
+  // green over an empty list.
+  //
+  // Conditional by design: the migration banner only renders when a migration
+  // failed (it is hidden in this fixture, so its zero size is asserted), and
+  // the recovery tile only renders while conversations are encrypted (true
+  // here, so it must be visible). The reminder and chat-data tiles are
+  // unconditional and must render with height.
+  // `skipOffstage: false` matters: a self-hiding tile is in the element tree
+  // but has no visible geometry, so the default finder cannot see it — which
+  // is exactly the hole these assertions close.
+  final Finder migrationBanner = find.byType(
+    ChatMigrationTile,
+    skipOffstage: false,
+  );
+  expect(
+    migrationBanner,
+    findsOneWidget,
+    reason:
+        'the settings header must contain the migration banner '
+        '(${locale.languageCode})',
+  );
+  expect(
+    tester.getSize(migrationBanner).height,
+    0,
+    reason:
+        'the migration banner is conditional: hidden until a migration '
+        'fails (${locale.languageCode})',
+  );
+
+  final Finder reminderTile = find.byType(
+    ReminderSettingsTile,
+    skipOffstage: false,
+  );
+  final Finder recoveryTile = find.byType(
+    RecoveryCodeTile,
+    skipOffstage: false,
+  );
+  final Finder chatDataTile = find.byType(ChatDataTile, skipOffstage: false);
+  bool sawReminder = false;
+  bool sawRecovery = false;
+  bool sawChatData = false;
 
   // The list only builds what is on screen, so walk it down and back up. Both
   // directions matter: a row can fit while scrolling past and overflow at the
@@ -352,77 +471,162 @@ Future<void> _settings(WidgetTester tester, Size size, double scale) async {
           )
           .first;
   final ScrollableState state = tester.state<ScrollableState>(scrollable);
-  final double extent = state.position.maxScrollExtent;
 
-  for (double offset = 0; offset <= extent; offset += 160) {
-    state.position.jumpTo(offset);
-    await tester.pump();
+  // 160px steps over a 640px viewport cover every row of the list.
+  void checkTiles() {
+    if (reminderTile.evaluate().isNotEmpty) {
+      sawReminder = true;
+      expect(
+        tester.getSize(reminderTile).height,
+        greaterThan(0),
+        reason:
+            'ReminderSettingsTile self-hid in the settings walk '
+            '(${locale.languageCode})',
+      );
+    }
+    if (recoveryTile.evaluate().isNotEmpty) {
+      sawRecovery = true;
+      expect(
+        tester.getSize(recoveryTile).height,
+        greaterThan(0),
+        reason:
+            'RecoveryCodeTile self-hid even though conversations are '
+            'encrypted (${locale.languageCode})',
+      );
+    }
+    if (chatDataTile.evaluate().isNotEmpty) {
+      sawChatData = true;
+      expect(
+        chatDataTile,
+        findsOneWidget,
+        reason:
+            'the settings composition must not duplicate ChatDataTile '
+            '(${locale.languageCode})',
+      );
+      expect(
+        tester.getSize(chatDataTile).height,
+        greaterThan(0),
+        reason:
+            'ChatDataTile self-hid in the settings walk '
+            '(${locale.languageCode})',
+      );
+    }
+  }
+
+  void expectCell(String direction, double offset) {
     expect(
       tester.takeException(),
       isNull,
       reason:
-          'settings down at $offset px, ${size.width.round()}x'
-          '${size.height.round()} (text scale $scale)',
+          'settings $direction at $offset px, ${size.width.round()}x'
+          '${size.height.round()} (text scale $scale, '
+          '${locale.languageCode})',
     );
   }
+
+  // Re-read the extent every step: the list estimates it from the children it
+  // has built, so a cached first estimate stopped the walk short of the footer
+  // on the taller Arabic 2.0 layout.
+  for (
+    double offset = 0;
+    offset <= state.position.maxScrollExtent;
+    offset += 160
+  ) {
+    state.position.jumpTo(offset);
+    await tester.pump();
+    checkTiles();
+    expectCell('down', offset);
+  }
+  // Land on the settled bottom, where the footer is built.
+  final double extent = state.position.maxScrollExtent;
+  state.position.jumpTo(extent);
+  await tester.pump();
+  checkTiles();
+  expectCell('bottom', extent);
   for (double offset = extent; offset >= 0; offset -= 160) {
     state.position.jumpTo(offset);
     await tester.pump();
-    expect(
-      tester.takeException(),
-      isNull,
-      reason:
-          'settings up at $offset px, ${size.width.round()}x'
-          '${size.height.round()} (text scale $scale)',
-    );
+    expectCell('up', offset);
   }
+
+  expect(
+    sawReminder,
+    isTrue,
+    reason:
+        'the walk must reach ReminderSettingsTile '
+        '(${locale.languageCode})',
+  );
+  expect(
+    sawRecovery,
+    isTrue,
+    reason:
+        'the walk must reach RecoveryCodeTile '
+        '(${locale.languageCode})',
+  );
+  expect(
+    sawChatData,
+    isTrue,
+    reason: 'the walk must reach ChatDataTile (${locale.languageCode})',
+  );
 }
 
 Future<void> _onboardingConsent(
   WidgetTester tester,
   Size size,
   double scale,
+  Locale locale,
 ) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     home: const OnboardingScreen(),
   );
-  expect(find.text(enL10n.onboardingTitle), findsOneWidget);
-  expect(find.text(enL10n.continueButton), findsOneWidget);
+  final AppLocalizations l10n = _l10nFor(locale);
+  expect(find.text(l10n.onboardingTitle), findsOneWidget);
+  expect(find.text(l10n.continueButton), findsOneWidget);
 }
 
 Future<void> _onboardingKeyStep(
   WidgetTester tester,
   Size size,
   double scale,
+  Locale locale,
 ) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     home: const OnboardingScreen(),
   );
 
   await tester.ensureVisible(find.byType(Checkbox));
   await tester.tap(find.byType(Checkbox));
   await tester.pump();
-  await tester.ensureVisible(find.text(enL10n.continueButton));
-  await tester.tap(find.text(enL10n.continueButton));
+  await tester.ensureVisible(find.text(_l10nFor(locale).continueButton));
+  await tester.tap(find.text(_l10nFor(locale).continueButton));
   await tester.pump();
   await tester.pump();
 
-  expect(find.text(enL10n.onboardingKeyTitle), findsOneWidget);
+  final AppLocalizations l10n = _l10nFor(locale);
+  expect(find.text(l10n.onboardingKeyTitle), findsOneWidget);
   expect(find.byType(TextField), findsOneWidget);
-  expect(find.text(enL10n.onboardingLater), findsOneWidget);
+  expect(find.text(l10n.onboardingLater), findsOneWidget);
 }
 
-Future<void> _recoveryGate(WidgetTester tester, Size size, double scale) async {
+Future<void> _recoveryGate(
+  WidgetTester tester,
+  Size size,
+  double scale,
+  Locale locale,
+) async {
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
+    locale: locale,
     home: const RecoveryCodeGate(child: Scaffold(body: Text('app-content'))),
     recoveryService:
         (SharedPreferences prefs) => RecoveryCodeService(
@@ -431,8 +635,9 @@ Future<void> _recoveryGate(WidgetTester tester, Size size, double scale) async {
           keyWrap: KeyWrap(iterations: 7, offloadKdf: false),
         ),
   );
-  expect(find.text(enL10n.recoveryCodeTitle), findsOneWidget);
-  expect(find.text(enL10n.recoveryCodeSaved), findsOneWidget);
+  final AppLocalizations l10n = _l10nFor(locale);
+  expect(find.text(l10n.recoveryCodeTitle), findsOneWidget);
+  expect(find.text(l10n.recoveryCodeSaved), findsOneWidget);
   expect(find.byType(SelectableText), findsOneWidget);
 }
 
@@ -491,6 +696,7 @@ void main() {
       tester,
       size: const Size(360, 640),
       scale: 1,
+      locale: const Locale('en'),
       theme: darkModeTheme,
       home: const OnboardingScreen(),
     );
@@ -510,6 +716,7 @@ void main() {
       tester,
       size: const Size(360, 640),
       scale: 1,
+      locale: const Locale('en'),
       theme: darkModeTheme,
       home: const RecoveryCodeGate(child: Scaffold(body: Text('app-content'))),
       recoveryService:
@@ -525,5 +732,10 @@ void main() {
       reason: 'the recovery gate overflows in the dark theme',
     );
     expect(find.text(enL10n.recoveryCodeTitle), findsOneWidget);
+    expect(
+      Theme.of(tester.element(find.text(enL10n.recoveryCodeTitle))).brightness,
+      Brightness.dark,
+      reason: 'the smoke pass must actually render the dark tokens',
+    );
   });
 }

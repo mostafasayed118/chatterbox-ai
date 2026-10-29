@@ -16,8 +16,23 @@ ButtonStyle? _destructiveButtonStyle(
         ? TextButton.styleFrom(foregroundColor: theme.colorScheme.error)
         : null;
 
+/// Text scale at which a settings row stops sharing one line with its control.
+///
+/// Below it the title takes the row's free space and the control stays at its
+/// intrinsic width. At 2.0 the intrinsic width of a dropdown's longest item can
+/// exceed the whole row (Arabic "لغة النظام" at 320dp), and a `Row` cannot
+/// shrink a non-flexible child.
+const double _kStackControlAtTextScale = 1.5;
+
+/// Whether [_SettingsRow] stacks its control and its dropdowns must expand.
+bool _stacksControl(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(1) >= _kStackControlAtTextScale;
+
 /// A settings row: the title and its control share one line, and the optional
 /// help spans the full width underneath.
+///
+/// At large text scales the control moves to its own line instead of squeezing
+/// the title to nothing; a long localised label must wrap, never overflow.
 class _SettingsRow extends StatelessWidget {
   const _SettingsRow({required this.title, this.help, required this.control});
 
@@ -28,19 +43,26 @@ class _SettingsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme textTheme = Theme.of(context).textTheme;
+    final Widget titleText = Text(title, style: textTheme.bodyMedium);
+    final bool stacked = _stacksControl(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // The control rides the title line: a long help paragraph must not
-        // push the value off the label it belongs to.
-        Row(
-          children: <Widget>[
-            Expanded(child: Text(title, style: textTheme.bodyMedium)),
-            const SizedBox(width: 12),
-            control,
-          ],
-        ),
+        if (stacked) ...<Widget>[
+          titleText,
+          const SizedBox(height: 4),
+          control,
+        ] else
+          // The control rides the title line: a long help paragraph must not
+          // push the value off the label it belongs to.
+          Row(
+            children: <Widget>[
+              Expanded(child: titleText),
+              const SizedBox(width: 12),
+              control,
+            ],
+          ),
         if (help != null) ...<Widget>[
           const SizedBox(height: 4),
           Text(help!, style: textTheme.bodySmall),
@@ -287,6 +309,9 @@ class SettingsMaxTokensSection extends StatelessWidget {
       control: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: value,
+          // Without this the button cannot shrink below its widest item, and a
+          // long localised value overflows the full-width stacked row.
+          isExpanded: _stacksControl(context),
           icon: const Icon(Icons.expand_more),
           items: <DropdownMenuItem<int>>[
             for (final int tokens in MaxTokensNotifier.allowedValues)
@@ -360,6 +385,9 @@ class SettingsLanguageSection extends StatelessWidget {
       control: DropdownButtonHideUnderline(
         child: DropdownButton<Locale?>(
           value: locale,
+          // Same reason as the token picker: the selected language label is a
+          // non-flexible child of the button's own row.
+          isExpanded: _stacksControl(context),
           icon: const Icon(Icons.expand_more),
           items: <DropdownMenuItem<Locale?>>[
             DropdownMenuItem<Locale?>(child: Text(l10n.languageSystem)),

@@ -390,8 +390,11 @@ class _ContinueButton extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           // The label may wrap at 320dp x 2.0; without the Flexible the Row
-          // keeps its intrinsic width and overflows the button by 15px.
-          Flexible(child: Text(l10n.continueButton)),
+          // keeps its intrinsic width and overflows the button by 15px. A
+          // wrapped label stays centred under the arrow.
+          Flexible(
+            child: Text(l10n.continueButton, textAlign: TextAlign.center),
+          ),
           const SizedBox(width: 8),
           const Icon(Icons.arrow_forward),
         ],

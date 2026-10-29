@@ -72,9 +72,10 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
                   child: ModelPicker(),
                 ),
               ),
-              // The chip may use at most the same 150px budget as the picker.
-              // Bounding it is what lets the label ellipsize instead of
-              // pushing the row past the 46px band at large text scales.
+              // The chip may use at most the same kModelPickerMaxWidth budget
+              // as the picker. Bounding it is what lets the label ellipsize
+              // instead of pushing the row past the 46px band at large text
+              // scales.
               ConstrainedBox(
                 constraints: const BoxConstraints(
                   maxWidth: kModelPickerMaxWidth,
