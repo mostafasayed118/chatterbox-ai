@@ -176,6 +176,30 @@ void main() {
     engine.dispose();
   });
 
+  test('a redirect is refused instead of followed', () async {
+    var calls = 0;
+    final engine = RiverEngine(
+      config: _config(),
+      client: MockClient((http.Request request) async {
+        calls++;
+        return http.Response(
+          '',
+          302,
+          headers: <String, String>{'location': 'https://evil.test/'},
+        );
+      }),
+    );
+
+    await expectLater(
+      engine.complete(
+        const AiRequest(modelId: 'm', messages: <AiMessage>[], stream: false),
+      ),
+      throwsA(isA<AiErrorException>()),
+    );
+    expect(calls, 1);
+    engine.dispose();
+  });
+
   test('a request timeout becomes a typed timeout error', () async {
     final engine = RiverEngine(
       config: _config(),

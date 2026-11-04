@@ -30,6 +30,14 @@ abstract interface class ConversationStore {
 
   static const String activeIdKey = 'chat.active_conversation_id';
 
+  /// A known plaintext sealed with the conversation key after a successful
+  /// SQLite migration. It keeps key-loss and recovery checks working after the
+  /// per-thread prefs records are gone.
+  static const String keyCheckKey = 'chat.key_check';
+
+  /// The exact plaintext stored under [keyCheckKey].
+  static const String keyCheckPlaintext = 'chatterbox.key_check.v1';
+
   /// Ids deleted locally whose record key could not be removed from disk.
   ///
   /// A failed removal must not resurrect a thread on the next launch, so the

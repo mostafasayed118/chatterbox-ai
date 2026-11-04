@@ -31,6 +31,31 @@ MockClient _streaming(List<String> chunks) {
 Future<List<AiEvent>> _collect(Stream<AiEvent> stream) => stream.toList();
 
 void main() {
+  test('requests usage with the streaming body', () async {
+    http.Request? captured;
+    final engine = _engine(
+      MockClient.streaming((
+        http.BaseRequest request,
+        http.ByteStream body,
+      ) async {
+        captured = request as http.Request;
+        return http.StreamedResponse(
+          Stream<List<int>>.value(utf8.encode('data: [DONE]\n\n')),
+          200,
+        );
+      }),
+    );
+
+    await engine
+        .stream(const AiRequest(modelId: 'm', messages: <AiMessage>[]))
+        .toList();
+
+    final body = jsonDecode(captured!.body) as Map<String, Object?>;
+    expect(body['stream_options'], <String, Object?>{'include_usage': true});
+    expect(captured!.headers['user-agent'], 'ChatterBox/1.0.0');
+    engine.dispose();
+  });
+
   test('emits deltas and a finish event', () async {
     final engine = _engine(
       _streaming(<String>[

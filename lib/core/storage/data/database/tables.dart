@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+@TableIndex(name: 'idx_conversations_updated_at', columns: {#updatedAt})
 class Conversations extends Table {
   TextColumn get id => text()();
   TextColumn get titleCipher => text()();
@@ -39,6 +40,7 @@ class Messages extends Table {
   ];
 }
 
+@TableIndex(name: 'idx_attachments_message', columns: {#messageId})
 class Attachments extends Table {
   TextColumn get id => text()();
   TextColumn get messageId =>

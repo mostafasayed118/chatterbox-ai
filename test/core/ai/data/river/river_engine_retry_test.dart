@@ -119,6 +119,31 @@ void main() {
     engine.dispose();
   });
 
+  test('a streaming retry emits a retrying notice', () async {
+    var calls = 0;
+    final engine = RiverEngine(
+      config: _config,
+      retryPolicy: _fastPolicy(),
+      client: MockClient((http.Request request) async {
+        calls++;
+        if (calls == 1) return http.Response('', 500);
+        return http.Response('data: [DONE]\n\n', 200);
+      }),
+    );
+
+    final events =
+        await engine
+            .stream(const AiRequest(modelId: 'm', messages: <AiMessage>[]))
+            .toList();
+
+    expect(calls, 2);
+    expect(
+      events.whereType<AiNotice>().map((AiNotice e) => e.kind),
+      contains(AiNoticeKind.retrying),
+    );
+    engine.dispose();
+  });
+
   test('cancelling during the backoff stops further calls', () async {
     var calls = 0;
     final engine = RiverEngine(

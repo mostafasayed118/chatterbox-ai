@@ -5,8 +5,10 @@ import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
     as sql;
+import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
 import 'package:chat_ai_app/features/chat/data/migration/legacy_migration_service.dart';
 import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/migration_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -78,6 +80,64 @@ void main() {
     expect(await db.select(db.legacyBackups).get(), hasLength(2));
     expect(prefs.containsKey('chat.conversations'), isFalse);
     expect(prefs.containsKey('chat.active_conversation_id'), isFalse);
+
+    final keyCheck = prefs.getString(ConversationStore.keyCheckKey);
+    expect(keyCheck, isNotNull);
+    expect(
+      ConversationCipher(_key()).decryptRecord(keyCheck!),
+      ConversationStore.keyCheckPlaintext,
+    );
+    expect(conversationKeyOpens(prefs, _key()), isTrue);
+    expect(
+      conversationKeyOpens(
+        prefs,
+        Uint8List.fromList(<int>[for (var i = 0; i < 32; i++) 255 - i]),
+      ),
+      isFalse,
+    );
+  });
+
+  test('a tombstoned thread is not imported', () async {
+    final cipher = ConversationCipher(_key());
+    final conversation = _conv('c1');
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'chat.conversation_ids': <String>['c1'],
+      'chat.conversation.c1': cipher.encrypt(jsonEncode(conversation.toJson())),
+      'chat.deleted_conversation_ids': <String>['c1'],
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final result = await _service(prefs, db).run();
+
+    expect(result.status, MigrationStatus.success);
+    expect(await _conversationCount(db), 0);
+    expect(prefs.containsKey('chat.conversation.c1'), isFalse);
+    expect(prefs.containsKey('chat.deleted_conversation_ids'), isFalse);
+  });
+
+  test('a message dropped by the parser fails the run', () async {
+    final cipher = ConversationCipher(_key());
+    final raw = _conv('c1').toJson();
+    raw['messages'] = <Object?>[
+      <String, Object?>{'text': 'good', 'role': 'user'},
+      <String, Object?>{'text': 42, 'role': 'user'},
+    ];
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'chat.conversation_ids': <String>['c1'],
+      'chat.conversation.c1': cipher.encrypt(jsonEncode(raw)),
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final result = await _service(prefs, db).run();
+
+    expect(result.status, MigrationStatus.failed);
+    expect(result.error, contains('c1'));
+    expect(await _conversationCount(db), 0);
+    expect(prefs.containsKey('chat.conversation.c1'), isTrue);
   });
 
   test('migrates per-thread v2 envelopes', () async {
@@ -207,8 +267,13 @@ void main() {
     addTearDown(db.close);
 
     expect((await _service(prefs, db).run()).status, MigrationStatus.success);
+    expect(await db.select(db.legacyBackups).get(), hasLength(1));
     final rerun = await _service(prefs, db).run();
     expect(rerun.status, MigrationStatus.notNeeded);
     expect(await _conversationCount(db), 1);
+    expect(await db.select(db.legacyBackups).get(), hasLength(1));
+    await _service(prefs, db).run();
+    await _service(prefs, db).run();
+    expect(await db.select(db.legacyBackups).get(), isEmpty);
   });
 }

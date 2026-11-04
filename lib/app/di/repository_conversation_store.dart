@@ -26,8 +26,23 @@ final class RepositoryConversationStore implements ConversationStore {
   @override
   Future<bool> saveAll(List<Conversation> conversations) async {
     try {
+      final incomingIds =
+          conversations
+              .map((Conversation conversation) => conversation.id)
+              .toSet();
+      final removed = _cache
+          .where(
+            (Conversation conversation) =>
+                !incomingIds.contains(conversation.id),
+          )
+          .map((Conversation conversation) => conversation.id)
+          .toList(growable: false);
+
       for (final conversation in conversations) {
         await _repository.save(conversation);
+      }
+      for (final id in removed) {
+        await _repository.delete(id);
       }
       _cache = List<Conversation>.of(conversations);
       return true;

@@ -13,6 +13,7 @@ Map<String, Object?> buildRequestBody(
       for (final message in request.messages) _message(message),
     ],
     'stream': stream,
+    if (stream) 'stream_options': <String, Object?>{'include_usage': true},
     if (request.options.maxTokens != null)
       'max_tokens': request.options.maxTokens,
     if (request.options.temperature != null)

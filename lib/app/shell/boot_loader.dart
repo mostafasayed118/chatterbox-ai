@@ -9,6 +9,7 @@ import 'package:chat_ai_app/app/shell/web_encryption_gate.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
+import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_dialog.dart';
@@ -240,7 +241,10 @@ class _BootLoaderState extends State<BootLoader> {
 
 Future<void> _resetStoredConversations() async {
   final preferences = await SharedPreferences.getInstance();
-  await resetConversationStorageData(preferences: preferences);
+  await resetConversationStorageData(
+    preferences: preferences,
+    openDatabase: openAppDatabase,
+  );
 }
 
 /// Whether the real preference store holds a recovery envelope.

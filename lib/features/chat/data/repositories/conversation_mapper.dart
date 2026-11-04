@@ -3,6 +3,7 @@ import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
 import 'package:drift/drift.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
+import '../../domain/ports/conversation_repository.dart';
 
 /// Maps encrypted Drift rows to the chat domain and back.
 final class ConversationMapper {
@@ -16,8 +17,16 @@ final class ConversationMapper {
       'chatterbox.message.reasoning.v1:$messageId';
   String errorAad(String messageId) => 'chatterbox.message.error.v1:$messageId';
 
-  String decryptTitle(db.Conversation row) =>
-      _cipher.openString(row.titleCipher, aad: titleAad(row.id)) ?? '';
+  String decryptTitle(db.Conversation row) {
+    final title = _cipher.openString(row.titleCipher, aad: titleAad(row.id));
+    if (title == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'The conversation title could not be decrypted.',
+      );
+    }
+    return title;
+  }
 
   Conversation toDomain(db.Conversation row, List<db.Message> rows) {
     return Conversation(
@@ -29,7 +38,13 @@ final class ConversationMapper {
   }
 
   Message toMessage(db.Message row) {
-    final text = _cipher.openString(row.textCipher, aad: textAad(row.id)) ?? '';
+    final text = _cipher.openString(row.textCipher, aad: textAad(row.id));
+    if (text == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'A message could not be decrypted.',
+      );
+    }
     final reasoning =
         row.reasoningCipher == null
             ? null
@@ -37,10 +52,22 @@ final class ConversationMapper {
               row.reasoningCipher!,
               aad: reasoningAad(row.id),
             );
+    if (row.reasoningCipher != null && reasoning == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'A reasoning field could not be decrypted.',
+      );
+    }
     final error =
         row.errorMessage == null
             ? null
             : _cipher.openString(row.errorMessage!, aad: errorAad(row.id));
+    if (row.errorMessage != null && error == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'An error field could not be decrypted.',
+      );
+    }
     final code = _parseCode(row.errorCode);
     return Message(
       text: text,

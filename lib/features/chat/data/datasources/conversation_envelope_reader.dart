@@ -20,6 +20,7 @@ class ConversationEnvelopeReader {
           ..._stringAt(name),
     ];
     records.addAll(_stringAt(ConversationStore.conversationsKey));
+    records.addAll(_stringAt(ConversationStore.keyCheckKey));
     return records;
   }
 

@@ -26,7 +26,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_sn
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
-import 'package:drift/drift.dart' show QueryExecutor;
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -115,11 +115,18 @@ Future<BootstrapResult> bootstrapApp({
     // permanent garbage. BootLoader turns the typed failure into its retryable
     // screen.
     final bool encryptionEnabled = encryptConversations ?? !kIsWeb;
+    db.AppDatabase? newDatabase;
+    var newStorageHasRows = false;
+    if (encryptionEnabled && coreFlags.useNewStorage) {
+      newDatabase = db.AppDatabase((openDatabase ?? openAppDatabase)());
+      newStorageHasRows = await _hasNewStorageRows(newDatabase);
+    }
     if (encryptionEnabled) {
       final conversationKeys =
           conversationKeyStore ?? const SecureConversationKeyStore();
       final ConversationKey key = await conversationKeys.loadOrCreate(
-        encryptedDataExists: _hasEncryptedRecords(preferences),
+        encryptedDataExists:
+            _hasEncryptedRecords(preferences) || newStorageHasRows,
       );
       if (key.created) {
         // A new key means any old recovery envelope belongs to a key that no
@@ -130,10 +137,13 @@ Future<BootstrapResult> bootstrapApp({
       }
       conversationCipher = ConversationCipher(key.bytes);
       _validateConversationKey(preferences, conversationCipher);
+      if (newStorageHasRows) {
+        await _validateNewStorageKey(newDatabase!, conversationCipher);
+      }
     }
     var usedNewStorage = false;
     if (coreFlags.useNewStorage && conversationCipher != null) {
-      final database = db.AppDatabase((openDatabase ?? openAppDatabase)());
+      final database = newDatabase!;
       final fieldCipher = FieldCipherImpl(conversationCipher.key);
       final migration =
           await LegacyMigrationService(
@@ -142,27 +152,33 @@ Future<BootstrapResult> bootstrapApp({
             cipher: conversationCipher,
             fieldCipher: fieldCipher,
           ).run();
-      if (migration.status != MigrationStatus.failed) {
-        final repository = ConversationRepositoryImpl(
-          database: database,
-          cipher: fieldCipher,
-        );
-        final conversations = await repository.loadAll();
-        final activeId = await repository.loadActiveId();
-        conversationRepository = repository;
-        snapshot = (conversations: conversations, activeId: activeId);
-        chatStore = RepositoryConversationStore(
-          repository,
-          initialConversations: conversations,
-          initialActiveId: activeId,
-        );
-        usedNewStorage = true;
-      } else {
+      if (migration.status == MigrationStatus.failed) {
         await database.close();
+        throw StorageFailure(
+          'migration_failed',
+          migration.error ?? 'The legacy history could not be migrated.',
+        );
       }
+      final repository = ConversationRepositoryImpl(
+        database: database,
+        cipher: fieldCipher,
+      );
+      final conversations = await repository.loadAll();
+      final activeId = await repository.loadActiveId();
+      conversationRepository = repository;
+      snapshot = (conversations: conversations, activeId: activeId);
+      chatStore = RepositoryConversationStore(
+        repository,
+        initialConversations: conversations,
+        initialActiveId: activeId,
+      );
+      usedNewStorage = true;
     }
 
     if (!usedNewStorage) {
+      if (newDatabase != null) {
+        await newDatabase.close();
+      }
       final hydrated = await _hydrateEncryptedStore(
         preferences,
         conversationCipher,
@@ -275,7 +291,57 @@ bool _hasEncryptedRecords(SharedPreferences preferences) {
     }
   }
   final legacy = preferences.getString(ConversationStore.conversationsKey);
-  return legacy != null && ConversationCipher.looksLikeEnvelopeLike(legacy);
+  if (legacy != null && ConversationCipher.looksLikeEnvelopeLike(legacy)) {
+    return true;
+  }
+  final keyCheck = preferences.getString(ConversationStore.keyCheckKey);
+  return keyCheck != null && ConversationCipher.looksLikeEnvelopeLike(keyCheck);
+}
+
+/// Whether the Drift store already holds at least one thread.
+Future<bool> _hasNewStorageRows(db.AppDatabase database) async {
+  final expression = database.conversations.id.count();
+  final row =
+      await (database.selectOnly(database.conversations)
+        ..addColumns(<Expression<Object>>[expression])).getSingle();
+  return (row.read(expression) ?? 0) > 0;
+}
+
+/// Proves [cipher] can open the first stored title and message.
+///
+/// Prefs-only validation cannot see the migrated rows, so this is the check
+/// that stops a replacement key from being generated after the legacy keys are
+/// gone.
+Future<void> _validateNewStorageKey(
+  db.AppDatabase database,
+  ConversationCipher cipher,
+) async {
+  final fieldCipher = FieldCipherImpl(cipher.key);
+  final conversation =
+      await (database.select(database.conversations)
+        ..limit(1)).getSingleOrNull();
+  if (conversation == null) return;
+  if (fieldCipher.openString(
+        conversation.titleCipher,
+        aad: 'chatterbox.title.v1:${conversation.id}',
+      ) ==
+      null) {
+    throw const ConversationKeyException(
+      'The conversation key cannot open the saved history.',
+    );
+  }
+  final message =
+      await (database.select(database.messages)..limit(1)).getSingleOrNull();
+  if (message != null &&
+      fieldCipher.openString(
+            message.textCipher,
+            aad: 'chatterbox.message.text.v1:${message.id}',
+          ) ==
+          null) {
+    throw const ConversationKeyException(
+      'The conversation key cannot open the saved history.',
+    );
+  }
 }
 
 /// Fails boot when exact envelopes exist but the active key opens none.
@@ -301,6 +367,7 @@ void _validateConversationKey(
     inspect(preferences.getString(key));
   }
   inspect(preferences.getString(ConversationStore.conversationsKey));
+  inspect(preferences.getString(ConversationStore.keyCheckKey));
   if (exactEnvelopes > 0 && !opened) {
     throw const ConversationKeyException(
       'The conversation key cannot open the saved history.',
@@ -316,7 +383,19 @@ void _validateConversationKey(
 Future<void> resetConversationStorageData({
   required SharedPreferences preferences,
   ConversationKeyStore? conversationKeyStore,
+  QueryExecutor Function()? openDatabase,
 }) async {
+  if (openDatabase != null) {
+    try {
+      final database = db.AppDatabase(openDatabase());
+      await database.delete(database.conversations).go();
+      await database.delete(database.legacyBackups).go();
+      await database.close();
+    } on Object {
+      // A host without Drift (web/tests) has no SQLite rows to clear.
+    }
+  }
+
   final keys = preferences.getKeys().toList();
   for (final key in keys) {
     final isConversation =
@@ -325,6 +404,7 @@ Future<void> resetConversationStorageData({
         key == ConversationStore.conversationIdsKey ||
         key == ConversationStore.activeIdKey ||
         key == ConversationStore.deletedConversationIdsKey ||
+        key == ConversationStore.keyCheckKey ||
         key == RecoveryCodeStore.wrappedKey ||
         key == RecoveryCodeStore.skippedKey ||
         key == WebKeyStore.wrappedKey;

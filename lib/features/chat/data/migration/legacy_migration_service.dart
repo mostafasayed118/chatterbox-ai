@@ -5,6 +5,7 @@ import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
 import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 
 import '../../domain/ports/migration_service.dart';
 import '../repositories/conversation_mapper.dart';
@@ -60,6 +61,7 @@ final class LegacyMigrationService implements MigrationService {
   Future<MigrationResult> run() async {
     try {
       if (await _meta(_migratedKey) == '1') {
+        await _recordSuccessfulLaunch();
         return const MigrationResult(status: MigrationStatus.notNeeded);
       }
 
@@ -104,8 +106,17 @@ final class LegacyMigrationService implements MigrationService {
       }
 
       if (records.isEmpty) {
+        final deleted = await _deleteLegacyKeys();
+        if (!deleted) {
+          await _setMeta(_stateKey, 'failed');
+          return const MigrationResult(
+            status: MigrationStatus.failed,
+            error: 'A legacy key could not be removed.',
+          );
+        }
         await _setMeta(_migratedKey, '1');
         await _setMeta(_stateKey, 'success');
+        await _recordSuccessfulLaunch();
         return const MigrationResult(status: MigrationStatus.success);
       }
 
@@ -121,12 +132,26 @@ final class LegacyMigrationService implements MigrationService {
 
       await _writeBackups(records);
 
+      final wroteKeyCheck = await _prefs.setString(
+        ConversationStore.keyCheckKey,
+        _cipher.encrypt(ConversationStore.keyCheckPlaintext),
+      );
+      if (!wroteKeyCheck) {
+        await _setMeta(_stateKey, 'failed');
+        return MigrationResult(
+          status: MigrationStatus.failed,
+          migrated: migrated,
+          skipped: skipped,
+          error: 'The conversation key check could not be written.',
+        );
+      }
+
       final activeId = _prefs.getString(_activeIdKey);
       if (activeId != null && activeId.isNotEmpty) {
         await _setMeta(_dbActiveIdKey, activeId);
       }
 
-      final deleted = await _deleteLegacyKeys(records);
+      final deleted = await _deleteLegacyKeys();
       if (!deleted) {
         await _setMeta(_stateKey, 'failed');
         return MigrationResult(
@@ -139,6 +164,7 @@ final class LegacyMigrationService implements MigrationService {
 
       await _setMeta(_migratedKey, '1');
       await _setMeta(_stateKey, 'success');
+      await _recordSuccessfulLaunch();
       return MigrationResult(
         status: MigrationStatus.success,
         migrated: migrated,
@@ -160,6 +186,10 @@ final class LegacyMigrationService implements MigrationService {
   Future<_Collected> _collect() async {
     final records = <String, _LegacyRecord>{};
     final errors = <String>[];
+    final deleted = <String>{
+      ...(_prefs.getStringList(ConversationStore.deletedConversationIdsKey) ??
+          const <String>[]),
+    };
 
     void add(Conversation conversation, String raw) {
       final existing = records[conversation.id];
@@ -176,6 +206,12 @@ final class LegacyMigrationService implements MigrationService {
         for (var i = 0; i < decoded.length; i++) {
           final conversation = _conversation(decoded[i]);
           if (conversation == null) {
+            errors.add('legacy array item $i');
+            continue;
+          }
+          if (deleted.contains(conversation.id)) continue;
+          final expected = _rawMessageCount(decoded[i]);
+          if (expected != null && expected != conversation.messages.length) {
             errors.add('legacy array item $i');
             continue;
           }
@@ -199,8 +235,15 @@ final class LegacyMigrationService implements MigrationService {
         errors.add(id);
         continue;
       }
-      final conversation = _conversation(_decode(raw));
+      final payload = _decode(raw);
+      final conversation = _conversation(payload);
       if (conversation == null) {
+        errors.add(id);
+        continue;
+      }
+      if (deleted.contains(conversation.id)) continue;
+      final expected = _rawMessageCount(payload);
+      if (expected != null && expected != conversation.messages.length) {
         errors.add(id);
         continue;
       }
@@ -218,6 +261,21 @@ final class LegacyMigrationService implements MigrationService {
     } on FormatException {
       return null;
     }
+  }
+
+  int? _rawMessageCount(Object? payload) {
+    if (payload is Map) {
+      final messages = payload['messages'];
+      return messages is List ? messages.length : null;
+    }
+    if (payload is String) {
+      try {
+        return _rawMessageCount(jsonDecode(payload));
+      } on FormatException {
+        return null;
+      }
+    }
+    return null;
   }
 
   Conversation? _conversation(Object? payload) {
@@ -310,11 +368,15 @@ final class LegacyMigrationService implements MigrationService {
     }
   }
 
-  Future<bool> _deleteLegacyKeys(List<_LegacyRecord> records) async {
+  Future<bool> _deleteLegacyKeys() async {
     var ok = true;
     ok = await _prefs.remove(_legacyArrayKey) && ok;
-    for (final record in records) {
-      ok = await _prefs.remove('$_idPrefix${record.conversation.id}') && ok;
+    final threadKeys = _prefs
+        .getKeys()
+        .where((key) => key.startsWith(_idPrefix) && key != _idsKey)
+        .toList(growable: false);
+    for (final key in threadKeys) {
+      ok = await _prefs.remove(key) && ok;
     }
     ok = await _prefs.remove(_idsKey) && ok;
     ok = await _prefs.remove(_activeIdKey) && ok;
@@ -327,6 +389,15 @@ final class LegacyMigrationService implements MigrationService {
         await (_db.select(_db.metaEntries)
           ..where((t) => t.metaKey.equals(key))).getSingleOrNull();
     return row?.value;
+  }
+
+  Future<void> _recordSuccessfulLaunch() async {
+    final raw = await _meta('successful_launch_count');
+    final count = (int.tryParse(raw ?? '') ?? 0) + 1;
+    await _setMeta('successful_launch_count', '$count');
+    if (count >= 3) {
+      await _db.delete(_db.legacyBackups).go();
+    }
   }
 
   Future<void> _setMeta(String key, String value) async {
@@ -347,7 +418,10 @@ final class LegacyMigrationService implements MigrationService {
           <String, Object?>{
             'text': message.text,
             'role': message.role.name,
+            'status': message.status.name,
             'reasoning': message.reasoning,
+            'error': message.error,
+            'errorCode': message.errorCode?.name,
             'truncated': message.truncated,
           },
       ],

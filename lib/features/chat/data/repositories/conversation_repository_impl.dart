@@ -36,7 +36,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     final total = await _countConversations();
     final rows =
         await (_db.select(_db.conversations)
-              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.updatedAt),
+                (t) => OrderingTerm.asc(t.id),
+              ])
               ..limit(limit, offset: offset))
             .get();
 
@@ -255,6 +258,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     try {
       await _db.transaction(() async {
         await _db.delete(_db.conversations).go();
+        await _db.delete(_db.legacyBackups).go();
         await (_db.delete(_db.metaEntries)
           ..where((t) => t.metaKey.equals(_activeIdKey))).go();
       });
@@ -299,7 +303,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
 
     final rows =
         await (_db.select(_db.conversations)
-              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.updatedAt),
+                (t) => OrderingTerm.asc(t.id),
+              ])
               ..limit(_searchWindow))
             .get();
 
@@ -328,7 +335,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
 
     final rows =
         await (_db.select(_db.conversations)
-              ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])
+              ..orderBy([
+                (t) => OrderingTerm.desc(t.updatedAt),
+                (t) => OrderingTerm.asc(t.id),
+              ])
               ..limit(_searchWindow))
             .get();
 

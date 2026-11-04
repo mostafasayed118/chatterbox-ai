@@ -2846,6 +2846,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $MetaEntriesTable metaEntries = $MetaEntriesTable(this);
   late final $LegacyBackupsTable legacyBackups = $LegacyBackupsTable(this);
+  late final Index idxConversationsUpdatedAt = Index(
+    'idx_conversations_updated_at',
+    'CREATE INDEX idx_conversations_updated_at ON conversations (updated_at)',
+  );
+  late final Index idxAttachmentsMessage = Index(
+    'idx_attachments_message',
+    'CREATE INDEX idx_attachments_message ON attachments (message_id)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2857,6 +2865,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settingsEntries,
     metaEntries,
     legacyBackups,
+    idxConversationsUpdatedAt,
+    idxAttachmentsMessage,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([

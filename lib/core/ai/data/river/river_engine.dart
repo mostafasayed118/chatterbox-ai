@@ -37,9 +37,7 @@ final class RiverEngine implements AiGateway {
 
   @override
   Future<List<AiModel>> listModels() async {
-    final response = await _sendWithRetry(
-      () => _client.get(_uri('/models'), headers: _headers()),
-    );
+    final response = await _sendWithRetry(() => _get(_uri('/models')));
 
     final decoded = _decode(response);
     final data = decoded['data'];
@@ -63,10 +61,9 @@ final class RiverEngine implements AiGateway {
   @override
   Future<AiReply> complete(AiRequest request) async {
     final response = await _sendWithRetry(
-      () => _client.post(
+      () => _post(
         _uri('/chat/completions'),
-        headers: _headers(),
-        body: jsonEncode(buildRequestBody(request, stream: false)),
+        jsonEncode(buildRequestBody(request, stream: false)),
       ),
     );
 
@@ -137,7 +134,17 @@ final class RiverEngine implements AiGateway {
 
     Future<void> start() async {
       try {
-        final response = await _openStreamWithRetry(request, () => closed);
+        final response = await _openStreamWithRetry(
+          request,
+          () => closed,
+          onRetry: (int attempt, int max) {
+            if (!closed) {
+              controller.add(
+                AiNotice(AiNoticeKind.retrying, detail: '$attempt/$max'),
+              );
+            }
+          },
+        );
         if (closed) return;
 
         final parser = SseParser();
@@ -277,7 +284,30 @@ final class RiverEngine implements AiGateway {
     'Authorization': 'Bearer ${config.apiKey}',
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'User-Agent': 'ChatterBox/1.0.0',
   };
+
+  Future<http.Response> _get(Uri uri) {
+    final request =
+        http.Request('GET', uri)
+          ..followRedirects = false
+          ..headers.addAll(_headers());
+    return _sendRequest(request);
+  }
+
+  Future<http.Response> _post(Uri uri, String body) {
+    final request =
+        http.Request('POST', uri)
+          ..followRedirects = false
+          ..headers.addAll(_headers())
+          ..body = body;
+    return _sendRequest(request);
+  }
+
+  Future<http.Response> _sendRequest(http.Request request) async {
+    final response = await _client.send(request);
+    return http.Response.fromStream(response);
+  }
 
   Map<String, String> _streamHeaders() => <String, String>{
     ..._headers(),
@@ -309,6 +339,11 @@ final class RiverEngine implements AiGateway {
               ? await future
               : await future.timeout(_requestTimeout);
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (response.bodyBytes.length > maxResponseBytes) {
+          throw const AiErrorException(
+            AiError(AiErrorKind.server, message: 'The response was too large.'),
+          );
+        }
         return response;
       }
       throw AiErrorException(
@@ -358,14 +393,16 @@ final class RiverEngine implements AiGateway {
 
   Future<http.StreamedResponse> _openStreamWithRetry(
     AiRequest request,
-    bool Function() canceled,
-  ) async {
+    bool Function() canceled, {
+    void Function(int attempt, int max)? onRetry,
+  }) async {
     var attempt = 0;
     while (true) {
       attempt++;
       try {
         final httpRequest =
             http.Request('POST', _uri('/chat/completions'))
+              ..followRedirects = false
               ..headers.addAll(_streamHeaders())
               ..body = jsonEncode(buildRequestBody(request, stream: true));
         final send = _client.send(httpRequest);
@@ -393,6 +430,7 @@ final class RiverEngine implements AiGateway {
             attempt >= retryPolicy.maxAttempts) {
           rethrow;
         }
+        onRetry?.call(attempt, retryPolicy.maxAttempts);
         final proceed = await _delay(
           retryPolicy.delayFor(
             attempt: attempt,
