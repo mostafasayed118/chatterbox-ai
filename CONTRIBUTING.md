@@ -38,17 +38,24 @@ flutter test
 
 ## Gates
 
-Run all five before you open a pull request. CI runs the analyzer, the full suite
-and the format check; the boundary test and the scale sweep are covered inside
-`flutter test` rather than as their own CI steps.
+Run all six before you open a pull request. CI runs the analyzer, the full suite,
+the generated-code check and the format check; the boundary test and the scale
+sweep are covered inside `flutter test` rather than as their own CI steps.
 
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
 flutter test test/architecture/layer_boundaries_test.dart
 flutter test test/ui/scale_overflow_test.dart
+dart run build_runner build
+git diff --exit-code
 dart format --output=none --set-exit-if-changed lib test
 ```
+
+The Drift schema lives in `lib/core/storage/data/database/`; `app_database.g.dart`
+is committed. Host tests use `package:sqlite3`'s native assets, so no Windows
+DLL setup is required; `test/support/sqlite_test_bootstrap.dart` stays as the
+single host hook.
 
 `dart format .` is NOT the gate: the repo-wide form treats the dev-only scripts
 in `tool/` differently, and `tool/**` is excluded from analysis.
