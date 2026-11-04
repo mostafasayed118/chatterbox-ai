@@ -28,8 +28,8 @@ deleting coverage. No existing test was skipped or removed.
 ## Core rewrite — Phases 0–2 (branch `rewrite/core`)
 
 - **Baseline:** `b845e99` (after the rewrite plan), **1027 tests**.
-- **Commits:** `0360ab5` (workspace ignore) through the close-out commit; the
-  phase commits are `e9efe4c` … `ead634f`.
+- **Commits:** `0360ab5` (workspace ignore) through `a5ddd30` (review close-out);
+  the phase commits are `e9efe4c` … `7e16903`.
 - **Spec:** `docs/superpowers/specs/2026-11-04-core-rewrite-design.md`.
 - **Plan:** `docs/superpowers/plans/2026-11-04-core-rewrite-foundation-ai-storage.md`.
 
