@@ -26,9 +26,7 @@ void main() {
     );
     const newer = Conversation(
       id: 'newer',
-      messages: <Message>[
-        Message(text: 'second', role: MessageRole.user),
-      ],
+      messages: <Message>[Message(text: 'second', role: MessageRole.user)],
       updatedAtMs: 200,
     );
 
