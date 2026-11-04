@@ -1,13 +1,22 @@
+import 'dart:async';
+
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart'
     show kMaxMessageChars;
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/attachment_strip.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 
 /// Hard cap on a single message, so a pasted novel cannot be sent.
 const int kMaxComposerChars = kMaxMessageChars;
@@ -64,43 +73,58 @@ class Composer extends ConsumerWidget {
     final maxChars =
         ref.watch(advancedSettingsProvider).value?.maxInputChars ??
         kMaxMessageChars;
+    final List<DraftEntry> drafts = ref.watch(draftAttachmentsProvider);
+    final bool draftsReady = drafts.every((DraftEntry entry) => entry.isReady);
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            color: palette.inputSurface,
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: palette.composerShadow,
-                blurRadius: 12,
-                spreadRadius: 0,
-              ),
-            ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          AttachmentStrip(
+            entries: drafts,
+            onRemove:
+                (String id) =>
+                    ref.read(draftAttachmentsProvider.notifier).remove(id),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: _ComposerField(
-                  controller: controller,
-                  onSend: onSend,
-                  maxChars: maxChars,
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(30),
+                color: palette.inputSurface,
+                boxShadow: <BoxShadow>[
+                  BoxShadow(
+                    color: palette.composerShadow,
+                    blurRadius: 12,
+                    spreadRadius: 0,
+                  ),
+                ],
               ),
-              _ComposerActions(
-                hasMessages: hasMessages,
-                isSending: isSending,
-                isActiveSending: isActiveSending,
-                onSend: onSend,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  Expanded(
+                    child: _ComposerField(
+                      controller: controller,
+                      onSend: onSend,
+                      maxChars: maxChars,
+                    ),
+                  ),
+                  _ComposerActions(
+                    hasMessages: hasMessages,
+                    isSending: isSending,
+                    isActiveSending: isActiveSending,
+                    canSend: draftsReady,
+                    onAttach: () => _showAttachSheet(context, ref),
+                    onSend: onSend,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -155,17 +179,182 @@ class _ComposerField extends StatelessWidget {
   }
 }
 
+Future<void> _showAttachSheet(BuildContext context, WidgetRef ref) async {
+  final AppLocalizations l10n = AppLocalizations.of(context);
+  final bool? gallery = await showModalBottomSheet<bool>(
+    context: context,
+    builder:
+        (BuildContext sheetContext) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined),
+                title: Text(l10n.attachPhoto),
+                onTap: () => Navigator.of(sheetContext).pop(true),
+              ),
+              ListTile(
+                leading: const Icon(Icons.attach_file),
+                title: Text(l10n.attachFromFiles),
+                onTap: () => Navigator.of(sheetContext).pop(false),
+              ),
+            ],
+          ),
+        ),
+  );
+  if (gallery == null || !context.mounted) return;
+  try {
+    if (gallery) {
+      await _pickImage(ref);
+    } else {
+      await _pickFile(ref);
+    }
+  } on Object {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(l10n.attachmentsUnavailable)));
+  }
+}
+
+Future<void> _pickImage(WidgetRef ref) async {
+  final XFile? picked = await ImagePicker().pickImage(
+    source: ImageSource.gallery,
+  );
+  if (picked == null) return;
+  final Uint8List bytes = await picked.readAsBytes();
+  _addDraft(
+    ref,
+    name: picked.name,
+    mime: picked.mimeType ?? _mimeFor(picked.name),
+    kind: InputKind.image,
+    bytes: bytes,
+  );
+}
+
+Future<void> _pickFile(WidgetRef ref) async {
+  final FilePickerResult? result = await FilePicker.pickFiles(withData: true);
+  if (result == null || result.files.isEmpty) return;
+  final PlatformFile file = result.files.first;
+  final Uint8List? bytes = file.bytes;
+  if (bytes == null) return;
+  _addDraft(
+    ref,
+    name: file.name,
+    mime: _mimeFor(file.name),
+    kind: _kindFor(file.name),
+    bytes: bytes,
+  );
+}
+
+void _addDraft(
+  WidgetRef ref, {
+  required String name,
+  required String mime,
+  required InputKind kind,
+  required Uint8List bytes,
+}) {
+  unawaited(
+    ref
+        .read(draftAttachmentsProvider.notifier)
+        .add(
+          DraftAttachment(
+            id: const Uuid().v4(),
+            name: name,
+            mime: mime,
+            kind: kind,
+            bytes: bytes,
+          ),
+        ),
+  );
+}
+
+InputKind _kindFor(String name) {
+  final String ext = _extension(name);
+  if (_imageExtensions.contains(ext)) return InputKind.image;
+  if (ext == 'pdf') return InputKind.pdf;
+  if (_textExtensions.contains(ext)) return InputKind.text;
+  if (_audioExtensions.contains(ext)) return InputKind.audio;
+  if (_videoExtensions.contains(ext)) return InputKind.video;
+  return InputKind.file;
+}
+
+String _mimeFor(String name) {
+  final String ext = _extension(name);
+  if (ext == 'pdf') return 'application/pdf';
+  if (ext == 'png') return 'image/png';
+  if (ext == 'gif') return 'image/gif';
+  if (ext == 'webp') return 'image/webp';
+  if (_imageExtensions.contains(ext)) return 'image/jpeg';
+  if (_audioExtensions.contains(ext)) return 'audio/mpeg';
+  if (_videoExtensions.contains(ext)) return 'video/mp4';
+  if (_textExtensions.contains(ext)) return 'text/plain';
+  return 'application/octet-stream';
+}
+
+String _extension(String name) {
+  final int dot = name.lastIndexOf('.');
+  return dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+}
+
+const Set<String> _imageExtensions = <String>{
+  'jpg',
+  'jpeg',
+  'png',
+  'gif',
+  'webp',
+  'heic',
+  'heif',
+  'bmp',
+};
+
+const Set<String> _textExtensions = <String>{
+  'txt',
+  'md',
+  'csv',
+  'json',
+  'dart',
+  'py',
+  'js',
+  'ts',
+  'html',
+  'css',
+  'sql',
+  'yaml',
+  'yml',
+  'xml',
+  'log',
+  'sh',
+  'kt',
+  'java',
+  'c',
+  'h',
+  'cpp',
+  'swift',
+  'rs',
+  'go',
+  'php',
+  'rb',
+};
+
+const Set<String> _audioExtensions = <String>{'mp3', 'm4a', 'wav', 'ogg'};
+const Set<String> _videoExtensions = <String>{'mp4', 'mov', 'mkv', 'webm'};
+
 class _ComposerActions extends ConsumerWidget {
   const _ComposerActions({
     required this.hasMessages,
     required this.isSending,
     required this.isActiveSending,
+    required this.canSend,
+    required this.onAttach,
     required this.onSend,
   });
 
   final bool hasMessages;
   final bool isSending;
   final bool isActiveSending;
+  final bool canSend;
+  final VoidCallback onAttach;
   final Future<void> Function() onSend;
 
   @override
@@ -181,6 +370,14 @@ class _ComposerActions extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
+        Semantics(
+          label: l10n.attachFile,
+          child: IconButton(
+            tooltip: l10n.attachFile,
+            onPressed: onAttach,
+            icon: const Icon(Icons.attach_file),
+          ),
+        ),
         Semantics(
           label: l10n.clearConversation,
           child: IconButton(
@@ -215,7 +412,7 @@ class _ComposerActions extends ConsumerWidget {
                 backgroundSending
                     ? l10n.generatingInAnotherChat
                     : l10n.sendMessage,
-            onPressed: isSending ? null : () => onSend(),
+            onPressed: isSending || !canSend ? null : () => onSend(),
             icon:
                 isActiveSending
                     ? SizedBox(

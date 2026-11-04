@@ -1,4 +1,6 @@
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banner.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
@@ -26,11 +28,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _send() async {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
+    final List<DraftEntry> entries = ref.read(draftAttachmentsProvider);
+    // A failed or still-preparing file must stop the send, never be dropped.
+    if (entries.any((DraftEntry entry) => !entry.isReady)) return;
     // Bail out BEFORE clearing the field: a submit while a request is in
     // flight must not silently destroy what the user typed.
     if (ref.read(chatProvider).isSending) return;
+    final DraftAttachmentsNotifier draftsNotifier = ref.read(
+      draftAttachmentsProvider.notifier,
+    );
     _controller.clear();
-    await ref.read(chatProvider.notifier).send(text);
+    await ref
+        .read(chatProvider.notifier)
+        .send(
+          text,
+          attachments: <NormalizedAttachment>[
+            for (final DraftEntry entry in entries) entry.result!,
+          ],
+        );
+    draftsNotifier.clear();
   }
 
   void _usePrompt(String prompt) {

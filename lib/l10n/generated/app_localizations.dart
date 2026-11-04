@@ -1339,6 +1339,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Maximum image dimension (px)'**
   String get advancedImageMaxDimension;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get attachFile;
+
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get attachPhoto;
+
+  /// No description provided for @attachFromFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFromFiles;
+
+  /// No description provided for @attachmentsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments are not available on this platform.'**
+  String get attachmentsUnavailable;
+
+  /// No description provided for @attachmentNormalizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get attachmentNormalizing;
+
+  /// No description provided for @attachmentReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get attachmentReady;
+
+  /// No description provided for @attachmentDescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Described for this model'**
+  String get attachmentDescribed;
+
+  /// No description provided for @attachmentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare this file.'**
+  String get attachmentFailed;
+
+  /// No description provided for @attachmentUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not supported.'**
+  String get attachmentUnsupported;
+
+  /// No description provided for @attachmentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than the configured limit.'**
+  String get attachmentTooLarge;
+
+  /// No description provided for @attachmentEmptyPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF has no text layer.'**
+  String get attachmentEmptyPdf;
+
+  /// No description provided for @attachmentRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get attachmentRemove;
 }
 
 class _AppLocalizationsDelegate

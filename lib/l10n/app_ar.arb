@@ -253,5 +253,18 @@
   "advancedTotalAttachmentMb": "أقصى مجموع للرسالة (ميجابايت)",
   "advancedTextFileMb": "أقصى حجم لملف نصي (ميجابايت)",
   "advancedPdfOcrPages": "صفحات PDF اللي تتحول لصورة لما النص ناقص",
-  "advancedImageMaxDimension": "أقصى بُعد للصورة (بكسل)"
+  "advancedImageMaxDimension": "أقصى بُعد للصورة (بكسل)",
+
+  "attachFile": "إرفاق ملف",
+  "attachPhoto": "صورة",
+  "attachFromFiles": "ملف",
+  "attachmentsUnavailable": "المرفقات مش متاحة على المنصة دي.",
+  "attachmentNormalizing": "بيتجهز…",
+  "attachmentReady": "جاهز",
+  "attachmentDescribed": "متوصّف للموديل ده",
+  "attachmentFailed": "مش قادر أجهز الملف ده.",
+  "attachmentUnsupported": "نوع الملف ده مش مدعوم.",
+  "attachmentTooLarge": "الملف أكبر من الحد المسموح.",
+  "attachmentEmptyPdf": "ملف PDF مفيهوش نص.",
+  "attachmentRemove": "إزالة المرفق"
 }

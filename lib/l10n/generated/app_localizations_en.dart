@@ -689,4 +689,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advancedImageMaxDimension => 'Maximum image dimension (px)';
+
+  @override
+  String get attachFile => 'Attach file';
+
+  @override
+  String get attachPhoto => 'Photo';
+
+  @override
+  String get attachFromFiles => 'File';
+
+  @override
+  String get attachmentsUnavailable =>
+      'Attachments are not available on this platform.';
+
+  @override
+  String get attachmentNormalizing => 'Preparing…';
+
+  @override
+  String get attachmentReady => 'Ready';
+
+  @override
+  String get attachmentDescribed => 'Described for this model';
+
+  @override
+  String get attachmentFailed => 'Could not prepare this file.';
+
+  @override
+  String get attachmentUnsupported => 'This file type is not supported.';
+
+  @override
+  String get attachmentTooLarge =>
+      'The file is larger than the configured limit.';
+
+  @override
+  String get attachmentEmptyPdf => 'The PDF has no text layer.';
+
+  @override
+  String get attachmentRemove => 'Remove attachment';
 }

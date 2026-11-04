@@ -253,5 +253,18 @@
   "advancedTotalAttachmentMb": "Maximum total per message (MB)",
   "advancedTextFileMb": "Maximum text file size (MB)",
   "advancedPdfOcrPages": "PDF pages rendered when text is missing",
-  "advancedImageMaxDimension": "Maximum image dimension (px)"
+  "advancedImageMaxDimension": "Maximum image dimension (px)",
+
+  "attachFile": "Attach file",
+  "attachPhoto": "Photo",
+  "attachFromFiles": "File",
+  "attachmentsUnavailable": "Attachments are not available on this platform.",
+  "attachmentNormalizing": "Preparing…",
+  "attachmentReady": "Ready",
+  "attachmentDescribed": "Described for this model",
+  "attachmentFailed": "Could not prepare this file.",
+  "attachmentUnsupported": "This file type is not supported.",
+  "attachmentTooLarge": "The file is larger than the configured limit.",
+  "attachmentEmptyPdf": "The PDF has no text layer.",
+  "attachmentRemove": "Remove attachment"
 }

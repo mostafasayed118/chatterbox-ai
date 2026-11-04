@@ -1,0 +1,126 @@
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// The normalizer used by the composer. The composition root replaces the
+/// text-only default with the platform adapters.
+final Provider<AttachmentNormalizer> attachmentNormalizerProvider =
+    Provider<AttachmentNormalizer>((ref) => const AttachmentNormalizer());
+
+enum DraftStatus { normalizing, ready, failed }
+
+enum DraftError { unsupported, tooLarge, emptyPdf, unknown }
+
+/// One picked file and where the pipeline is with it.
+final class DraftEntry {
+  const DraftEntry({
+    required this.draft,
+    required this.status,
+    this.result,
+    this.error,
+  });
+
+  final DraftAttachment draft;
+  final DraftStatus status;
+  final NormalizedAttachment? result;
+  final DraftError? error;
+
+  bool get isReady => status == DraftStatus.ready;
+}
+
+/// Drafts for the next message, normalized as soon as they are picked.
+class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
+  @override
+  List<DraftEntry> build() => const <DraftEntry>[];
+
+  Future<void> add(DraftAttachment draft) async {
+    state = <DraftEntry>[
+      ...state,
+      DraftEntry(draft: draft, status: DraftStatus.normalizing),
+    ];
+    try {
+      final AdvancedSettings limits = await ref.read(
+        advancedSettingsProvider.future,
+      );
+      final String modelId = ref.read(effectiveModelProvider);
+      final List<AiModel> models =
+          ref.read(aiModelsProvider).value ?? const <AiModel>[];
+      final bool supportsVision = _model(models, modelId).supportsVision;
+      final String? fallbackId = _firstVisionModel(models);
+      final NormalizedAttachment result = await ref
+          .read(attachmentNormalizerProvider)
+          .normalize(
+            draft,
+            limits: limits,
+            supportsVision: supportsVision,
+            visionModelId: fallbackId,
+          );
+      _replace(draft.id, DraftStatus.ready, result: result);
+    } on Object catch (error) {
+      _replace(draft.id, DraftStatus.failed, error: _reason(error));
+    }
+  }
+
+  void remove(String id) {
+    state = state
+        .where((DraftEntry entry) => entry.draft.id != id)
+        .toList(growable: false);
+  }
+
+  void clear() {
+    if (state.isEmpty) return;
+    state = const <DraftEntry>[];
+  }
+
+  void _replace(
+    String id,
+    DraftStatus status, {
+    NormalizedAttachment? result,
+    DraftError? error,
+  }) {
+    state = <DraftEntry>[
+      for (final DraftEntry entry in state)
+        if (entry.draft.id == id)
+          DraftEntry(
+            draft: entry.draft,
+            status: status,
+            result: result,
+            error: error,
+          )
+        else
+          entry,
+    ];
+  }
+
+  static AiModel _model(List<AiModel> models, String id) {
+    for (final AiModel model in models) {
+      if (model.id == id) return model;
+    }
+    return AiModel.fromId(id);
+  }
+
+  static String? _firstVisionModel(List<AiModel> models) {
+    for (final AiModel model in models) {
+      if (model.supportsVision) return model.id;
+    }
+    return null;
+  }
+
+  static DraftError _reason(Object error) {
+    if (error is UnsupportedAttachment) return DraftError.unsupported;
+    if (error is AttachmentTooLarge) return DraftError.tooLarge;
+    if (error is EmptyPdfText) return DraftError.emptyPdf;
+    return DraftError.unknown;
+  }
+}
+
+final NotifierProvider<DraftAttachmentsNotifier, List<DraftEntry>>
+draftAttachmentsProvider =
+    NotifierProvider<DraftAttachmentsNotifier, List<DraftEntry>>(
+      DraftAttachmentsNotifier.new,
+    );

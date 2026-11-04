@@ -10,6 +10,8 @@ import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.d
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_notice.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
@@ -75,16 +77,32 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Sends [text] to the model and appends the outcome.
   ///
   /// Never throws: failures become an error message in the transcript.
-  Future<void> send(String text) async {
+  Future<void> send(
+    String text, {
+    List<NormalizedAttachment> attachments = const <NormalizedAttachment>[],
+  }) async {
     if (_disposed) return;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     final settings = await ref.read(advancedSettingsProvider.future);
     if (trimmed.length > settings.maxInputChars) return;
-    await _beginTurn(<Message>[
-      ...state.messages,
-      Message(text: trimmed, role: MessageRole.user),
-    ]);
+    await _beginTurn(
+      <Message>[
+        ...state.messages,
+        Message(
+          text: trimmed,
+          role: MessageRole.user,
+          attachments: <Attachment>[
+            for (final NormalizedAttachment attachment in attachments)
+              attachment.attachment,
+          ],
+        ),
+      ],
+      attachmentParts: <String, NormalizedAttachment>{
+        for (final NormalizedAttachment attachment in attachments)
+          attachment.attachment.id: attachment,
+      },
+    );
   }
 
   /// Drops the last assistant answer and asks the model again.
@@ -140,6 +158,8 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> _beginTurn(
     List<Message> messages, {
     bool rederiveTitle = false,
+    Map<String, NormalizedAttachment> attachmentParts =
+        const <String, NormalizedAttachment>{},
   }) async {
     if (_disposed) return;
     // The global slot, not the active thread, decides whether a send is
@@ -156,7 +176,12 @@ class ChatNotifier extends Notifier<ChatState> {
       rederiveTitle: rederiveTitle,
     );
     _persist();
-    await _request(conversationId, messages, _generationOf(conversationId));
+    await _request(
+      conversationId,
+      messages,
+      _generationOf(conversationId),
+      attachmentParts: attachmentParts,
+    );
   }
 
   /// Empties the active thread and cancels its in-flight answer.
@@ -352,8 +377,10 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> _request(
     String conversationId,
     List<Message> sent,
-    int generation,
-  ) async {
+    int generation, {
+    Map<String, NormalizedAttachment> attachmentParts =
+        const <String, NormalizedAttachment>{},
+  }) async {
     final int requestId = ++_requestSequence;
     bool abandoned() =>
         _disposed ||
@@ -370,6 +397,7 @@ class ChatNotifier extends Notifier<ChatState> {
         sent: sent,
         requestId: requestId,
         abandoned: abandoned,
+        attachmentParts: attachmentParts,
         onTrim: (int dropped) {
           trimNotice = ChatNotice(
             ChatNoticeKind.contextTrimmed,
@@ -438,6 +466,25 @@ class ChatNotifier extends Notifier<ChatState> {
     await _persistAsync();
   }
 
+  /// The parts one persisted attachment contributes to a request.
+  ///
+  /// Only the turn being sent has live bytes; older turns fall back to the
+  /// derived text saved with the message.
+  List<AiPart> _attachmentParts(
+    Attachment attachment,
+    Map<String, NormalizedAttachment> pending,
+  ) {
+    final NormalizedAttachment? normalized = pending[attachment.id];
+    if (normalized is ImageAttachment) {
+      return <AiPart>[
+        ImagePart(bytes: normalized.bytes, mime: attachment.mime),
+      ];
+    }
+    final String? derived = attachment.derivedText;
+    if (derived == null || derived.isEmpty) return const <AiPart>[];
+    return <AiPart>[TextPart('\n\n[${attachment.name}]\n$derived')];
+  }
+
   AiGateway? _gatewayOrNull() {
     try {
       return ref.read(aiGatewayProvider);
@@ -452,6 +499,7 @@ class ChatNotifier extends Notifier<ChatState> {
     required List<Message> sent,
     required int requestId,
     required bool Function() abandoned,
+    required Map<String, NormalizedAttachment> attachmentParts,
     required void Function(int droppedCount) onTrim,
   }) async {
     final settings = await ref.read(advancedSettingsProvider.future);
@@ -463,7 +511,11 @@ class ChatNotifier extends Notifier<ChatState> {
         if (!message.isError)
           AiMessage(
             role: message.isUser ? AiRole.user : AiRole.assistant,
-            parts: <AiPart>[TextPart(message.text)],
+            parts: <AiPart>[
+              if (message.text.isNotEmpty) TextPart(message.text),
+              for (final Attachment attachment in message.attachments)
+                ..._attachmentParts(attachment, attachmentParts),
+            ],
           ),
     ];
     final plan = planContext(

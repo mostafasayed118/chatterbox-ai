@@ -674,4 +674,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get advancedImageMaxDimension => 'أقصى بُعد للصورة (بكسل)';
+
+  @override
+  String get attachFile => 'إرفاق ملف';
+
+  @override
+  String get attachPhoto => 'صورة';
+
+  @override
+  String get attachFromFiles => 'ملف';
+
+  @override
+  String get attachmentsUnavailable => 'المرفقات مش متاحة على المنصة دي.';
+
+  @override
+  String get attachmentNormalizing => 'بيتجهز…';
+
+  @override
+  String get attachmentReady => 'جاهز';
+
+  @override
+  String get attachmentDescribed => 'متوصّف للموديل ده';
+
+  @override
+  String get attachmentFailed => 'مش قادر أجهز الملف ده.';
+
+  @override
+  String get attachmentUnsupported => 'نوع الملف ده مش مدعوم.';
+
+  @override
+  String get attachmentTooLarge => 'الملف أكبر من الحد المسموح.';
+
+  @override
+  String get attachmentEmptyPdf => 'ملف PDF مفيهوش نص.';
+
+  @override
+  String get attachmentRemove => 'إزالة المرفق';
 }

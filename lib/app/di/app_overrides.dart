@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/app/di/attachment_overrides.dart';
 import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/core/ai/data/river/retry_policy.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
@@ -6,6 +7,10 @@ import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/features/chat/data/documents/pdfrx_document_adapter.dart';
+import 'package:chat_ai_app/features/chat/data/images/image_transform_adapter.dart';
+import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
@@ -44,6 +49,14 @@ List<Override> appOverrides({CoreFlags? flags}) {
         ref.onDispose(engine.dispose);
         return engine;
       }),
+    if (resolved.useNewAiCore)
+      attachmentNormalizerProvider.overrideWith(
+        (ref) => AttachmentNormalizer(
+          documents: const PdfrxDocumentAdapter(),
+          images: const ImageTransformAdapter(),
+          describer: GatewayVisionDescriber(ref.watch(aiGatewayProvider)),
+        ),
+      ),
     clipboardServiceProvider.overrideWithValue(const SystemClipboardService()),
     notificationPlatformProvider.overrideWithValue(
       FlutterLocalNotificationsPlatform(),
