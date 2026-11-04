@@ -622,6 +622,17 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _errorMessageMeta = const VerificationMeta(
+    'errorMessage',
+  );
+  @override
+  late final GeneratedColumn<String> errorMessage = GeneratedColumn<String>(
+    'error_message',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _finishReasonMeta = const VerificationMeta(
     'finishReason',
   );
@@ -690,6 +701,7 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     textCipher,
     reasoningCipher,
     errorCode,
+    errorMessage,
     finishReason,
     promptTokens,
     completionTokens,
@@ -761,6 +773,15 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
       context.handle(
         _errorCodeMeta,
         errorCode.isAcceptableOrUnknown(data['error_code']!, _errorCodeMeta),
+      );
+    }
+    if (data.containsKey('error_message')) {
+      context.handle(
+        _errorMessageMeta,
+        errorMessage.isAcceptableOrUnknown(
+          data['error_message']!,
+          _errorMessageMeta,
+        ),
       );
     }
     if (data.containsKey('finish_reason')) {
@@ -850,6 +871,10 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         DriftSqlType.string,
         data['${effectivePrefix}error_code'],
       ),
+      errorMessage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}error_message'],
+      ),
       finishReason: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}finish_reason'],
@@ -889,6 +914,7 @@ class Message extends DataClass implements Insertable<Message> {
   final String textCipher;
   final String? reasoningCipher;
   final String? errorCode;
+  final String? errorMessage;
   final String? finishReason;
   final int? promptTokens;
   final int? completionTokens;
@@ -902,6 +928,7 @@ class Message extends DataClass implements Insertable<Message> {
     required this.textCipher,
     this.reasoningCipher,
     this.errorCode,
+    this.errorMessage,
     this.finishReason,
     this.promptTokens,
     this.completionTokens,
@@ -921,6 +948,9 @@ class Message extends DataClass implements Insertable<Message> {
     }
     if (!nullToAbsent || errorCode != null) {
       map['error_code'] = Variable<String>(errorCode);
+    }
+    if (!nullToAbsent || errorMessage != null) {
+      map['error_message'] = Variable<String>(errorMessage);
     }
     if (!nullToAbsent || finishReason != null) {
       map['finish_reason'] = Variable<String>(finishReason);
@@ -951,6 +981,10 @@ class Message extends DataClass implements Insertable<Message> {
           errorCode == null && nullToAbsent
               ? const Value.absent()
               : Value(errorCode),
+      errorMessage:
+          errorMessage == null && nullToAbsent
+              ? const Value.absent()
+              : Value(errorMessage),
       finishReason:
           finishReason == null && nullToAbsent
               ? const Value.absent()
@@ -981,6 +1015,7 @@ class Message extends DataClass implements Insertable<Message> {
       textCipher: serializer.fromJson<String>(json['textCipher']),
       reasoningCipher: serializer.fromJson<String?>(json['reasoningCipher']),
       errorCode: serializer.fromJson<String?>(json['errorCode']),
+      errorMessage: serializer.fromJson<String?>(json['errorMessage']),
       finishReason: serializer.fromJson<String?>(json['finishReason']),
       promptTokens: serializer.fromJson<int?>(json['promptTokens']),
       completionTokens: serializer.fromJson<int?>(json['completionTokens']),
@@ -999,6 +1034,7 @@ class Message extends DataClass implements Insertable<Message> {
       'textCipher': serializer.toJson<String>(textCipher),
       'reasoningCipher': serializer.toJson<String?>(reasoningCipher),
       'errorCode': serializer.toJson<String?>(errorCode),
+      'errorMessage': serializer.toJson<String?>(errorMessage),
       'finishReason': serializer.toJson<String?>(finishReason),
       'promptTokens': serializer.toJson<int?>(promptTokens),
       'completionTokens': serializer.toJson<int?>(completionTokens),
@@ -1015,6 +1051,7 @@ class Message extends DataClass implements Insertable<Message> {
     String? textCipher,
     Value<String?> reasoningCipher = const Value.absent(),
     Value<String?> errorCode = const Value.absent(),
+    Value<String?> errorMessage = const Value.absent(),
     Value<String?> finishReason = const Value.absent(),
     Value<int?> promptTokens = const Value.absent(),
     Value<int?> completionTokens = const Value.absent(),
@@ -1029,6 +1066,7 @@ class Message extends DataClass implements Insertable<Message> {
     reasoningCipher:
         reasoningCipher.present ? reasoningCipher.value : this.reasoningCipher,
     errorCode: errorCode.present ? errorCode.value : this.errorCode,
+    errorMessage: errorMessage.present ? errorMessage.value : this.errorMessage,
     finishReason: finishReason.present ? finishReason.value : this.finishReason,
     promptTokens: promptTokens.present ? promptTokens.value : this.promptTokens,
     completionTokens:
@@ -1054,6 +1092,10 @@ class Message extends DataClass implements Insertable<Message> {
               ? data.reasoningCipher.value
               : this.reasoningCipher,
       errorCode: data.errorCode.present ? data.errorCode.value : this.errorCode,
+      errorMessage:
+          data.errorMessage.present
+              ? data.errorMessage.value
+              : this.errorMessage,
       finishReason:
           data.finishReason.present
               ? data.finishReason.value
@@ -1081,6 +1123,7 @@ class Message extends DataClass implements Insertable<Message> {
           ..write('textCipher: $textCipher, ')
           ..write('reasoningCipher: $reasoningCipher, ')
           ..write('errorCode: $errorCode, ')
+          ..write('errorMessage: $errorMessage, ')
           ..write('finishReason: $finishReason, ')
           ..write('promptTokens: $promptTokens, ')
           ..write('completionTokens: $completionTokens, ')
@@ -1099,6 +1142,7 @@ class Message extends DataClass implements Insertable<Message> {
     textCipher,
     reasoningCipher,
     errorCode,
+    errorMessage,
     finishReason,
     promptTokens,
     completionTokens,
@@ -1116,6 +1160,7 @@ class Message extends DataClass implements Insertable<Message> {
           other.textCipher == this.textCipher &&
           other.reasoningCipher == this.reasoningCipher &&
           other.errorCode == this.errorCode &&
+          other.errorMessage == this.errorMessage &&
           other.finishReason == this.finishReason &&
           other.promptTokens == this.promptTokens &&
           other.completionTokens == this.completionTokens &&
@@ -1131,6 +1176,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   final Value<String> textCipher;
   final Value<String?> reasoningCipher;
   final Value<String?> errorCode;
+  final Value<String?> errorMessage;
   final Value<String?> finishReason;
   final Value<int?> promptTokens;
   final Value<int?> completionTokens;
@@ -1145,6 +1191,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.textCipher = const Value.absent(),
     this.reasoningCipher = const Value.absent(),
     this.errorCode = const Value.absent(),
+    this.errorMessage = const Value.absent(),
     this.finishReason = const Value.absent(),
     this.promptTokens = const Value.absent(),
     this.completionTokens = const Value.absent(),
@@ -1160,6 +1207,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     required String textCipher,
     this.reasoningCipher = const Value.absent(),
     this.errorCode = const Value.absent(),
+    this.errorMessage = const Value.absent(),
     this.finishReason = const Value.absent(),
     this.promptTokens = const Value.absent(),
     this.completionTokens = const Value.absent(),
@@ -1180,6 +1228,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Expression<String>? textCipher,
     Expression<String>? reasoningCipher,
     Expression<String>? errorCode,
+    Expression<String>? errorMessage,
     Expression<String>? finishReason,
     Expression<int>? promptTokens,
     Expression<int>? completionTokens,
@@ -1195,6 +1244,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       if (textCipher != null) 'text_cipher': textCipher,
       if (reasoningCipher != null) 'reasoning_cipher': reasoningCipher,
       if (errorCode != null) 'error_code': errorCode,
+      if (errorMessage != null) 'error_message': errorMessage,
       if (finishReason != null) 'finish_reason': finishReason,
       if (promptTokens != null) 'prompt_tokens': promptTokens,
       if (completionTokens != null) 'completion_tokens': completionTokens,
@@ -1212,6 +1262,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Value<String>? textCipher,
     Value<String?>? reasoningCipher,
     Value<String?>? errorCode,
+    Value<String?>? errorMessage,
     Value<String?>? finishReason,
     Value<int?>? promptTokens,
     Value<int?>? completionTokens,
@@ -1227,6 +1278,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       textCipher: textCipher ?? this.textCipher,
       reasoningCipher: reasoningCipher ?? this.reasoningCipher,
       errorCode: errorCode ?? this.errorCode,
+      errorMessage: errorMessage ?? this.errorMessage,
       finishReason: finishReason ?? this.finishReason,
       promptTokens: promptTokens ?? this.promptTokens,
       completionTokens: completionTokens ?? this.completionTokens,
@@ -1260,6 +1312,9 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     if (errorCode.present) {
       map['error_code'] = Variable<String>(errorCode.value);
     }
+    if (errorMessage.present) {
+      map['error_message'] = Variable<String>(errorMessage.value);
+    }
     if (finishReason.present) {
       map['finish_reason'] = Variable<String>(finishReason.value);
     }
@@ -1291,6 +1346,7 @@ class MessagesCompanion extends UpdateCompanion<Message> {
           ..write('textCipher: $textCipher, ')
           ..write('reasoningCipher: $reasoningCipher, ')
           ..write('errorCode: $errorCode, ')
+          ..write('errorMessage: $errorMessage, ')
           ..write('finishReason: $finishReason, ')
           ..write('promptTokens: $promptTokens, ')
           ..write('completionTokens: $completionTokens, ')
@@ -3209,6 +3265,7 @@ typedef $$MessagesTableCreateCompanionBuilder =
       required String textCipher,
       Value<String?> reasoningCipher,
       Value<String?> errorCode,
+      Value<String?> errorMessage,
       Value<String?> finishReason,
       Value<int?> promptTokens,
       Value<int?> completionTokens,
@@ -3225,6 +3282,7 @@ typedef $$MessagesTableUpdateCompanionBuilder =
       Value<String> textCipher,
       Value<String?> reasoningCipher,
       Value<String?> errorCode,
+      Value<String?> errorMessage,
       Value<String?> finishReason,
       Value<int?> promptTokens,
       Value<int?> completionTokens,
@@ -3310,6 +3368,11 @@ class $$MessagesTableFilterComposer
 
   ColumnFilters<String> get errorCode => $composableBuilder(
     column: $table.errorCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3426,6 +3489,11 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get finishReason => $composableBuilder(
     column: $table.finishReason,
     builder: (column) => ColumnOrderings(column),
@@ -3505,6 +3573,11 @@ class $$MessagesTableAnnotationComposer
 
   GeneratedColumn<String> get errorCode =>
       $composableBuilder(column: $table.errorCode, builder: (column) => column);
+
+  GeneratedColumn<String> get errorMessage => $composableBuilder(
+    column: $table.errorMessage,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get finishReason => $composableBuilder(
     column: $table.finishReason,
@@ -3611,6 +3684,7 @@ class $$MessagesTableTableManager
                 Value<String> textCipher = const Value.absent(),
                 Value<String?> reasoningCipher = const Value.absent(),
                 Value<String?> errorCode = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
                 Value<String?> finishReason = const Value.absent(),
                 Value<int?> promptTokens = const Value.absent(),
                 Value<int?> completionTokens = const Value.absent(),
@@ -3625,6 +3699,7 @@ class $$MessagesTableTableManager
                 textCipher: textCipher,
                 reasoningCipher: reasoningCipher,
                 errorCode: errorCode,
+                errorMessage: errorMessage,
                 finishReason: finishReason,
                 promptTokens: promptTokens,
                 completionTokens: completionTokens,
@@ -3641,6 +3716,7 @@ class $$MessagesTableTableManager
                 required String textCipher,
                 Value<String?> reasoningCipher = const Value.absent(),
                 Value<String?> errorCode = const Value.absent(),
+                Value<String?> errorMessage = const Value.absent(),
                 Value<String?> finishReason = const Value.absent(),
                 Value<int?> promptTokens = const Value.absent(),
                 Value<int?> completionTokens = const Value.absent(),
@@ -3655,6 +3731,7 @@ class $$MessagesTableTableManager
                 textCipher: textCipher,
                 reasoningCipher: reasoningCipher,
                 errorCode: errorCode,
+                errorMessage: errorMessage,
                 finishReason: finishReason,
                 promptTokens: promptTokens,
                 completionTokens: completionTokens,

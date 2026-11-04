@@ -1,0 +1,109 @@
+import '../../../../features/chat/domain/entities/conversation.dart';
+import '../../../../features/chat/domain/entities/message.dart';
+
+/// A conversation header without its message payload.
+final class ConversationSummary {
+  const ConversationSummary({
+    required this.id,
+    required this.title,
+    required this.updatedAtMs,
+    required this.messageCount,
+    this.modelId,
+  });
+
+  final String id;
+  final String title;
+  final int updatedAtMs;
+  final int messageCount;
+  final String? modelId;
+}
+
+/// One page of conversation headers, newest first.
+final class ConversationPage {
+  const ConversationPage({
+    required this.items,
+    required this.total,
+    required this.hasMore,
+  });
+
+  final List<ConversationSummary> items;
+  final int total;
+  final bool hasMore;
+}
+
+/// One page of messages, oldest first inside the page.
+final class MessagePage {
+  const MessagePage({
+    required this.items,
+    required this.hasMore,
+    this.oldestSeq,
+  });
+
+  final List<Message> items;
+  final bool hasMore;
+  final int? oldestSeq;
+}
+
+/// A message-text search result.
+final class SearchHit {
+  const SearchHit({
+    required this.conversationId,
+    required this.title,
+    required this.snippet,
+  });
+
+  final String conversationId;
+  final String title;
+  final String snippet;
+}
+
+/// A typed storage failure surfaced to the UI.
+final class StorageFailure implements Exception {
+  const StorageFailure(this.code, this.message);
+
+  final String code;
+  final String message;
+
+  @override
+  String toString() => 'StorageFailure($code): $message';
+}
+
+/// Encrypted, paginated conversation persistence.
+abstract interface class ConversationRepository {
+  Future<ConversationPage> loadPage({int limit = 30, int offset = 0});
+
+  Future<Conversation?> load(String id);
+
+  Future<MessagePage> loadMessages(
+    String id, {
+    int limit = 100,
+    int offset = 0,
+  });
+
+  Future<MessagePage> loadEarlier(
+    String id, {
+    required int beforeSeq,
+    int limit = 100,
+  });
+
+  Future<void> save(Conversation conversation);
+
+  Future<void> appendMessage(String conversationId, Message message);
+
+  Future<void> replaceLastAssistant(String conversationId, Message message);
+
+  Future<void> delete(String id);
+
+  Future<void> clear();
+
+  Future<String?> loadActiveId();
+
+  Future<void> saveActiveId(String? id);
+
+  Future<List<ConversationSummary>> searchTitles(
+    String query, {
+    int limit = 50,
+  });
+
+  Future<List<SearchHit>> searchMessages(String query, {int limit = 50});
+}

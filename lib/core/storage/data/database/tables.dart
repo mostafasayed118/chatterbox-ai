@@ -23,6 +23,7 @@ class Messages extends Table {
   TextColumn get textCipher => text()();
   TextColumn get reasoningCipher => text().nullable()();
   TextColumn get errorCode => text().nullable()();
+  TextColumn get errorMessage => text().nullable()();
   TextColumn get finishReason => text().nullable()();
   IntColumn get promptTokens => integer().nullable()();
   IntColumn get completionTokens => integer().nullable()();

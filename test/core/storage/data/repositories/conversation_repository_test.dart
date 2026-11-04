@@ -1,0 +1,150 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
+import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
+    as sql;
+import 'package:chat_ai_app/core/storage/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../support/sqlite_test_bootstrap.dart';
+
+ConversationRepositoryImpl _repo(sql.AppDatabase db) =>
+    ConversationRepositoryImpl(
+      database: db,
+      cipher: FieldCipherImpl(
+        Uint8List.fromList(<int>[for (var i = 0; i < 32; i++) i]),
+      ),
+      clock: () => 300,
+    );
+
+Conversation _first() => const Conversation(
+  id: 'c1',
+  title: 'Alpha',
+  messages: <Message>[
+    Message(text: 'hello', role: MessageRole.user),
+    Message(text: 'hi', role: MessageRole.assistant),
+  ],
+  updatedAtMs: 100,
+);
+
+Conversation _second() => const Conversation(
+  id: 'c2',
+  title: 'Beta',
+  messages: <Message>[Message(text: 'second', role: MessageRole.user)],
+  updatedAtMs: 200,
+);
+
+void main() {
+  setUpAll(configureSqliteForTests);
+
+  test('loadPage returns the newest page and the total', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+    await repo.save(_second());
+
+    final page = await repo.loadPage(limit: 1);
+    expect(page.total, 2);
+    expect(page.items.single.id, 'c2');
+    expect(page.items.single.title, 'Beta');
+    expect(page.hasMore, isTrue);
+  });
+
+  test('appendMessage keeps sequence order and the count', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+
+    await repo.appendMessage(
+      'c1',
+      const Message(text: 'third', role: MessageRole.assistant),
+    );
+    await repo.appendMessage(
+      'c1',
+      const Message(text: 'fourth', role: MessageRole.user),
+    );
+
+    final page = await repo.loadMessages('c1');
+    expect(page.items.map((Message m) => m.text), <String>[
+      'hello',
+      'hi',
+      'third',
+      'fourth',
+    ]);
+    final conversation = await repo.load('c1');
+    expect(conversation!.messages, hasLength(4));
+  });
+
+  test('loadEarlier walks backwards without repeating the page', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+
+    final earlier = await repo.loadEarlier('c1', beforeSeq: 2);
+    expect(earlier.items.single.text, 'hello');
+    expect(earlier.hasMore, isFalse);
+  });
+
+  test('delete removes the conversation and cascades its messages', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+
+    await repo.delete('c1');
+    expect(await repo.load('c1'), isNull);
+    expect((await repo.loadMessages('c1')).items, isEmpty);
+  });
+
+  test('searches titles and message text', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+    await repo.save(_second());
+
+    final titles = await repo.searchTitles('alp');
+    expect(titles.single.id, 'c1');
+
+    final hits = await repo.searchMessages('hello');
+    expect(hits.single.conversationId, 'c1');
+    expect(hits.single.title, 'Alpha');
+  });
+
+  test(
+    'a write failure is typed and does not corrupt the prior rows',
+    () async {
+      final directory = Directory.systemTemp.createTempSync('chatterbox-repo-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final file = File('${directory.path}/chat.sqlite');
+
+      final db = sql.AppDatabase(NativeDatabase(file));
+      final repo = _repo(db);
+      await repo.save(_first());
+      await db.close();
+
+      await expectLater(
+        repo.appendMessage(
+          'c1',
+          const Message(text: 'should fail', role: MessageRole.user),
+        ),
+        throwsA(isA<StorageFailure>()),
+      );
+
+      final reopened = sql.AppDatabase(NativeDatabase(file));
+      addTearDown(reopened.close);
+      final reopenedRepo = _repo(reopened);
+      final conversation = await reopenedRepo.load('c1');
+      expect(conversation!.messages, hasLength(2));
+      expect(conversation.messages.last.text, 'hi');
+    },
+  );
+}
