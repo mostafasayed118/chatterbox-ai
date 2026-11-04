@@ -138,3 +138,45 @@ Important ones. Fixed with regression tests:
 - Phase 5: remove `AiService`, `ChatHistoryWindow`, `MaxTokensNotifier` and the
   flag-off branches once rollback is no longer needed.
 
+## Plan 3A — attachments: text, PDF and images (2026-11-05)
+
+**Landed**
+
+- `Attachment` + `InputKind` + `provenance` on the chat `Message`, with
+  backwards-compatible JSON; the Drift `attachments` table gained `provenance`
+  and a v1→v2 migration.
+- Encrypted attachment rows: the derived text is sealed with
+  `chatterbox.attachment.text.v1:<id>` and the original path is stored in
+  `encryptedPath`. Full-conversation saves preserve the rows.
+- `AttachmentNormalizer`: UTF-8 with latin-1 fallback, language hints, NUL-binary
+  rejection, text-file cap, PDF text via `pdfrx`, scanned-PDF page rendering with
+  per-page descriptions, and image routing (native vision or a vision-model
+  description).
+- Composer: attach button (gallery/file), draft strip with
+  normalizing/ready/failed states and remove, Send disabled until every draft is
+  ready, and image/text parts added to the gateway request. The old `AiService`
+  path ignores attachments.
+- Advanced settings: attachments per message, per-file/total/text MB limits, PDF
+  page count and image dimension.
+- `pdfrxFlutterInitialize()` runs once in `main.dart`; `file_picker`,
+  `image_picker` and `image` are runtime dependencies.
+
+**Deferred (Plan 3B / follow-up)**
+
+- Encrypted original blob storage: images are not re-sent after a reload yet;
+  metadata and derived text are persisted.
+- Tesseract OCR (`ara` + `eng`), in-app voice notes, external audio
+  transcription, video frames/audio.
+- Paginated attachment loading and orphan-blob cleanup.
+
+**Gates**
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test` | clean (293 files) |
+| `flutter analyze --no-pub` | 0 issues |
+| `flutter test --no-pub` | 1201/1201 pass |
+| `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
+| `flutter build apk --debug --no-pub` | success |
+| `flutter build web --no-pub` | success |
+
