@@ -71,3 +71,6 @@ server/node_modules/
 server/.dev.vars
 server/.wrangler/
 
+
+# Superpowers execution workspace (git-ignored scratch)
+.superpowers/
