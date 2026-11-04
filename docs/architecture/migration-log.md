@@ -51,13 +51,38 @@ deleting coverage. No existing test was skipped or removed.
 
 | Gate | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean, 259 files |
+| `dart format --output=none --set-exit-if-changed lib test` | clean, 260 files |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | **1122/1122 passed** (+95 over baseline) |
+| `flutter test --no-pub` | **1131/1131 passed** (+104 over baseline) |
 | `dart run build_runner build` + `git diff --exit-code` | no generated diff |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
 | `test/architecture/layer_boundaries_test.dart` | passes |
+
+**Review fix pass**
+
+The independent branch review found two live Critical defects and several
+Important ones. Fixed with regression tests:
+
+- **C1 delete resurrection** — the boot bridge now deletes repository rows that
+  are absent from the in-memory list (`RepositoryConversationStore.saveAll`),
+  so a deleted chat stays deleted after restart.
+- **C2 silent key replacement** — boot now counts Drift rows before resolving a
+  missing key, validates the key against the first stored title/message, refuses
+  to map failed decryption to `''`, and writes a `chat.key_check` envelope before
+  deleting the legacy keys. A lost or wrong key now fails boot instead of
+  blanking every thread.
+- **Migration visibility and shadowing** — a failed migration now closes the DB
+  and surfaces a retryable startup error instead of silently falling back to
+  prefs; tombstoned threads are not imported; a message dropped by the parser is
+  detected by a raw-count check; backups purge after three successful launches
+  and on clear.
+- **AI wire correctness** — cross-origin redirects are refused, `User-Agent` and
+  `stream_options.include_usage` are sent, non-streaming responses are size-
+  capped, and streaming retries emit a `retrying` notice.
+- **Schema** — added the `conversations(updated_at)` and
+  `attachments(message_id)` indexes; page ordering now includes `id` as a tie
+  breaker.
 
 **Deferred by ruling**
 
