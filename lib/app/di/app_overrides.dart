@@ -1,5 +1,7 @@
-import 'package:chat_ai_app/core/ai/domain/api_config.dart';
+import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
+import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
@@ -16,15 +18,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// here for the same reason: the port interfaces live in `domain/ports`; the
 /// providers live in presentation, and `app/` composes their data
 /// implementations.
-List<Override> appOverrides() => <Override>[
-  aiServiceFactoryProvider.overrideWithValue(
-    (ApiConfig config) => RiverAiService(config: config),
-  ),
-  clipboardServiceProvider.overrideWithValue(const SystemClipboardService()),
-  notificationPlatformProvider.overrideWithValue(
-    FlutterLocalNotificationsPlatform(),
-  ),
-  reminderStoreProvider.overrideWith(
-    (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
-  ),
-];
+List<Override> appOverrides({CoreFlags? flags}) {
+  final resolved = flags ?? CoreFlags.fromEnvironment();
+  return <Override>[
+    aiServiceFactoryProvider.overrideWithValue(
+      (ApiConfig config) => RiverAiService(config: config),
+    ),
+    if (resolved.useNewAiCore)
+      aiGatewayProvider.overrideWith((ref) {
+        final engine = RiverEngine(config: ref.watch(apiConfigProvider));
+        ref.onDispose(engine.dispose);
+        return engine;
+      }),
+    clipboardServiceProvider.overrideWithValue(const SystemClipboardService()),
+    notificationPlatformProvider.overrideWithValue(
+      FlutterLocalNotificationsPlatform(),
+    ),
+    reminderStoreProvider.overrideWith(
+      (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
+    ),
+  ];
+}

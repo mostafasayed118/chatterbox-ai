@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
@@ -258,6 +259,16 @@ final aiServiceProvider = Provider<AiService>((ref) {
   ref.onDispose(service.dispose);
   return service;
 });
+
+/// The rewritten AI backend. `app/` installs the adapter behind
+/// `CoreFlags.useNewAiCore`; the pre-rewrite [aiServiceProvider] stays for the
+/// flag-off path.
+final aiGatewayProvider = Provider<AiGateway>(
+  (ref) =>
+      throw UnimplementedError(
+        'aiGatewayProvider must be overridden in ProviderScope',
+      ),
+);
 
 /// Models the current credentials can access.
 ///
