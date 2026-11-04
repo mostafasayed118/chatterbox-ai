@@ -6,6 +6,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/image_transform_port.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/pdf_render_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/vision_describer_port.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +53,25 @@ class _FakeDescriber implements VisionDescriberPort {
   }) async {
     seenModelId = modelId;
     return 'A whiteboard with a diagram.';
+  }
+}
+
+class _FakeRenderer implements PdfRenderPort {
+  _FakeRenderer(this.pages);
+
+  final List<Uint8List> pages;
+  int? maxPages;
+  int? maxDimension;
+
+  @override
+  Future<List<Uint8List>> renderPages(
+    Uint8List bytes, {
+    required int maxPages,
+    required int maxDimension,
+  }) async {
+    this.maxPages = maxPages;
+    this.maxDimension = maxDimension;
+    return pages;
   }
 }
 
@@ -190,6 +210,35 @@ void main() {
       ),
       throwsA(isA<EmptyPdfText>()),
     );
+  });
+
+  test('a scanned PDF renders its pages and describes each one', () async {
+    final renderer = _FakeRenderer(<Uint8List>[
+      Uint8List.fromList(<int>[1]),
+      Uint8List.fromList(<int>[2]),
+    ]);
+    final normalizer = AttachmentNormalizer(
+      documents: _FakeDocuments('short'),
+      renderer: renderer,
+      describer: _FakeDescriber(),
+    );
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'scan.pdf',
+        mime: 'application/pdf',
+        kind: InputKind.pdf,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: AdvancedSettings.defaults,
+      visionModelId: 'vision-1',
+    );
+
+    final String text = (outcome as TextAttachment).text;
+    expect(text, contains('Page 1:'));
+    expect(text, contains('Page 2:'));
+    expect(outcome.attachment.provenance, AttachmentProvenance.frames);
+    expect(renderer.maxPages, 10);
+    expect(renderer.maxDimension, 2048);
   });
 
   test('a PDF without a document port is unsupported', () async {

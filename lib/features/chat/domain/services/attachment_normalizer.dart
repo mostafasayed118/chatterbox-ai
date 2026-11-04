@@ -9,6 +9,7 @@ import '../entities/attachment.dart';
 import '../entities/draft_attachment.dart';
 import '../ports/document_text_port.dart';
 import '../ports/image_transform_port.dart';
+import '../ports/pdf_render_port.dart';
 import '../ports/vision_describer_port.dart';
 
 /// Converts a picked file into the part the selected model can consume.
@@ -21,9 +22,11 @@ final class AttachmentNormalizer {
     DocumentTextPort? documents,
     ImageTransformPort? images,
     VisionDescriberPort? describer,
+    PdfRenderPort? renderer,
   }) : _documents = documents,
        _images = images,
-       _describer = describer;
+       _describer = describer,
+       _renderer = renderer;
 
   /// A PDF text layer shorter than this is treated as a scan.
   static const int minimumPdfTextLength = 40;
@@ -31,6 +34,7 @@ final class AttachmentNormalizer {
   final DocumentTextPort? _documents;
   final ImageTransformPort? _images;
   final VisionDescriberPort? _describer;
+  final PdfRenderPort? _renderer;
 
   Future<NormalizedAttachment> normalize(
     DraftAttachment draft, {
@@ -53,7 +57,7 @@ final class AttachmentNormalizer {
           visionModelId: visionModelId,
         );
       case InputKind.pdf:
-        return _normalizePdf(draft, limits);
+        return _normalizePdf(draft, limits, visionModelId: visionModelId);
       case InputKind.audio:
       case InputKind.video:
         throw UnsupportedAttachment(
@@ -109,8 +113,9 @@ final class AttachmentNormalizer {
 
   Future<NormalizedAttachment> _normalizePdf(
     DraftAttachment draft,
-    AdvancedSettings limits,
-  ) async {
+    AdvancedSettings limits, {
+    String? visionModelId,
+  }) async {
     final DocumentTextPort? documents = _documents;
     if (documents == null) {
       throw UnsupportedAttachment(
@@ -122,13 +127,58 @@ final class AttachmentNormalizer {
       maxPages: limits.pdfOcrPages,
     );
     if (text.trim().length < minimumPdfTextLength) {
-      throw const EmptyPdfText();
+      return _renderPdfPages(draft, limits, visionModelId: visionModelId);
     }
     return TextAttachment(
       _metadata(
         draft,
         derivedText: text,
         provenance: AttachmentProvenance.native,
+      ),
+      text,
+    );
+  }
+
+  /// Renders a scanned PDF and describes each page for the model.
+  Future<NormalizedAttachment> _renderPdfPages(
+    DraftAttachment draft,
+    AdvancedSettings limits, {
+    String? visionModelId,
+  }) async {
+    final PdfRenderPort? renderer = _renderer;
+    if (renderer == null) throw const EmptyPdfText();
+    final List<Uint8List> pages = await renderer.renderPages(
+      draft.bytes,
+      maxPages: limits.pdfOcrPages,
+      maxDimension: limits.imageMaxDimension,
+    );
+    if (pages.isEmpty) throw const EmptyPdfText();
+
+    final StringBuffer combined = StringBuffer();
+    for (var i = 0; i < pages.length; i++) {
+      final NormalizedAttachment page = await _normalizeImage(
+        DraftAttachment(
+          id: '${draft.id}-p${i + 1}',
+          name: '${draft.name} page ${i + 1}',
+          mime: 'image/png',
+          kind: InputKind.image,
+          bytes: pages[i],
+        ),
+        limits,
+        supportsVision: false,
+        visionModelId: visionModelId,
+      );
+      if (page is! TextAttachment) continue;
+      if (combined.isNotEmpty) combined.write('\n\n');
+      combined.write('Page ${i + 1}:\n${page.text}');
+    }
+    final String text = combined.toString();
+    if (text.isEmpty) throw const EmptyPdfText();
+    return TextAttachment(
+      _metadata(
+        draft,
+        derivedText: text,
+        provenance: AttachmentProvenance.frames,
       ),
       text,
     );

@@ -54,6 +54,7 @@ List<Override> appOverrides({CoreFlags? flags}) {
         (ref) => AttachmentNormalizer(
           documents: const PdfrxDocumentAdapter(),
           images: const ImageTransformAdapter(),
+          renderer: const PdfrxDocumentAdapter(),
           describer: GatewayVisionDescriber(ref.watch(aiGatewayProvider)),
         ),
       ),
