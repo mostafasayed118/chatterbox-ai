@@ -4,6 +4,7 @@ import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/app/bootstrap/bootstrap.dart';
 import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
 import 'package:chat_ai_app/app/di/app_overrides.dart';
+import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/app/shell/web_encryption_gate.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
@@ -116,7 +117,7 @@ class _BootLoaderState extends State<BootLoader> {
         webSessionOnly: _webSessionOnly,
       );
     }
-    return bootstrapApp();
+    return bootstrapApp(flags: CoreFlags.fromEnvironment());
   }
 
   Future<void> _load() async {

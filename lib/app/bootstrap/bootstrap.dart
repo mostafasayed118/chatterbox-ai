@@ -57,10 +57,10 @@ Future<BootstrapResult> bootstrapApp({
   bool webSessionOnly = false,
   Future<InitialChatSnapshot> Function(ConversationHydrationPayload payload)?
   decode,
-  CoreFlags? flags,
+  CoreFlags flags = const CoreFlags(),
   QueryExecutor Function()? openDatabase,
 }) async {
-  final CoreFlags coreFlags = flags ?? CoreFlags.fromEnvironment();
+  final CoreFlags coreFlags = flags;
   final SharedPreferences preferences =
       await (loadPreferences ?? SharedPreferences.getInstance)();
   await _repairPreferences(preferences);

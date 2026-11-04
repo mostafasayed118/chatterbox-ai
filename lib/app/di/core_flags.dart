@@ -13,8 +13,8 @@ class CoreFlags {
   });
 
   factory CoreFlags.fromEnvironment() => const CoreFlags(
-    useNewAiCore: bool.fromEnvironment('USE_NEW_AI_CORE'),
-    useNewStorage: bool.fromEnvironment('USE_NEW_STORAGE'),
+    useNewAiCore: bool.fromEnvironment('USE_NEW_AI_CORE', defaultValue: true),
+    useNewStorage: bool.fromEnvironment('USE_NEW_STORAGE', defaultValue: true),
     useNewInputs: bool.fromEnvironment('USE_NEW_INPUTS'),
     useAdvancedSettings: bool.fromEnvironment('USE_ADVANCED_SETTINGS'),
   );
