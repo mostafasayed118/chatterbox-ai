@@ -1,7 +1,10 @@
 import 'package:chat_ai_app/app/di/core_flags.dart';
+import 'package:chat_ai_app/core/ai/data/river/retry_policy.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
@@ -26,7 +29,18 @@ List<Override> appOverrides({CoreFlags? flags}) {
     ),
     if (resolved.useNewAiCore)
       aiGatewayProvider.overrideWith((ref) {
-        final engine = RiverEngine(config: ref.watch(apiConfigProvider));
+        final AdvancedSettings settings =
+            ref.watch(advancedSettingsProvider).value ??
+            AdvancedSettings.defaults;
+        final engine = RiverEngine(
+          config: ref.watch(apiConfigProvider),
+          retryPolicy: RetryPolicy(
+            maxAttempts: settings.retryAttempts,
+            baseDelay: const Duration(seconds: 1),
+            maxDelay: const Duration(seconds: 30),
+          ),
+          requestTimeout: Duration(seconds: settings.requestTimeoutSeconds),
+        );
         ref.onDispose(engine.dispose);
         return engine;
       }),

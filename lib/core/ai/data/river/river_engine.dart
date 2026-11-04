@@ -35,6 +35,9 @@ final class RiverEngine implements AiGateway {
   final RetryPolicy retryPolicy;
   final Duration _requestTimeout;
 
+  /// The idle/whole-request timeout; [Duration.zero] means none.
+  Duration get requestTimeout => _requestTimeout;
+
   @override
   Future<List<AiModel>> listModels() async {
     final response = await _sendWithRetry(() => _get(_uri('/models')));

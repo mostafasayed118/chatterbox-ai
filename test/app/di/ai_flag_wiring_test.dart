@@ -1,12 +1,17 @@
 import 'package:chat_ai_app/app/di/app_overrides.dart';
 import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../helpers/fake_settings_repository.dart';
 
 class _FakeAiService implements AiService {
   @override
@@ -64,5 +69,55 @@ void main() {
     addTearDown(container.dispose);
 
     expect(container.read(aiGatewayProvider), isA<RiverEngine>());
+  });
+
+  test('saved network settings reach the gateway engine', () async {
+    final repository = FakeSettingsRepository(<String, Object?>{
+      AdvancedSettingsNotifier.storageKey:
+          const AdvancedSettings(
+            requestTimeoutSeconds: 600,
+            retryAttempts: 5,
+          ).toJson(),
+    });
+    final container = ProviderContainer(
+      overrides: <Override>[
+        apiConfigProvider.overrideWithValue(
+          const ApiConfig(baseUrl: 'https://api.test/v1', apiKey: 'k'),
+        ),
+        settingsRepositoryProvider.overrideWithValue(repository),
+        ...appOverrides(flags: const CoreFlags(useNewAiCore: true)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(advancedSettingsProvider.future);
+    final RiverEngine engine = container.read(aiGatewayProvider) as RiverEngine;
+
+    expect(engine.requestTimeout, const Duration(seconds: 600));
+    expect(engine.retryPolicy.maxAttempts, 5);
+    expect(engine.retryPolicy.baseDelay, const Duration(seconds: 1));
+    expect(engine.retryPolicy.maxDelay, const Duration(seconds: 30));
+  });
+
+  test('a zero request timeout disables the timeout', () async {
+    final repository = FakeSettingsRepository(<String, Object?>{
+      AdvancedSettingsNotifier.storageKey:
+          const AdvancedSettings(requestTimeoutSeconds: 0).toJson(),
+    });
+    final container = ProviderContainer(
+      overrides: <Override>[
+        apiConfigProvider.overrideWithValue(
+          const ApiConfig(baseUrl: 'https://api.test/v1', apiKey: 'k'),
+        ),
+        settingsRepositoryProvider.overrideWithValue(repository),
+        ...appOverrides(flags: const CoreFlags(useNewAiCore: true)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(advancedSettingsProvider.future);
+    final RiverEngine engine = container.read(aiGatewayProvider) as RiverEngine;
+
+    expect(engine.requestTimeout, Duration.zero);
   });
 }
