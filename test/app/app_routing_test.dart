@@ -16,6 +16,7 @@ import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/advanced_settings_tile.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -158,7 +159,12 @@ void main() {
     );
     expect(
       screen.extraTiles.map((Widget tile) => tile.runtimeType).toList(),
-      <Type>[ReminderSettingsTile, RecoveryCodeTile, ChatDataTile],
+      <Type>[
+        ReminderSettingsTile,
+        AdvancedSettingsTile,
+        RecoveryCodeTile,
+        ChatDataTile,
+      ],
       reason: 'the destructive action must be the last extra tile',
     );
   });
