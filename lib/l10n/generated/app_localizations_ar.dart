@@ -653,4 +653,25 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get advancedLoadFailed => 'مش قادر أحمّل الإعدادات المتقدمة.';
+
+  @override
+  String get advancedAttachmentsSection => 'المرفقات';
+
+  @override
+  String get advancedAttachmentsPerMessage => 'أقصى عدد مرفقات في الرسالة';
+
+  @override
+  String get advancedMaxAttachmentMb => 'أقصى حجم للمرفق (ميجابايت)';
+
+  @override
+  String get advancedTotalAttachmentMb => 'أقصى مجموع للرسالة (ميجابايت)';
+
+  @override
+  String get advancedTextFileMb => 'أقصى حجم لملف نصي (ميجابايت)';
+
+  @override
+  String get advancedPdfOcrPages => 'صفحات PDF اللي تتحول لصورة لما النص ناقص';
+
+  @override
+  String get advancedImageMaxDimension => 'أقصى بُعد للصورة (بكسل)';
 }

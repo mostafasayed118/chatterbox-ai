@@ -67,6 +67,12 @@ void main() {
     expect(_field(tester, 'retries'), '3');
     expect(_field(tester, 'maxInput'), '1000000');
     expect(_field(tester, 'systemPromptMax'), '200000');
+    expect(_field(tester, 'attachmentsPerMessage'), '10');
+    expect(_field(tester, 'maxAttachmentMb'), '25');
+    expect(_field(tester, 'totalAttachmentMb'), '50');
+    expect(_field(tester, 'textFileMb'), '10');
+    expect(_field(tester, 'pdfOcrPages'), '10');
+    expect(_field(tester, 'imageMaxDimension'), '2048');
 
     final DropdownButton<ContextPolicy> policy = tester
         .widget<DropdownButton<ContextPolicy>>(
@@ -101,6 +107,24 @@ void main() {
       find.byKey(const Key('advanced-systemPromptMax')),
       '50000',
     );
+    await tester.enterText(
+      find.byKey(const Key('advanced-attachmentsPerMessage')),
+      '4',
+    );
+    await tester.enterText(
+      find.byKey(const Key('advanced-maxAttachmentMb')),
+      '40',
+    );
+    await tester.enterText(
+      find.byKey(const Key('advanced-totalAttachmentMb')),
+      '80',
+    );
+    await tester.enterText(find.byKey(const Key('advanced-textFileMb')), '20');
+    await tester.enterText(find.byKey(const Key('advanced-pdfOcrPages')), '20');
+    await tester.enterText(
+      find.byKey(const Key('advanced-imageMaxDimension')),
+      '1024',
+    );
     await tester.tap(find.byType(DropdownButton<ContextPolicy>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Full').last);
@@ -125,6 +149,12 @@ void main() {
     expect(saved.maxInputChars, 250000);
     expect(saved.systemPromptMaxChars, 50000);
     expect(saved.showTrimNotice, isFalse);
+    expect(saved.attachmentsPerMessage, 4);
+    expect(saved.maxAttachmentBytes, 40 * 1024 * 1024);
+    expect(saved.totalAttachmentBytes, 80 * 1024 * 1024);
+    expect(saved.textFileBytes, 20 * 1024 * 1024);
+    expect(saved.pdfOcrPages, 20);
+    expect(saved.imageMaxDimension, 1024);
   });
 
   testWidgets('an out-of-range value shows an inline error and is not saved', (
@@ -155,6 +185,23 @@ void main() {
     await tester.pump();
 
     expect(find.text('Enter a valid number.'), findsOneWidget);
+    expect(_stored(repository), isNull);
+  });
+
+  testWidgets('an attachment limit below one megabyte is rejected', (
+    WidgetTester tester,
+  ) async {
+    final repository = FakeSettingsRepository();
+    await _pumpScreen(tester, repository);
+
+    await tester.enterText(
+      find.byKey(const Key('advanced-maxAttachmentMb')),
+      '0',
+    );
+    await tester.tap(find.byKey(const Key('advanced-save')));
+    await tester.pump();
+
+    expect(find.text('Enter a value between 1 and 100.'), findsOneWidget);
     expect(_stored(repository), isNull);
   });
 

@@ -15,6 +15,12 @@ final class AdvancedSettings {
     this.maxInputChars = 1000000,
     this.systemPromptMaxChars = 200000,
     this.showTrimNotice = true,
+    this.attachmentsPerMessage = 10,
+    this.maxAttachmentBytes = 25 * 1024 * 1024,
+    this.totalAttachmentBytes = 50 * 1024 * 1024,
+    this.textFileBytes = 10 * 1024 * 1024,
+    this.pdfOcrPages = 10,
+    this.imageMaxDimension = 2048,
   });
 
   static const AdvancedSettings defaults = AdvancedSettings();
@@ -32,6 +38,12 @@ final class AdvancedSettings {
   final int maxInputChars;
   final int systemPromptMaxChars;
   final bool showTrimNotice;
+  final int attachmentsPerMessage;
+  final int maxAttachmentBytes;
+  final int totalAttachmentBytes;
+  final int textFileBytes;
+  final int pdfOcrPages;
+  final int imageMaxDimension;
 
   AdvancedSettings copyWith({
     ContextPolicy? contextPolicy,
@@ -46,6 +58,12 @@ final class AdvancedSettings {
     int? maxInputChars,
     int? systemPromptMaxChars,
     bool? showTrimNotice,
+    int? attachmentsPerMessage,
+    int? maxAttachmentBytes,
+    int? totalAttachmentBytes,
+    int? textFileBytes,
+    int? pdfOcrPages,
+    int? imageMaxDimension,
   }) {
     return AdvancedSettings(
       contextPolicy: contextPolicy ?? this.contextPolicy,
@@ -64,6 +82,13 @@ final class AdvancedSettings {
       maxInputChars: maxInputChars ?? this.maxInputChars,
       systemPromptMaxChars: systemPromptMaxChars ?? this.systemPromptMaxChars,
       showTrimNotice: showTrimNotice ?? this.showTrimNotice,
+      attachmentsPerMessage:
+          attachmentsPerMessage ?? this.attachmentsPerMessage,
+      maxAttachmentBytes: maxAttachmentBytes ?? this.maxAttachmentBytes,
+      totalAttachmentBytes: totalAttachmentBytes ?? this.totalAttachmentBytes,
+      textFileBytes: textFileBytes ?? this.textFileBytes,
+      pdfOcrPages: pdfOcrPages ?? this.pdfOcrPages,
+      imageMaxDimension: imageMaxDimension ?? this.imageMaxDimension,
     );
   }
 
@@ -80,6 +105,12 @@ final class AdvancedSettings {
     'maxInputChars': maxInputChars,
     'systemPromptMaxChars': systemPromptMaxChars,
     'showTrimNotice': showTrimNotice,
+    'attachmentsPerMessage': attachmentsPerMessage,
+    'maxAttachmentBytes': maxAttachmentBytes,
+    'totalAttachmentBytes': totalAttachmentBytes,
+    'textFileBytes': textFileBytes,
+    'pdfOcrPages': pdfOcrPages,
+    'imageMaxDimension': imageMaxDimension,
   };
 
   factory AdvancedSettings.fromJson(Map<String, Object?> json) {
@@ -118,6 +149,16 @@ final class AdvancedSettings {
           json['showTrimNotice'] is bool
               ? json['showTrimNotice']! as bool
               : defaults.showTrimNotice,
+      attachmentsPerMessage:
+          _int(json['attachmentsPerMessage']) ?? defaults.attachmentsPerMessage,
+      maxAttachmentBytes:
+          _int(json['maxAttachmentBytes']) ?? defaults.maxAttachmentBytes,
+      totalAttachmentBytes:
+          _int(json['totalAttachmentBytes']) ?? defaults.totalAttachmentBytes,
+      textFileBytes: _int(json['textFileBytes']) ?? defaults.textFileBytes,
+      pdfOcrPages: _int(json['pdfOcrPages']) ?? defaults.pdfOcrPages,
+      imageMaxDimension:
+          _int(json['imageMaxDimension']) ?? defaults.imageMaxDimension,
     );
   }
 
@@ -143,6 +184,18 @@ final class AdvancedSettings {
       maxInputChars: maxInputChars.clamp(8000, 2000000),
       systemPromptMaxChars: systemPromptMaxChars.clamp(4000, 500000),
       showTrimNotice: showTrimNotice,
+      attachmentsPerMessage: attachmentsPerMessage.clamp(1, 20),
+      maxAttachmentBytes: maxAttachmentBytes.clamp(
+        1024 * 1024,
+        100 * 1024 * 1024,
+      ),
+      totalAttachmentBytes: totalAttachmentBytes.clamp(
+        5 * 1024 * 1024,
+        200 * 1024 * 1024,
+      ),
+      textFileBytes: textFileBytes.clamp(1024 * 1024, 50 * 1024 * 1024),
+      pdfOcrPages: pdfOcrPages.clamp(1, 30),
+      imageMaxDimension: imageMaxDimension.clamp(512, 4096),
     );
   }
 

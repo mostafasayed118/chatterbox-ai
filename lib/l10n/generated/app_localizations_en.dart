@@ -668,4 +668,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get advancedLoadFailed => 'Could not load the advanced settings.';
+
+  @override
+  String get advancedAttachmentsSection => 'Attachments';
+
+  @override
+  String get advancedAttachmentsPerMessage => 'Attachments per message';
+
+  @override
+  String get advancedMaxAttachmentMb => 'Maximum size per attachment (MB)';
+
+  @override
+  String get advancedTotalAttachmentMb => 'Maximum total per message (MB)';
+
+  @override
+  String get advancedTextFileMb => 'Maximum text file size (MB)';
+
+  @override
+  String get advancedPdfOcrPages => 'PDF pages rendered when text is missing';
+
+  @override
+  String get advancedImageMaxDimension => 'Maximum image dimension (px)';
 }

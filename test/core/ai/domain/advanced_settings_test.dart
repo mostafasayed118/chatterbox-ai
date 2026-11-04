@@ -17,6 +17,12 @@ void main() {
     expect(settings.maxInputChars, 1000000);
     expect(settings.systemPromptMaxChars, 200000);
     expect(settings.showTrimNotice, isTrue);
+    expect(settings.attachmentsPerMessage, 10);
+    expect(settings.maxAttachmentBytes, 25 * 1024 * 1024);
+    expect(settings.totalAttachmentBytes, 50 * 1024 * 1024);
+    expect(settings.textFileBytes, 10 * 1024 * 1024);
+    expect(settings.pdfOcrPages, 10);
+    expect(settings.imageMaxDimension, 2048);
   });
 
   test('json round-trips every field', () {
@@ -33,6 +39,12 @@ void main() {
       maxInputChars: 250000,
       systemPromptMaxChars: 50000,
       showTrimNotice: false,
+      attachmentsPerMessage: 4,
+      maxAttachmentBytes: 1048576,
+      totalAttachmentBytes: 5242880,
+      textFileBytes: 2097152,
+      pdfOcrPages: 30,
+      imageMaxDimension: 512,
     );
 
     final restored = AdvancedSettings.fromJson(settings.toJson());
@@ -49,6 +61,12 @@ void main() {
     expect(restored.maxInputChars, 250000);
     expect(restored.systemPromptMaxChars, 50000);
     expect(restored.showTrimNotice, isFalse);
+    expect(restored.attachmentsPerMessage, 4);
+    expect(restored.maxAttachmentBytes, 1048576);
+    expect(restored.totalAttachmentBytes, 5242880);
+    expect(restored.textFileBytes, 2097152);
+    expect(restored.pdfOcrPages, 30);
+    expect(restored.imageMaxDimension, 512);
   });
 
   test('validated clamps every boundary', () {
@@ -63,6 +81,12 @@ void main() {
       retryAttempts: 99,
       maxInputChars: 100,
       systemPromptMaxChars: 100,
+      attachmentsPerMessage: 99,
+      maxAttachmentBytes: 1,
+      totalAttachmentBytes: 1,
+      textFileBytes: 1,
+      pdfOcrPages: 0,
+      imageMaxDimension: 1,
     );
 
     final fixed = extreme.validated();
@@ -77,6 +101,12 @@ void main() {
     expect(fixed.retryAttempts, 5);
     expect(fixed.maxInputChars, 8000);
     expect(fixed.systemPromptMaxChars, 4000);
+    expect(fixed.attachmentsPerMessage, 20);
+    expect(fixed.maxAttachmentBytes, 1048576);
+    expect(fixed.totalAttachmentBytes, 5242880);
+    expect(fixed.textFileBytes, 1048576);
+    expect(fixed.pdfOcrPages, 1);
+    expect(fixed.imageMaxDimension, 512);
   });
 
   test('zero timeout means no timeout and is kept', () {

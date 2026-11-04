@@ -246,5 +246,12 @@
       }
     }
   },
-  "advancedLoadFailed": "Could not load the advanced settings."
+  "advancedLoadFailed": "Could not load the advanced settings.",
+  "advancedAttachmentsSection": "Attachments",
+  "advancedAttachmentsPerMessage": "Attachments per message",
+  "advancedMaxAttachmentMb": "Maximum size per attachment (MB)",
+  "advancedTotalAttachmentMb": "Maximum total per message (MB)",
+  "advancedTextFileMb": "Maximum text file size (MB)",
+  "advancedPdfOcrPages": "PDF pages rendered when text is missing",
+  "advancedImageMaxDimension": "Maximum image dimension (px)"
 }

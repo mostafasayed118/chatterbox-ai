@@ -28,6 +28,12 @@ class _AdvancedSettingsScreenState
   final TextEditingController _retries = TextEditingController();
   final TextEditingController _maxInput = TextEditingController();
   final TextEditingController _systemPromptMax = TextEditingController();
+  final TextEditingController _attachmentsPerMessage = TextEditingController();
+  final TextEditingController _maxAttachmentMb = TextEditingController();
+  final TextEditingController _totalAttachmentMb = TextEditingController();
+  final TextEditingController _textFileMb = TextEditingController();
+  final TextEditingController _pdfOcrPages = TextEditingController();
+  final TextEditingController _imageMaxDimension = TextEditingController();
 
   ContextPolicy _policy = ContextPolicy.auto;
   bool _showTrimNotice = true;
@@ -48,6 +54,12 @@ class _AdvancedSettingsScreenState
       _retries,
       _maxInput,
       _systemPromptMax,
+      _attachmentsPerMessage,
+      _maxAttachmentMb,
+      _totalAttachmentMb,
+      _textFileMb,
+      _pdfOcrPages,
+      _imageMaxDimension,
     ]) {
       controller.dispose();
     }
@@ -65,9 +77,19 @@ class _AdvancedSettingsScreenState
     _retries.text = '${settings.retryAttempts}';
     _maxInput.text = '${settings.maxInputChars}';
     _systemPromptMax.text = '${settings.systemPromptMaxChars}';
+    _attachmentsPerMessage.text = '${settings.attachmentsPerMessage}';
+    _maxAttachmentMb.text = '${_toMb(settings.maxAttachmentBytes)}';
+    _totalAttachmentMb.text = '${_toMb(settings.totalAttachmentBytes)}';
+    _textFileMb.text = '${_toMb(settings.textFileBytes)}';
+    _pdfOcrPages.text = '${settings.pdfOcrPages}';
+    _imageMaxDimension.text = '${settings.imageMaxDimension}';
     _policy = settings.contextPolicy;
     _showTrimNotice = settings.showTrimNotice;
   }
+
+  int _toMb(int bytes) => bytes ~/ (1024 * 1024);
+
+  int _toBytes(int megabytes) => megabytes * 1024 * 1024;
 
   int? _int(AppLocalizations l10n, String key, String raw, int min, int max) {
     final int? value = int.tryParse(raw.trim());
@@ -158,6 +180,42 @@ class _AdvancedSettingsScreenState
       4000,
       500000,
     );
+    final int? attachmentsPerMessage = _int(
+      l10n,
+      'attachmentsPerMessage',
+      _attachmentsPerMessage.text,
+      1,
+      20,
+    );
+    final int? maxAttachmentMb = _int(
+      l10n,
+      'maxAttachmentMb',
+      _maxAttachmentMb.text,
+      1,
+      100,
+    );
+    final int? totalAttachmentMb = _int(
+      l10n,
+      'totalAttachmentMb',
+      _totalAttachmentMb.text,
+      5,
+      200,
+    );
+    final int? textFileMb = _int(l10n, 'textFileMb', _textFileMb.text, 1, 50);
+    final int? pdfOcrPages = _int(
+      l10n,
+      'pdfOcrPages',
+      _pdfOcrPages.text,
+      1,
+      30,
+    );
+    final int? imageMaxDimension = _int(
+      l10n,
+      'imageMaxDimension',
+      _imageMaxDimension.text,
+      512,
+      4096,
+    );
     final double? temperature = _optionalDouble(
       l10n,
       'temperature',
@@ -187,6 +245,12 @@ class _AdvancedSettingsScreenState
       maxInputChars: maxInput!,
       systemPromptMaxChars: systemPromptMax!,
       showTrimNotice: _showTrimNotice,
+      attachmentsPerMessage: attachmentsPerMessage!,
+      maxAttachmentBytes: _toBytes(maxAttachmentMb!),
+      totalAttachmentBytes: _toBytes(totalAttachmentMb!),
+      textFileBytes: _toBytes(textFileMb!),
+      pdfOcrPages: pdfOcrPages!,
+      imageMaxDimension: imageMaxDimension!,
     ).validated();
   }
 
@@ -344,6 +408,49 @@ class _AdvancedSettingsScreenState
                 key: 'systemPromptMax',
                 controller: _systemPromptMax,
                 label: l10n.advancedSystemPromptMax,
+              ),
+              const Divider(height: 32),
+              _section(l10n.advancedAttachmentsSection),
+              _numberField(
+                l10n,
+                key: 'attachmentsPerMessage',
+                controller: _attachmentsPerMessage,
+                label: l10n.advancedAttachmentsPerMessage,
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'maxAttachmentMb',
+                controller: _maxAttachmentMb,
+                label: l10n.advancedMaxAttachmentMb,
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'totalAttachmentMb',
+                controller: _totalAttachmentMb,
+                label: l10n.advancedTotalAttachmentMb,
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'textFileMb',
+                controller: _textFileMb,
+                label: l10n.advancedTextFileMb,
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'pdfOcrPages',
+                controller: _pdfOcrPages,
+                label: l10n.advancedPdfOcrPages,
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'imageMaxDimension',
+                controller: _imageMaxDimension,
+                label: l10n.advancedImageMaxDimension,
               ),
               const Divider(height: 32),
               _section(l10n.advancedDisplaySection),

@@ -1297,6 +1297,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the advanced settings.'**
   String get advancedLoadFailed;
+
+  /// No description provided for @advancedAttachmentsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get advancedAttachmentsSection;
+
+  /// No description provided for @advancedAttachmentsPerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments per message'**
+  String get advancedAttachmentsPerMessage;
+
+  /// No description provided for @advancedMaxAttachmentMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum size per attachment (MB)'**
+  String get advancedMaxAttachmentMb;
+
+  /// No description provided for @advancedTotalAttachmentMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum total per message (MB)'**
+  String get advancedTotalAttachmentMb;
+
+  /// No description provided for @advancedTextFileMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum text file size (MB)'**
+  String get advancedTextFileMb;
+
+  /// No description provided for @advancedPdfOcrPages.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF pages rendered when text is missing'**
+  String get advancedPdfOcrPages;
+
+  /// No description provided for @advancedImageMaxDimension.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum image dimension (px)'**
+  String get advancedImageMaxDimension;
 }
 
 class _AppLocalizationsDelegate

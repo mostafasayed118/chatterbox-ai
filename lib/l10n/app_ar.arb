@@ -246,5 +246,12 @@
       }
     }
   },
-  "advancedLoadFailed": "مش قادر أحمّل الإعدادات المتقدمة."
+  "advancedLoadFailed": "مش قادر أحمّل الإعدادات المتقدمة.",
+  "advancedAttachmentsSection": "المرفقات",
+  "advancedAttachmentsPerMessage": "أقصى عدد مرفقات في الرسالة",
+  "advancedMaxAttachmentMb": "أقصى حجم للمرفق (ميجابايت)",
+  "advancedTotalAttachmentMb": "أقصى مجموع للرسالة (ميجابايت)",
+  "advancedTextFileMb": "أقصى حجم لملف نصي (ميجابايت)",
+  "advancedPdfOcrPages": "صفحات PDF اللي تتحول لصورة لما النص ناقص",
+  "advancedImageMaxDimension": "أقصى بُعد للصورة (بكسل)"
 }
