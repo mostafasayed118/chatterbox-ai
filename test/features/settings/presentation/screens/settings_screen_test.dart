@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
@@ -115,6 +116,7 @@ void main() {
     double textScaler = 1,
     ThemeData? theme,
     Locale? locale,
+    List<Override> extraOverrides = const <Override>[],
   }) async {
     // A tall surface so the whole form, including the security note at the
     // bottom of the list, is laid out and built.
@@ -141,6 +143,7 @@ void main() {
           initialKeyStorageFailedProvider.overrideWithValue(true),
         if (initialMigrationFailure)
           initialConversationMigrationFailedProvider.overrideWithValue(true),
+        ...extraOverrides,
       ],
     );
     addTearDown(container.dispose);
@@ -1110,6 +1113,34 @@ void main() {
       await tester.pump();
 
       expect(field.controller!.text.length, SystemPromptNotifier.maxChars);
+    });
+
+    testWidgets('the answer length control is hidden on the gateway path', (
+      WidgetTester tester,
+    ) async {
+      await pumpSettings(
+        tester,
+        extraOverrides: <Override>[
+          aiGatewayProvider.overrideWith((ref) {
+            final engine = RiverEngine(
+              config: const ApiConfig(
+                baseUrl: 'https://api.test/v1',
+                apiKey: 'k',
+              ),
+            );
+            ref.onDispose(engine.dispose);
+            return engine;
+          }),
+        ],
+      );
+
+      expect(find.text(enL10n.settingsMaxTokens), findsNothing);
+      expect(
+        find.text(enL10n.settingsMaxTokensHelp),
+        findsNothing,
+        reason:
+            'the old 512–4096 dropdown must not appear when it has no effect',
+      );
     });
 
     testWidgets('the answer length control reflects the stored budget', (
