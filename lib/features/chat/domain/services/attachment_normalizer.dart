@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -7,23 +8,35 @@ import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import '../entities/attachment.dart';
 import '../entities/draft_attachment.dart';
 import '../ports/document_text_port.dart';
+import '../ports/image_transform_port.dart';
+import '../ports/vision_describer_port.dart';
 
 /// Converts a picked file into the part the selected model can consume.
 ///
 /// Text, code, CSV and JSON become text; PDFs use their text layer when it is
 /// substantial, otherwise [EmptyPdfText] tells the caller to render pages.
+/// Images are cleaned and either sent natively or described by a vision model.
 final class AttachmentNormalizer {
-  const AttachmentNormalizer({DocumentTextPort? documents})
-    : _documents = documents;
+  const AttachmentNormalizer({
+    DocumentTextPort? documents,
+    ImageTransformPort? images,
+    VisionDescriberPort? describer,
+  }) : _documents = documents,
+       _images = images,
+       _describer = describer;
 
   /// A PDF text layer shorter than this is treated as a scan.
   static const int minimumPdfTextLength = 40;
 
   final DocumentTextPort? _documents;
+  final ImageTransformPort? _images;
+  final VisionDescriberPort? _describer;
 
   Future<NormalizedAttachment> normalize(
     DraftAttachment draft, {
     required AdvancedSettings limits,
+    bool supportsVision = false,
+    String? visionModelId,
   }) async {
     if (draft.sizeBytes > limits.maxAttachmentBytes) {
       throw AttachmentTooLarge(
@@ -33,7 +46,12 @@ final class AttachmentNormalizer {
 
     switch (draft.kind) {
       case InputKind.image:
-        return ImageAttachment(_metadata(draft), draft.bytes);
+        return _normalizeImage(
+          draft,
+          limits,
+          supportsVision: supportsVision,
+          visionModelId: visionModelId,
+        );
       case InputKind.pdf:
         return _normalizePdf(draft, limits);
       case InputKind.audio:
@@ -45,6 +63,48 @@ final class AttachmentNormalizer {
       case InputKind.file:
         return _normalizeText(draft, limits);
     }
+  }
+
+  Future<NormalizedAttachment> _normalizeImage(
+    DraftAttachment draft,
+    AdvancedSettings limits, {
+    required bool supportsVision,
+    String? visionModelId,
+  }) async {
+    Uint8List prepared = draft.bytes;
+    final ImageTransformPort? transform = _images;
+    if (transform != null) {
+      prepared = await transform.prepare(
+        draft.bytes,
+        mime: draft.mime,
+        maxDimension: limits.imageMaxDimension,
+      );
+    }
+
+    if (supportsVision) {
+      return ImageAttachment(_metadata(draft), prepared);
+    }
+
+    final VisionDescriberPort? describer = _describer;
+    if (describer == null) {
+      throw UnsupportedAttachment(
+        '${draft.name}: the selected model has no vision support and no '
+        'vision fallback model is available.',
+      );
+    }
+    final String description = await describer.describe(
+      prepared,
+      mime: draft.mime,
+      modelId: visionModelId ?? '',
+    );
+    return TextAttachment(
+      _metadata(
+        draft,
+        derivedText: description,
+        provenance: AttachmentProvenance.visionModel,
+      ),
+      description,
+    );
   }
 
   Future<NormalizedAttachment> _normalizePdf(

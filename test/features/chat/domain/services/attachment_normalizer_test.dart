@@ -5,6 +5,8 @@ import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/image_transform_port.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/vision_describer_port.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,6 +22,36 @@ class _FakeDocuments implements DocumentTextPort {
     lastBytes = bytes;
     lastMaxPages = maxPages;
     return text;
+  }
+}
+
+class _FakeTransform implements ImageTransformPort {
+  Uint8List? seen;
+  int? dimension;
+
+  @override
+  Future<Uint8List> prepare(
+    Uint8List bytes, {
+    required String mime,
+    required int maxDimension,
+  }) async {
+    seen = bytes;
+    dimension = maxDimension;
+    return Uint8List.fromList(<int>[9, 9, 9]);
+  }
+}
+
+class _FakeDescriber implements VisionDescriberPort {
+  String? seenModelId;
+
+  @override
+  Future<String> describe(
+    Uint8List bytes, {
+    required String mime,
+    required String modelId,
+  }) async {
+    seenModelId = modelId;
+    return 'A whiteboard with a diagram.';
   }
 }
 
@@ -176,7 +208,7 @@ void main() {
     );
   });
 
-  test('an image passes through with its bytes', () async {
+  test('an image passes through with its bytes for a vision model', () async {
     const normalizer = AttachmentNormalizer();
     final outcome = await normalizer.normalize(
       _draft(
@@ -186,10 +218,71 @@ void main() {
         bytes: <int>[0x89, 0x50, 0x4E, 0x47],
       ),
       limits: AdvancedSettings.defaults,
+      supportsVision: true,
     );
 
     expect(outcome, isA<ImageAttachment>());
     expect((outcome as ImageAttachment).bytes, <int>[0x89, 0x50, 0x4E, 0x47]);
     expect(outcome.attachment.kind, InputKind.image);
+  });
+
+  test(
+    'a cleaned image goes to a vision model with the configured bound',
+    () async {
+      final transform = _FakeTransform();
+      final normalizer = AttachmentNormalizer(images: transform);
+      final outcome = await normalizer.normalize(
+        _draft(
+          name: 'photo.jpg',
+          mime: 'image/jpeg',
+          kind: InputKind.image,
+          bytes: <int>[1, 2, 3],
+        ),
+        limits: AdvancedSettings.defaults,
+        supportsVision: true,
+      );
+
+      expect(transform.dimension, 2048);
+      expect((outcome as ImageAttachment).bytes, <int>[9, 9, 9]);
+    },
+  );
+
+  test('a text-only model gets a vision description', () async {
+    final describer = _FakeDescriber();
+    final normalizer = AttachmentNormalizer(
+      images: _FakeTransform(),
+      describer: describer,
+    );
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'photo.jpg',
+        mime: 'image/jpeg',
+        kind: InputKind.image,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: AdvancedSettings.defaults,
+      visionModelId: 'vision-1',
+    );
+
+    expect(outcome, isA<TextAttachment>());
+    expect((outcome as TextAttachment).text, 'A whiteboard with a diagram.');
+    expect(outcome.attachment.provenance, AttachmentProvenance.visionModel);
+    expect(describer.seenModelId, 'vision-1');
+  });
+
+  test('a text-only model with no vision fallback is refused', () async {
+    final normalizer = AttachmentNormalizer(images: _FakeTransform());
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'photo.jpg',
+          mime: 'image/jpeg',
+          kind: InputKind.image,
+          bytes: <int>[1, 2, 3],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<UnsupportedAttachment>()),
+    );
   });
 }
