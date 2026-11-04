@@ -159,23 +159,27 @@ Important ones. Fixed with regression tests:
 - Advanced settings: attachments per message, per-file/total/text MB limits, PDF
   page count and image dimension.
 - `pdfrxFlutterInitialize()` runs once in `main.dart`; `file_picker`,
-  `image_picker` and `image` are runtime dependencies.
+  `image_picker`, `image` and `path_provider` are runtime dependencies.
+- Encrypted originals: image bytes are sealed with the conversation key
+  (`chatterbox.attachment.bytes.v1:<id>`) and written to an app-private
+  `attachments/` directory; the path is stored in the DB and the newest image
+  turns are re-read and re-sent after a reload. `path_provider` is the only
+  platform dependency; web returns no store and keeps the in-memory path.
 
 **Deferred (Plan 3B / follow-up)**
 
-- Encrypted original blob storage: images are not re-sent after a reload yet;
-  metadata and derived text are persisted.
+- Orphan-blob cleanup when a conversation or message is deleted.
 - Tesseract OCR (`ara` + `eng`), in-app voice notes, external audio
   transcription, video frames/audio.
-- Paginated attachment loading and orphan-blob cleanup.
+- Paginated attachment loading.
 
 **Gates**
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean (293 files) |
+| `dart format --output=none --set-exit-if-changed lib test` | clean (298 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1201/1201 pass |
+| `flutter test --no-pub` | 1206/1206 pass |
 | `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
