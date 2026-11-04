@@ -56,6 +56,7 @@ class Attachments extends Table {
   IntColumn get height => integer().nullable()();
   IntColumn get durationMs => integer().nullable()();
   TextColumn get sha256 => text()();
+  TextColumn get provenance => text().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

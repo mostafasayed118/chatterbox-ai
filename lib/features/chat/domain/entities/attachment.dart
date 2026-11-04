@@ -17,6 +17,7 @@ final class Attachment {
     required this.sizeBytes,
     required this.sha256,
     this.derivedText,
+    this.localPath,
     this.width,
     this.height,
     this.durationMs,
@@ -32,6 +33,9 @@ final class Attachment {
 
   /// OCR text, transcript or vision description, when the model received one.
   final String? derivedText;
+
+  /// App-private path holding the encrypted original, when one was written.
+  final String? localPath;
   final int? width;
   final int? height;
   final int? durationMs;
@@ -45,6 +49,7 @@ final class Attachment {
     'sizeBytes': sizeBytes,
     'sha256': sha256,
     if (derivedText != null) 'derivedText': derivedText,
+    if (localPath != null) 'localPath': localPath,
     if (width != null) 'width': width,
     if (height != null) 'height': height,
     if (durationMs != null) 'durationMs': durationMs,
@@ -68,6 +73,7 @@ final class Attachment {
       return null;
     }
     final rawDerived = json['derivedText'];
+    final rawPath = json['localPath'];
     final rawWidth = json['width'];
     final rawHeight = json['height'];
     final rawDuration = json['durationMs'];
@@ -79,6 +85,7 @@ final class Attachment {
       sizeBytes: sizeBytes,
       sha256: sha256,
       derivedText: rawDerived is String ? rawDerived : null,
+      localPath: rawPath is String ? rawPath : null,
       width: rawWidth is int ? rawWidth : null,
       height: rawHeight is int ? rawHeight : null,
       durationMs: rawDuration is int ? rawDuration : null,
@@ -111,6 +118,7 @@ final class Attachment {
           other.sizeBytes == sizeBytes &&
           other.sha256 == sha256 &&
           other.derivedText == derivedText &&
+          other.localPath == localPath &&
           other.width == width &&
           other.height == height &&
           other.durationMs == durationMs &&
@@ -125,6 +133,7 @@ final class Attachment {
     sizeBytes,
     sha256,
     derivedText,
+    localPath,
     width,
     height,
     durationMs,

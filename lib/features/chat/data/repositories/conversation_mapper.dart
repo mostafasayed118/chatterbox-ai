@@ -3,6 +3,7 @@ import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
 import 'package:drift/drift.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
+import '../../domain/entities/attachment.dart';
 import '../../domain/ports/conversation_repository.dart';
 
 /// Maps encrypted Drift rows to the chat domain and back.
@@ -16,6 +17,10 @@ final class ConversationMapper {
   String reasoningAad(String messageId) =>
       'chatterbox.message.reasoning.v1:$messageId';
   String errorAad(String messageId) => 'chatterbox.message.error.v1:$messageId';
+  String attachmentTextAad(String attachmentId) =>
+      'chatterbox.attachment.text.v1:$attachmentId';
+  String attachmentBytesAad(String attachmentId) =>
+      'chatterbox.attachment.bytes.v1:$attachmentId';
 
   String decryptTitle(db.Conversation row) {
     final title = _cipher.openString(row.titleCipher, aad: titleAad(row.id));
@@ -28,16 +33,31 @@ final class ConversationMapper {
     return title;
   }
 
-  Conversation toDomain(db.Conversation row, List<db.Message> rows) {
+  Conversation toDomain(
+    db.Conversation row,
+    List<db.Message> rows, {
+    Map<String, List<db.Attachment>> attachments =
+        const <String, List<db.Attachment>>{},
+  }) {
     return Conversation(
       id: row.id,
       title: decryptTitle(row),
-      messages: rows.map(toMessage).toList(growable: false),
+      messages: rows
+          .map(
+            (db.Message message) => toMessage(
+              message,
+              attachments: attachments[message.id] ?? const <db.Attachment>[],
+            ),
+          )
+          .toList(growable: false),
       updatedAtMs: row.updatedAt,
     );
   }
 
-  Message toMessage(db.Message row) {
+  Message toMessage(
+    db.Message row, {
+    List<db.Attachment> attachments = const <db.Attachment>[],
+  }) {
     final text = _cipher.openString(row.textCipher, aad: textAad(row.id));
     if (text == null) {
       throw const StorageFailure(
@@ -83,6 +103,81 @@ final class ConversationMapper {
       error: error,
       errorCode: code,
       truncated: row.truncated,
+      attachments: attachments.map(_toAttachment).toList(growable: false),
+    );
+  }
+
+  Attachment _toAttachment(db.Attachment row) {
+    final String? derived =
+        row.encryptedDerived == null
+            ? null
+            : _cipher.openString(
+              row.encryptedDerived!,
+              aad: attachmentTextAad(row.id),
+            );
+    if (row.encryptedDerived != null && derived == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'An attachment description could not be decrypted.',
+      );
+    }
+    return Attachment(
+      id: row.id,
+      kind: _inputKind(row.kind),
+      mime: row.mime,
+      name: row.name,
+      sizeBytes: row.sizeBytes,
+      sha256: row.sha256,
+      derivedText: derived,
+      localPath: row.encryptedPath,
+      width: row.width,
+      height: row.height,
+      durationMs: row.durationMs,
+      provenance: _provenance(row.provenance),
+    );
+  }
+
+  InputKind _inputKind(String name) {
+    for (final InputKind kind in InputKind.values) {
+      if (kind.name == name) return kind;
+    }
+    return InputKind.file;
+  }
+
+  AttachmentProvenance _provenance(String? name) {
+    for (final AttachmentProvenance value in AttachmentProvenance.values) {
+      if (value.name == name) return value;
+    }
+    return AttachmentProvenance.native;
+  }
+
+  db.AttachmentsCompanion attachmentCompanion({
+    required String messageId,
+    required Attachment attachment,
+    required String attachmentId,
+  }) {
+    return db.AttachmentsCompanion.insert(
+      id: attachmentId,
+      messageId: messageId,
+      kind: attachment.kind.name,
+      mime: attachment.mime,
+      name: attachment.name,
+      sizeBytes: attachment.sizeBytes,
+      encryptedPath: Value<String?>(attachment.localPath),
+      encryptedBlob: const Value<Uint8List?>(null),
+      encryptedDerived: Value<String?>(
+        attachment.derivedText == null
+            ? null
+            : _cipher.sealString(
+              attachment.derivedText!,
+              aad: attachmentTextAad(attachmentId),
+            ),
+      ),
+      width: Value<int?>(attachment.width),
+      height: Value<int?>(attachment.height),
+      durationMs: Value<int?>(attachment.durationMs),
+      sha256: attachment.sha256,
+      provenance: Value<String?>(attachment.provenance.name),
     );
   }
 

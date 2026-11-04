@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
+import '../../domain/entities/attachment.dart';
 import '../../domain/ports/conversation_repository.dart';
 import 'conversation_mapper.dart';
 
@@ -66,7 +67,11 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     final row = await _conversationRow(id);
     if (row == null) return null;
     final messageRows = await _messageRows(id);
-    return _mapper.toDomain(row, messageRows);
+    return _mapper.toDomain(
+      row,
+      messageRows,
+      attachments: await _attachmentsFor(messageRows),
+    );
   }
 
   @override
@@ -75,7 +80,13 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     final conversations = <Conversation>[];
     for (final row in rows) {
       final messageRows = await _messageRows(row.id);
-      conversations.add(_mapper.toDomain(row, messageRows));
+      conversations.add(
+        _mapper.toDomain(
+          row,
+          messageRows,
+          attachments: await _attachmentsFor(messageRows),
+        ),
+      );
     }
     return conversations;
   }
@@ -94,8 +105,18 @@ final class ConversationRepositoryImpl implements ConversationRepository {
               ..limit(limit, offset: offset))
             .get();
 
+    final Map<String, List<db.Attachment>> attachmentRows =
+        await _attachmentsFor(rows);
+
     return MessagePage(
-      items: rows.reversed.map(_mapper.toMessage).toList(growable: false),
+      items: rows.reversed
+          .map(
+            (db.Message row) => _mapper.toMessage(
+              row,
+              attachments: attachmentRows[row.id] ?? const [],
+            ),
+          )
+          .toList(growable: false),
       hasMore: offset + rows.length < total,
       oldestSeq: rows.isEmpty ? null : rows.last.seq,
     );
@@ -119,8 +140,18 @@ final class ConversationRepositoryImpl implements ConversationRepository {
               ..limit(limit))
             .get();
 
+    final Map<String, List<db.Attachment>> attachmentRows =
+        await _attachmentsFor(rows);
+
     return MessagePage(
-      items: rows.reversed.map(_mapper.toMessage).toList(growable: false),
+      items: rows.reversed
+          .map(
+            (db.Message row) => _mapper.toMessage(
+              row,
+              attachments: attachmentRows[row.id] ?? const [],
+            ),
+          )
+          .toList(growable: false),
       hasMore: rows.length < total,
       oldestSeq: rows.isEmpty ? null : rows.last.seq,
     );
@@ -161,6 +192,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
                   createdAt: conversation.updatedAtMs,
                 ),
               );
+          await _writeAttachments(
+            messageId,
+            conversation.messages[i].attachments,
+          );
         }
       });
     } catch (error) {
@@ -189,6 +224,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
                 createdAt: _clock(),
               ),
             );
+        await _writeAttachments(messageId, message.attachments);
         await (_db.update(_db.conversations)
           ..where((t) => t.id.equals(conversationId))).write(
           db.ConversationsCompanion(
@@ -232,6 +268,9 @@ final class ConversationRepositoryImpl implements ConversationRepository {
             createdAt: row.createdAt,
           ),
         );
+        await (_db.delete(_db.attachments)
+          ..where((t) => t.messageId.equals(row.id))).go();
+        await _writeAttachments(row.id, message.attachments);
         await (_db.update(_db.conversations)..where(
           (t) => t.id.equals(conversationId),
         )).write(db.ConversationsCompanion(updatedAt: Value<int>(_clock())));
@@ -372,6 +411,42 @@ final class ConversationRepositoryImpl implements ConversationRepository {
           ..where((t) => t.conversationId.equals(conversationId))
           ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
         .get();
+  }
+
+  Future<Map<String, List<db.Attachment>>> _attachmentsFor(
+    List<db.Message> messages,
+  ) async {
+    if (messages.isEmpty) return const <String, List<db.Attachment>>{};
+    final ids = messages
+        .map((db.Message row) => row.id)
+        .toList(growable: false);
+    final rows =
+        await (_db.select(_db.attachments)
+          ..where((t) => t.messageId.isIn(ids))).get();
+    final grouped = <String, List<db.Attachment>>{};
+    for (final row in rows) {
+      (grouped[row.messageId] ??= <db.Attachment>[]).add(row);
+    }
+    return grouped;
+  }
+
+  Future<void> _writeAttachments(
+    String messageId,
+    List<Attachment> attachments,
+  ) async {
+    for (final Attachment attachment in attachments) {
+      final String id = attachment.id.isEmpty ? _uuid.v4() : attachment.id;
+      await _db
+          .into(_db.attachments)
+          .insert(
+            _mapper.attachmentCompanion(
+              messageId: messageId,
+              attachment: attachment,
+              attachmentId: id,
+            ),
+            mode: InsertMode.insertOrReplace,
+          );
+    }
   }
 
   Future<int> _countConversations() async {

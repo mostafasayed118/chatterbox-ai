@@ -1497,6 +1497,17 @@ class $AttachmentsTable extends Attachments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _provenanceMeta = const VerificationMeta(
+    'provenance',
+  );
+  @override
+  late final GeneratedColumn<String> provenance = GeneratedColumn<String>(
+    'provenance',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1512,6 +1523,7 @@ class $AttachmentsTable extends Attachments
     height,
     durationMs,
     sha256,
+    provenance,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1623,6 +1635,12 @@ class $AttachmentsTable extends Attachments
     } else if (isInserting) {
       context.missing(_sha256Meta);
     }
+    if (data.containsKey('provenance')) {
+      context.handle(
+        _provenanceMeta,
+        provenance.isAcceptableOrUnknown(data['provenance']!, _provenanceMeta),
+      );
+    }
     return context;
   }
 
@@ -1691,6 +1709,10 @@ class $AttachmentsTable extends Attachments
             DriftSqlType.string,
             data['${effectivePrefix}sha256'],
           )!,
+      provenance: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provenance'],
+      ),
     );
   }
 
@@ -1714,6 +1736,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
   final int? height;
   final int? durationMs;
   final String sha256;
+  final String? provenance;
   const Attachment({
     required this.id,
     required this.messageId,
@@ -1728,6 +1751,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     this.height,
     this.durationMs,
     required this.sha256,
+    this.provenance,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1757,6 +1781,9 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       map['duration_ms'] = Variable<int>(durationMs);
     }
     map['sha256'] = Variable<String>(sha256);
+    if (!nullToAbsent || provenance != null) {
+      map['provenance'] = Variable<String>(provenance);
+    }
     return map;
   }
 
@@ -1789,6 +1816,10 @@ class Attachment extends DataClass implements Insertable<Attachment> {
               ? const Value.absent()
               : Value(durationMs),
       sha256: Value(sha256),
+      provenance:
+          provenance == null && nullToAbsent
+              ? const Value.absent()
+              : Value(provenance),
     );
   }
 
@@ -1811,6 +1842,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       height: serializer.fromJson<int?>(json['height']),
       durationMs: serializer.fromJson<int?>(json['durationMs']),
       sha256: serializer.fromJson<String>(json['sha256']),
+      provenance: serializer.fromJson<String?>(json['provenance']),
     );
   }
   @override
@@ -1830,6 +1862,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       'height': serializer.toJson<int?>(height),
       'durationMs': serializer.toJson<int?>(durationMs),
       'sha256': serializer.toJson<String>(sha256),
+      'provenance': serializer.toJson<String?>(provenance),
     };
   }
 
@@ -1847,6 +1880,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     Value<int?> height = const Value.absent(),
     Value<int?> durationMs = const Value.absent(),
     String? sha256,
+    Value<String?> provenance = const Value.absent(),
   }) => Attachment(
     id: id ?? this.id,
     messageId: messageId ?? this.messageId,
@@ -1866,6 +1900,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     height: height.present ? height.value : this.height,
     durationMs: durationMs.present ? durationMs.value : this.durationMs,
     sha256: sha256 ?? this.sha256,
+    provenance: provenance.present ? provenance.value : this.provenance,
   );
   Attachment copyWithCompanion(AttachmentsCompanion data) {
     return Attachment(
@@ -1892,6 +1927,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
       durationMs:
           data.durationMs.present ? data.durationMs.value : this.durationMs,
       sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      provenance:
+          data.provenance.present ? data.provenance.value : this.provenance,
     );
   }
 
@@ -1910,7 +1947,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           ..write('width: $width, ')
           ..write('height: $height, ')
           ..write('durationMs: $durationMs, ')
-          ..write('sha256: $sha256')
+          ..write('sha256: $sha256, ')
+          ..write('provenance: $provenance')
           ..write(')'))
         .toString();
   }
@@ -1930,6 +1968,7 @@ class Attachment extends DataClass implements Insertable<Attachment> {
     height,
     durationMs,
     sha256,
+    provenance,
   );
   @override
   bool operator ==(Object other) =>
@@ -1947,7 +1986,8 @@ class Attachment extends DataClass implements Insertable<Attachment> {
           other.width == this.width &&
           other.height == this.height &&
           other.durationMs == this.durationMs &&
-          other.sha256 == this.sha256);
+          other.sha256 == this.sha256 &&
+          other.provenance == this.provenance);
 }
 
 class AttachmentsCompanion extends UpdateCompanion<Attachment> {
@@ -1964,6 +2004,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
   final Value<int?> height;
   final Value<int?> durationMs;
   final Value<String> sha256;
+  final Value<String?> provenance;
   final Value<int> rowid;
   const AttachmentsCompanion({
     this.id = const Value.absent(),
@@ -1979,6 +2020,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.height = const Value.absent(),
     this.durationMs = const Value.absent(),
     this.sha256 = const Value.absent(),
+    this.provenance = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   AttachmentsCompanion.insert({
@@ -1995,6 +2037,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     this.height = const Value.absent(),
     this.durationMs = const Value.absent(),
     required String sha256,
+    this.provenance = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        messageId = Value(messageId),
@@ -2017,6 +2060,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Expression<int>? height,
     Expression<int>? durationMs,
     Expression<String>? sha256,
+    Expression<String>? provenance,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2033,6 +2077,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       if (height != null) 'height': height,
       if (durationMs != null) 'duration_ms': durationMs,
       if (sha256 != null) 'sha256': sha256,
+      if (provenance != null) 'provenance': provenance,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2051,6 +2096,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     Value<int?>? height,
     Value<int?>? durationMs,
     Value<String>? sha256,
+    Value<String?>? provenance,
     Value<int>? rowid,
   }) {
     return AttachmentsCompanion(
@@ -2067,6 +2113,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
       height: height ?? this.height,
       durationMs: durationMs ?? this.durationMs,
       sha256: sha256 ?? this.sha256,
+      provenance: provenance ?? this.provenance,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2113,6 +2160,9 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
     if (sha256.present) {
       map['sha256'] = Variable<String>(sha256.value);
     }
+    if (provenance.present) {
+      map['provenance'] = Variable<String>(provenance.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2135,6 +2185,7 @@ class AttachmentsCompanion extends UpdateCompanion<Attachment> {
           ..write('height: $height, ')
           ..write('durationMs: $durationMs, ')
           ..write('sha256: $sha256, ')
+          ..write('provenance: $provenance, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3858,6 +3909,7 @@ typedef $$AttachmentsTableCreateCompanionBuilder =
       Value<int?> height,
       Value<int?> durationMs,
       required String sha256,
+      Value<String?> provenance,
       Value<int> rowid,
     });
 typedef $$AttachmentsTableUpdateCompanionBuilder =
@@ -3875,6 +3927,7 @@ typedef $$AttachmentsTableUpdateCompanionBuilder =
       Value<int?> height,
       Value<int?> durationMs,
       Value<String> sha256,
+      Value<String?> provenance,
       Value<int> rowid,
     });
 
@@ -3966,6 +4019,11 @@ class $$AttachmentsTableFilterComposer
 
   ColumnFilters<String> get sha256 => $composableBuilder(
     column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provenance => $composableBuilder(
+    column: $table.provenance,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4062,6 +4120,11 @@ class $$AttachmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get provenance => $composableBuilder(
+    column: $table.provenance,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$MessagesTableOrderingComposer get messageId {
     final $$MessagesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4139,6 +4202,11 @@ class $$AttachmentsTableAnnotationComposer
   GeneratedColumn<String> get sha256 =>
       $composableBuilder(column: $table.sha256, builder: (column) => column);
 
+  GeneratedColumn<String> get provenance => $composableBuilder(
+    column: $table.provenance,
+    builder: (column) => column,
+  );
+
   $$MessagesTableAnnotationComposer get messageId {
     final $$MessagesTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -4205,6 +4273,7 @@ class $$AttachmentsTableTableManager
                 Value<int?> height = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 Value<String> sha256 = const Value.absent(),
+                Value<String?> provenance = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttachmentsCompanion(
                 id: id,
@@ -4220,6 +4289,7 @@ class $$AttachmentsTableTableManager
                 height: height,
                 durationMs: durationMs,
                 sha256: sha256,
+                provenance: provenance,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4237,6 +4307,7 @@ class $$AttachmentsTableTableManager
                 Value<int?> height = const Value.absent(),
                 Value<int?> durationMs = const Value.absent(),
                 required String sha256,
+                Value<String?> provenance = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AttachmentsCompanion.insert(
                 id: id,
@@ -4252,6 +4323,7 @@ class $$AttachmentsTableTableManager
                 height: height,
                 durationMs: durationMs,
                 sha256: sha256,
+                provenance: provenance,
                 rowid: rowid,
               ),
           withReferenceMapper:

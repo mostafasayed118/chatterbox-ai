@@ -11,6 +11,7 @@ void main() {
     sizeBytes: 2048,
     sha256: 'abc123',
     derivedText: 'A whiteboard',
+    localPath: '/private/a1.bin',
     width: 1024,
     height: 768,
     durationMs: 1500,
@@ -24,6 +25,7 @@ void main() {
     expect(restored.kind, InputKind.image);
     expect(restored.provenance, AttachmentProvenance.visionModel);
     expect(restored.derivedText, 'A whiteboard');
+    expect(restored.localPath, '/private/a1.bin');
     expect(restored.width, 1024);
     expect(restored.height, 768);
     expect(restored.durationMs, 1500);

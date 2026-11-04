@@ -8,6 +8,7 @@ import 'package:chat_ai_app/features/chat/data/repositories/conversation_reposit
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,6 +81,80 @@ void main() {
     ]);
     final conversation = await repo.load('c1');
     expect(conversation!.messages, hasLength(4));
+  });
+
+  test('an attachment round-trips and its derived text is encrypted', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    const attachment = Attachment(
+      id: 'att1',
+      kind: InputKind.text,
+      mime: 'text/plain',
+      name: 'notes.txt',
+      sizeBytes: 12,
+      sha256: 'abc',
+      derivedText: 'secret body',
+      localPath: '/private/att1.bin',
+      provenance: AttachmentProvenance.native,
+    );
+    await repo.save(
+      const Conversation(
+        id: 'c1',
+        title: 'With file',
+        messages: <Message>[
+          Message(
+            text: 'see file',
+            role: MessageRole.user,
+            attachments: <Attachment>[attachment],
+          ),
+        ],
+        updatedAtMs: 1,
+      ),
+    );
+
+    final Conversation? loaded = await repo.load('c1');
+    expect(loaded!.messages.single.attachments, <Attachment>[attachment]);
+
+    final sql.Attachment row = await db.select(db.attachments).getSingle();
+    expect(row.kind, 'text');
+    expect(row.encryptedPath, '/private/att1.bin');
+    expect(row.provenance, 'native');
+    expect(row.encryptedDerived, isNot(contains('secret body')));
+  });
+
+  test('a full save keeps the attachment metadata and path', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    const attachment = Attachment(
+      id: 'att1',
+      kind: InputKind.text,
+      mime: 'text/plain',
+      name: 'notes.txt',
+      sizeBytes: 12,
+      sha256: 'abc',
+      localPath: '/private/att1.bin',
+    );
+    const conversation = Conversation(
+      id: 'c1',
+      title: 'With file',
+      messages: <Message>[
+        Message(
+          text: 'see file',
+          role: MessageRole.user,
+          attachments: <Attachment>[attachment],
+        ),
+      ],
+      updatedAtMs: 1,
+    );
+
+    await repo.save(conversation);
+    await repo.save(conversation);
+
+    expect((await repo.load('c1'))!.messages.single.attachments, <Attachment>[
+      attachment,
+    ]);
   });
 
   test('loadEarlier walks backwards without repeating the page', () async {
