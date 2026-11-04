@@ -5,6 +5,9 @@ import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/storage/data/repositories/prefs_settings_repository.dart';
+import 'package:chat_ai_app/core/storage/domain/settings_repository.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
@@ -27,6 +30,7 @@ class BootstrapResult {
     this.conversationCipher,
     this.conversationMigrationFailed = false,
     this.conversationRepository,
+    this.settingsRepository,
   });
 
   final SharedPreferences preferences;
@@ -35,6 +39,9 @@ class BootstrapResult {
   /// The rewritten storage adapter, or null when `useNewStorage` is off or
   /// the legacy migration failed.
   final ConversationRepository? conversationRepository;
+
+  /// The typed settings adapter; when null, boot installs the prefs fallback.
+  final SettingsRepository? settingsRepository;
   final InitialChatSnapshot initialChatSnapshot;
   final KeyStore keyStore;
 
@@ -62,6 +69,9 @@ class BootstrapResult {
     conversationStoreProvider.overrideWithValue(conversationStore),
     if (conversationRepository != null)
       conversationRepositoryProvider.overrideWithValue(conversationRepository!),
+    settingsRepositoryProvider.overrideWithValue(
+      settingsRepository ?? PrefsSettingsRepository(preferences),
+    ),
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
     keyStoreProvider.overrideWithValue(keyStore),

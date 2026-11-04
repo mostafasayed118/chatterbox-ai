@@ -5,6 +5,8 @@ import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
 import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
+import 'package:chat_ai_app/core/storage/data/repositories/settings_repository_impl.dart';
+import 'package:chat_ai_app/core/storage/domain/settings_repository.dart';
 import 'package:chat_ai_app/features/chat/data/migration/legacy_migration_service.dart';
 import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
@@ -75,6 +77,7 @@ Future<BootstrapResult> bootstrapApp({
   late InitialChatSnapshot snapshot;
   var conversationMigrationFailed = false;
   ConversationRepository? conversationRepository;
+  SettingsRepository? settingsRepository;
 
   if (isWeb) {
     if (webSessionOnly) {
@@ -159,6 +162,7 @@ Future<BootstrapResult> bootstrapApp({
           migration.error ?? 'The legacy history could not be migrated.',
         );
       }
+      settingsRepository = SettingsRepositoryImpl(database);
       final repository = ConversationRepositoryImpl(
         database: database,
         cipher: fieldCipher,
@@ -216,6 +220,7 @@ Future<BootstrapResult> bootstrapApp({
     preferences: preferences,
     conversationStore: chatStore,
     conversationRepository: conversationRepository,
+    settingsRepository: settingsRepository,
     initialChatSnapshot: snapshot,
     keyStore: keyStore,
     initialApiKey: initialApiKey.trim(),
