@@ -95,3 +95,46 @@ Important ones. Fixed with regression tests:
 - The synchronous bounded search in the repository can move to a worker isolate
   if the Phase-4 performance gate shows jank.
 
+## Phase 4 — chat on the gateway + Advanced settings (2026-11-04)
+
+**Landed**
+
+- `ChatNotifier` sends every turn through `AiGateway` when the flag is on: the
+  system prompt becomes a leading `system` message, the transcript is trimmed by
+  `planContext` with the saved policy/budget, and `AiOptions` carries the saved
+  max tokens, temperature, top-p, seed and stop sequences. The old `AiService`
+  call stays byte-for-byte for the flag-off path.
+- `ChatTurnRunner.runGateway` maps gateway events to the existing transcript:
+  deltas, reasoning, `content_filter`, truncated streams, retry/error notices,
+  and one persistence write at the terminal event.
+- `AdvancedSettings` (model + notifier + Drift/prefs repository) persists:
+  context policy/budget, max tokens, temperature, top-p, seed, stop, timeout,
+  retries, message/system-prompt caps and the trim notice. `aiGatewayProvider`
+  builds `RiverEngine` with the saved retry policy and request timeout.
+- The Advanced settings screen is reachable from Settings. The legacy
+  512–4096 answer-length dropdown is hidden while the gateway is active so no
+  visible control is a no-op.
+- Message and system-prompt caps follow Advanced settings (defaults 1,000,000
+  and 200,000); the 8,000/4,000 values remain only as flag-off/fallback bounds.
+- New chat error codes `outOfCredits`, `timeout`, `contextLength` and
+  `contentFilter` have English and Arabic copy.
+
+**Gates**
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test` | clean (277 files) |
+| `flutter analyze --no-pub` | 0 issues |
+| `flutter test --no-pub` | 1171/1171 pass |
+| `dart run build_runner build` + `git diff --exit-code` | no generated diff |
+| `flutter build apk --debug --no-pub` | success |
+| `flutter build web --no-pub` | success |
+
+**Deferred**
+
+- Multimodal input pipeline (images, PDFs, text/code, in-app voice, external
+  audio, video) — next plan.
+- Paginated conversation UI and lazy message paging.
+- Phase 5: remove `AiService`, `ChatHistoryWindow`, `MaxTokensNotifier` and the
+  flag-off branches once rollback is no longer needed.
+

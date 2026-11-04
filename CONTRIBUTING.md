@@ -30,6 +30,13 @@ You can also paste the key into the app's **Settings** screen at runtime — it 
 stored in platform **secure storage** (Android Keystore-backed / iOS Keychain)
 on your own device, never in plaintext preferences.
 
+The rewritten core is on by default. To run the pre-rewrite path for rollback
+(the old `AiService`, prefs storage and fixed limits), build with:
+
+```bash
+flutter run --dart-define=USE_NEW_AI_CORE=false --dart-define=USE_NEW_STORAGE=false
+```
+
 ## Test
 
 ```bash
@@ -61,7 +68,7 @@ single host hook.
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the full suite must stay green
-(**1131/1131 tests**), and the format gate must be clean — it covers **260 files**
+(**1171/1171 tests**), and the format gate must be clean — it covers **277 files**
 and fails if any file would be reformatted. The boundary test is the reference
 gate for the layer rule below: it fails on any violation and has no exemptions.
 The two fit tests in `test/ui/text_fit_test.dart` load the Flutter SDK's Roboto
@@ -120,8 +127,10 @@ rough edge.
   the `test/helpers/chat_container.dart` builder instead of defining per-file
   fakes or bespoke `ProviderScope` trees.
 - **AI access goes through `lib/core/ai/`.** Never call `http` directly from a
-  screen. Provider calls go through `AiService`; failures are mapped to an
-  `AiErrorType` instead of raw exceptions.
+  screen. The default path sends `AiRequest`s through `AiGateway` and maps
+  failures to `AiErrorKind`; the flag-off path keeps `AiService` and
+  `AiErrorType`. New settings go through `AdvancedSettings` rather than adding a
+  new hardcoded constant.
 - **No secrets in code.** API keys are runtime input or `--dart-define` values.
   Never commit a key, a `.env` file with real values, or a key in a
   `--dart-define` baked into a distributed build.
