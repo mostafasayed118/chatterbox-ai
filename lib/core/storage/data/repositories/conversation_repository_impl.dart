@@ -67,6 +67,17 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   }
 
   @override
+  Future<List<Conversation>> loadAll() async {
+    final rows = await _db.select(_db.conversations).get();
+    final conversations = <Conversation>[];
+    for (final row in rows) {
+      final messageRows = await _messageRows(row.id);
+      conversations.add(_mapper.toDomain(row, messageRows));
+    }
+    return conversations;
+  }
+
+  @override
   Future<MessagePage> loadMessages(
     String id, {
     int limit = 100,

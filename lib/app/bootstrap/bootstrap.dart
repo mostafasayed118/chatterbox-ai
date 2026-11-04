@@ -1,9 +1,9 @@
 import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
 import 'package:chat_ai_app/app/di/core_flags.dart';
+import 'package:chat_ai_app/app/di/repository_conversation_store.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
-import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
-    as db;
+import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
 import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
 import 'package:chat_ai_app/core/storage/data/migration/legacy_migration_service.dart';
 import 'package:chat_ai_app/core/storage/data/repositories/conversation_repository_impl.dart';
@@ -26,6 +26,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_sn
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
+import 'package:drift/drift.dart' show QueryExecutor;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -57,6 +58,7 @@ Future<BootstrapResult> bootstrapApp({
   Future<InitialChatSnapshot> Function(ConversationHydrationPayload payload)?
   decode,
   CoreFlags? flags,
+  QueryExecutor Function()? openDatabase,
 }) async {
   final CoreFlags coreFlags = flags ?? CoreFlags.fromEnvironment();
   final SharedPreferences preferences =
@@ -68,9 +70,9 @@ Future<BootstrapResult> bootstrapApp({
   // session-only launch that never touches chat storage. Native behavior is
   // unchanged below.
   final bool isWeb = webMode ?? kIsWeb;
-  final ConversationStore chatStore;
+  late ConversationStore chatStore;
   ConversationCipher? conversationCipher;
-  final InitialChatSnapshot snapshot;
+  late InitialChatSnapshot snapshot;
   var conversationMigrationFailed = false;
   ConversationRepository? conversationRepository;
 
@@ -129,17 +131,9 @@ Future<BootstrapResult> bootstrapApp({
       conversationCipher = ConversationCipher(key.bytes);
       _validateConversationKey(preferences, conversationCipher);
     }
-    final hydrated = await _hydrateEncryptedStore(
-      preferences,
-      conversationCipher,
-      decode: decode,
-    );
-    chatStore = hydrated.store;
-    snapshot = hydrated.snapshot;
-    conversationMigrationFailed = hydrated.migrationFailed;
-
+    var usedNewStorage = false;
     if (coreFlags.useNewStorage && conversationCipher != null) {
-      final database = db.AppDatabase(openAppDatabase());
+      final database = db.AppDatabase((openDatabase ?? openAppDatabase)());
       final fieldCipher = FieldCipherImpl(conversationCipher.key);
       final migration =
           await LegacyMigrationService(
@@ -148,14 +142,35 @@ Future<BootstrapResult> bootstrapApp({
             cipher: conversationCipher,
             fieldCipher: fieldCipher,
           ).run();
-      if (migration.status == MigrationStatus.failed) {
-        await database.close();
-      } else {
-        conversationRepository = ConversationRepositoryImpl(
+      if (migration.status != MigrationStatus.failed) {
+        final repository = ConversationRepositoryImpl(
           database: database,
           cipher: fieldCipher,
         );
+        final conversations = await repository.loadAll();
+        final activeId = await repository.loadActiveId();
+        conversationRepository = repository;
+        snapshot = (conversations: conversations, activeId: activeId);
+        chatStore = RepositoryConversationStore(
+          repository,
+          initialConversations: conversations,
+          initialActiveId: activeId,
+        );
+        usedNewStorage = true;
+      } else {
+        await database.close();
       }
+    }
+
+    if (!usedNewStorage) {
+      final hydrated = await _hydrateEncryptedStore(
+        preferences,
+        conversationCipher,
+        decode: decode,
+      );
+      chatStore = hydrated.store;
+      snapshot = hydrated.snapshot;
+      conversationMigrationFailed = hydrated.migrationFailed;
     }
   }
 

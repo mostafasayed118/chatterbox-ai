@@ -74,6 +74,10 @@ abstract interface class ConversationRepository {
 
   Future<Conversation?> load(String id);
 
+  /// Loads every thread. The legacy UI bridge uses this until the paginated
+  /// chat controller lands; new callers should use [loadPage].
+  Future<List<Conversation>> loadAll();
+
   Future<MessagePage> loadMessages(
     String id, {
     int limit = 100,
