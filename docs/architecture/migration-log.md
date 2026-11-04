@@ -165,10 +165,26 @@ Important ones. Fixed with regression tests:
   `attachments/` directory; the path is stored in the DB and the newest image
   turns are re-read and re-sent after a reload. `path_provider` is the only
   platform dependency; web returns no store and keeps the in-memory path.
+- Orphan cleanup: the repository collects the blob paths of a conversation
+  before deleting it, deleting a whole history, or saving a transcript that
+  dropped a message, then removes the files after the DB transaction commits.
+
+**Review pass (2026-11-05)**
+
+- Draft lifecycle: removing or clearing an unsent draft now deletes its encrypted
+  blob; a draft removed while its blob was being written deletes the file after
+  the write; a sent message keeps its blobs (`clear(deleteBlobs: false)`).
+- Limits: the composer now enforces the per-message attachment count and total
+  bytes, not only the per-file cap, with distinct inline errors.
+- Vision: an empty description from the fallback model fails the draft instead
+  of sending an empty turn.
+- Sending: draft chips clear when the send starts, not after the answer.
+- Repository: conversation delete/clear removes blobs after the DB commit and
+  never on a failed delete; a save that drops a message removes that blob.
+- Picker: a file with no bytes is reported instead of being silently ignored.
 
 **Deferred (Plan 3B / follow-up)**
 
-- Orphan-blob cleanup when a conversation or message is deleted.
 - Tesseract OCR (`ara` + `eng`), in-app voice notes, external audio
   transcription, video frames/audio.
 - Paginated attachment loading.
@@ -179,7 +195,7 @@ Important ones. Fixed with regression tests:
 |---|---|
 | `dart format --output=none --set-exit-if-changed lib test` | clean (298 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1206/1206 pass |
+| `flutter test --no-pub` | 1212/1212 pass |
 | `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
