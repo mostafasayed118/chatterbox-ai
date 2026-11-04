@@ -37,7 +37,7 @@ final class RiverEngine implements AiGateway {
 
   @override
   Future<List<AiModel>> listModels() async {
-    final response = await _send(
+    final response = await _sendWithRetry(
       () => _client.get(_uri('/models'), headers: _headers()),
     );
 
@@ -62,7 +62,7 @@ final class RiverEngine implements AiGateway {
 
   @override
   Future<AiReply> complete(AiRequest request) async {
-    final response = await _send(
+    final response = await _sendWithRetry(
       () => _client.post(
         _uri('/chat/completions'),
         headers: _headers(),
@@ -137,32 +137,8 @@ final class RiverEngine implements AiGateway {
 
     Future<void> start() async {
       try {
-        final httpRequest =
-            http.Request('POST', _uri('/chat/completions'))
-              ..headers.addAll(_streamHeaders())
-              ..body = jsonEncode(buildRequestBody(request, stream: true));
-
-        final send = _client.send(httpRequest);
-        final response =
-            _requestTimeout == Duration.zero
-                ? await send
-                : await send.timeout(_requestTimeout);
+        final response = await _openStreamWithRetry(request, () => closed);
         if (closed) return;
-
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          final bounded = await HttpErrorMapper.readErrorBodyBounded(
-            response.stream,
-            timeout: _requestTimeout == Duration.zero ? null : _requestTimeout,
-          );
-          fail(
-            mapHttpError(
-              status: response.statusCode,
-              body: bounded.body,
-              headers: response.headers,
-            ),
-          );
-          return;
-        }
 
         final parser = SseParser();
         final mapper = RiverStreamMapper();
@@ -257,6 +233,8 @@ final class RiverEngine implements AiGateway {
           },
           cancelOnError: false,
         );
+      } on _Canceled {
+        return;
       } on _ResponseTooLarge {
         fail(
           const AiError(
@@ -321,7 +299,9 @@ final class RiverEngine implements AiGateway {
     }
   }
 
-  Future<http.Response> _send(Future<http.Response> Function() request) async {
+  Future<http.Response> _sendOnce(
+    Future<http.Response> Function() request,
+  ) async {
     try {
       final future = request();
       final response =
@@ -348,8 +328,130 @@ final class RiverEngine implements AiGateway {
       throw AiErrorException(mapTransportError(error));
     }
   }
+
+  Future<http.Response> _sendWithRetry(
+    Future<http.Response> Function() request, {
+    bool Function()? canceled,
+  }) async {
+    var attempt = 0;
+    while (true) {
+      attempt++;
+      try {
+        return await _sendOnce(request);
+      } on AiErrorException catch (error) {
+        if (canceled?.call() ?? false) throw const _Canceled();
+        if (!retryPolicy.shouldRetry(error.error.kind) ||
+            attempt >= retryPolicy.maxAttempts) {
+          rethrow;
+        }
+        final proceed = await _delay(
+          retryPolicy.delayFor(
+            attempt: attempt,
+            retryAfter: error.error.retryAfter,
+          ),
+          canceled,
+        );
+        if (!proceed) throw const _Canceled();
+      }
+    }
+  }
+
+  Future<http.StreamedResponse> _openStreamWithRetry(
+    AiRequest request,
+    bool Function() canceled,
+  ) async {
+    var attempt = 0;
+    while (true) {
+      attempt++;
+      try {
+        final httpRequest =
+            http.Request('POST', _uri('/chat/completions'))
+              ..headers.addAll(_streamHeaders())
+              ..body = jsonEncode(buildRequestBody(request, stream: true));
+        final send = _client.send(httpRequest);
+        final response =
+            _requestTimeout == Duration.zero
+                ? await send
+                : await send.timeout(_requestTimeout);
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return response;
+        }
+        final bounded = await HttpErrorMapper.readErrorBodyBounded(
+          response.stream,
+          timeout: _requestTimeout == Duration.zero ? null : _requestTimeout,
+        );
+        throw AiErrorException(
+          mapHttpError(
+            status: response.statusCode,
+            body: bounded.body,
+            headers: response.headers,
+          ),
+        );
+      } on AiErrorException catch (error) {
+        if (canceled()) throw const _Canceled();
+        if (!retryPolicy.shouldRetry(error.error.kind) ||
+            attempt >= retryPolicy.maxAttempts) {
+          rethrow;
+        }
+        final proceed = await _delay(
+          retryPolicy.delayFor(
+            attempt: attempt,
+            retryAfter: error.error.retryAfter,
+          ),
+          canceled,
+        );
+        if (!proceed) throw const _Canceled();
+      } on TimeoutException {
+        if (canceled()) throw const _Canceled();
+        const error = AiError(
+          AiErrorKind.timeout,
+          message: 'The request timed out.',
+        );
+        if (!retryPolicy.shouldRetry(error.kind) ||
+            attempt >= retryPolicy.maxAttempts) {
+          throw const AiErrorException(error);
+        }
+        final proceed = await _delay(
+          retryPolicy.delayFor(attempt: attempt),
+          canceled,
+        );
+        if (!proceed) throw const _Canceled();
+      } catch (error) {
+        if (canceled()) throw const _Canceled();
+        final mapped = mapTransportError(error);
+        if (!retryPolicy.shouldRetry(mapped.kind) ||
+            attempt >= retryPolicy.maxAttempts) {
+          throw AiErrorException(mapped);
+        }
+        final proceed = await _delay(
+          retryPolicy.delayFor(attempt: attempt),
+          canceled,
+        );
+        if (!proceed) throw const _Canceled();
+      }
+    }
+  }
+
+  Future<bool> _delay(Duration delay, bool Function()? canceled) async {
+    if (delay <= Duration.zero) return !(canceled?.call() ?? false);
+    final deadline = DateTime.now().add(delay);
+    while (DateTime.now().isBefore(deadline)) {
+      if (canceled?.call() ?? false) return false;
+      final remaining = deadline.difference(DateTime.now());
+      await Future<void>.delayed(
+        remaining < const Duration(milliseconds: 25)
+            ? remaining
+            : const Duration(milliseconds: 25),
+      );
+    }
+    return !(canceled?.call() ?? false);
+  }
 }
 
 final class _ResponseTooLarge implements Exception {
   const _ResponseTooLarge();
+}
+
+final class _Canceled implements Exception {
+  const _Canceled();
 }
