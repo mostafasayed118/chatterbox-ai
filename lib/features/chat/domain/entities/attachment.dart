@@ -41,6 +41,22 @@ final class Attachment {
   final int? durationMs;
   final AttachmentProvenance provenance;
 
+  /// Returns a copy with a persisted original path.
+  Attachment copyWith({String? localPath}) => Attachment(
+    id: id,
+    kind: kind,
+    mime: mime,
+    name: name,
+    sizeBytes: sizeBytes,
+    sha256: sha256,
+    derivedText: derivedText,
+    localPath: localPath ?? this.localPath,
+    width: width,
+    height: height,
+    durationMs: durationMs,
+    provenance: provenance,
+  );
+
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'kind': kind.name,

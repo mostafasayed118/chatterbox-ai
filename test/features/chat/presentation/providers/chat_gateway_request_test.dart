@@ -16,12 +16,34 @@ import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/fake_ai_service.dart';
+
+class _FakeBlobStore implements AttachmentBlobStore {
+  _FakeBlobStore(this.bytes);
+
+  final Uint8List bytes;
+  String? readPath;
+
+  @override
+  Future<String> write(String id, Uint8List bytes) async => '/private/$id.bin';
+
+  @override
+  Future<Uint8List?> read(String path) async {
+    readPath = path;
+    return bytes;
+  }
+
+  @override
+  Future<void> delete(String path) async {}
+}
 
 class _FakeGateway implements AiGateway {
   _FakeGateway(this.events);
@@ -201,6 +223,66 @@ void main() {
         .messages
         .firstWhere((Message message) => message.isUser);
     expect(saved.attachments, <Attachment>[image, text]);
+  });
+
+  test('a persisted image is re-sent from the blob store', () async {
+    final prefs = await mockPreferences();
+    final store = _FakeBlobStore(Uint8List.fromList(<int>[7, 7, 7]));
+    final gateway = _FakeGateway(const <AiEvent>[
+      AiDelta(content: 'ok'),
+      AiFinished(),
+    ]);
+    final container = await buildChatContainer(
+      prefs: prefs,
+      extraOverrides: <Override>[
+        aiGatewayProvider.overrideWithValue(gateway),
+        settingsRepositoryProvider.overrideWithValue(
+          PrefsSettingsRepository(prefs),
+        ),
+        attachmentBlobStoreProvider.overrideWithValue(store),
+        aiModelsProvider.overrideWith(
+          (ref) async => <AiModel>[
+            const AiModel(id: AiModel.defaultId, supportsVision: true),
+          ],
+        ),
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              updatedAtMs: 1,
+              messages: <Message>[
+                Message(
+                  text: 'first',
+                  role: MessageRole.user,
+                  attachments: <Attachment>[
+                    Attachment(
+                      id: 'img1',
+                      kind: InputKind.image,
+                      mime: 'image/png',
+                      name: 'photo.png',
+                      sizeBytes: 3,
+                      sha256: 'h',
+                      localPath: '/blob/img1.bin',
+                    ),
+                  ],
+                ),
+                Message(text: 'answer', role: MessageRole.assistant),
+              ],
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+
+    await container.read(chatProvider.notifier).send('again');
+
+    final request = gateway.requests.single;
+    final AiMessage firstUser = request.messages.firstWhere(
+      (AiMessage message) => message.role == AiRole.user,
+    );
+    expect(firstUser.parts.whereType<ImagePart>(), hasLength(1));
+    expect(store.readPath, '/blob/img1.bin');
   });
 
   test('a filtered gateway answer sets the filter notice', () async {

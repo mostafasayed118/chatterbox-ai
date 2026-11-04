@@ -4,6 +4,7 @@ import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_pro
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,6 +12,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// text-only default with the platform adapters.
 final Provider<AttachmentNormalizer> attachmentNormalizerProvider =
     Provider<AttachmentNormalizer>((ref) => const AttachmentNormalizer());
+
+/// Encrypted storage for original bytes; null on platforms without one.
+final Provider<AttachmentBlobStore?> attachmentBlobStoreProvider =
+    Provider<AttachmentBlobStore?>((ref) => null);
 
 enum DraftStatus { normalizing, ready, failed }
 
@@ -48,8 +53,12 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
         advancedSettingsProvider.future,
       );
       final String modelId = ref.read(effectiveModelProvider);
-      final List<AiModel> models =
-          ref.read(aiModelsProvider).value ?? const <AiModel>[];
+      List<AiModel> models = const <AiModel>[];
+      try {
+        models = await ref.read(aiModelsProvider.future);
+      } on Object {
+        // A failed catalog fetch falls back to the known metadata below.
+      }
       final bool supportsVision = _model(models, modelId).supportsVision;
       final String? fallbackId = _firstVisionModel(models);
       final NormalizedAttachment result = await ref
@@ -60,9 +69,32 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
             supportsVision: supportsVision,
             visionModelId: fallbackId,
           );
-      _replace(draft.id, DraftStatus.ready, result: result);
+      _replace(
+        draft.id,
+        DraftStatus.ready,
+        result: await _persistOriginal(result),
+      );
     } on Object catch (error) {
       _replace(draft.id, DraftStatus.failed, error: _reason(error));
+    }
+  }
+
+  /// Writes the encrypted original so the attachment survives a reload.
+  Future<NormalizedAttachment> _persistOriginal(
+    NormalizedAttachment result,
+  ) async {
+    if (result is! ImageAttachment) return result;
+    final AttachmentBlobStore? store = ref.read(attachmentBlobStoreProvider);
+    if (store == null) return result;
+    try {
+      final String path = await store.write(result.attachment.id, result.bytes);
+      return ImageAttachment(
+        result.attachment.copyWith(localPath: path),
+        result.bytes,
+      );
+    } on Object {
+      // A failed blob write must not block the current send.
+      return result;
     }
   }
 

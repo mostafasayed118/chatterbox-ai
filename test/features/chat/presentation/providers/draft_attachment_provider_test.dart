@@ -1,8 +1,11 @@
 import 'dart:typed_data';
 
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/attachment_strip.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -26,6 +29,24 @@ DraftAttachment _draft({
     kind: kind,
     bytes: Uint8List.fromList(bytes),
   );
+}
+
+class _FakeBlobStore implements AttachmentBlobStore {
+  String? writtenId;
+  Uint8List? written;
+
+  @override
+  Future<String> write(String id, Uint8List bytes) async {
+    writtenId = id;
+    written = bytes;
+    return '/private/$id.bin';
+  }
+
+  @override
+  Future<Uint8List?> read(String path) async => null;
+
+  @override
+  Future<void> delete(String path) async {}
 }
 
 void main() {
@@ -62,6 +83,37 @@ void main() {
     expect(entry.status, DraftStatus.failed);
     expect(entry.error, DraftError.unsupported);
   });
+
+  test(
+    'an image with a vision model persists its encrypted original',
+    () async {
+      final store = _FakeBlobStore();
+      final container = await buildChatContainer(
+        extraOverrides: <Override>[
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+          attachmentBlobStoreProvider.overrideWithValue(store),
+          aiModelsProvider.overrideWith(
+            (ref) async => <AiModel>[
+              const AiModel(id: AiModel.defaultId, supportsVision: true),
+            ],
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(draftAttachmentsProvider.notifier)
+          .add(_draft(id: 'a1', name: 'photo.png', kind: InputKind.image));
+
+      final DraftEntry entry = container.read(draftAttachmentsProvider).single;
+      expect(entry.status, DraftStatus.ready);
+      expect(entry.result, isA<ImageAttachment>());
+      expect(entry.result!.attachment.localPath, '/private/a1.bin');
+      expect(store.writtenId, 'a1');
+    },
+  );
 
   test('remove and clear drop the entries', () async {
     final container = await buildChatContainer(

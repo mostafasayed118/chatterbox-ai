@@ -1,6 +1,9 @@
 import 'dart:async';
 
+import 'dart:typed_data';
+
 import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
@@ -12,11 +15,13 @@ import 'package:chat_ai_app/features/chat/domain/entities/chat_notice.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_turn_runner.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
@@ -466,23 +471,61 @@ class ChatNotifier extends Notifier<ChatState> {
     await _persistAsync();
   }
 
-  /// The parts one persisted attachment contributes to a request.
+  /// The parts one message contributes to a request.
   ///
-  /// Only the turn being sent has live bytes; older turns fall back to the
-  /// derived text saved with the message.
-  List<AiPart> _attachmentParts(
-    Attachment attachment,
-    Map<String, NormalizedAttachment> pending,
-  ) {
-    final NormalizedAttachment? normalized = pending[attachment.id];
-    if (normalized is ImageAttachment) {
-      return <AiPart>[
-        ImagePart(bytes: normalized.bytes, mime: attachment.mime),
-      ];
+  /// The turn being sent has live bytes in [pending]. Older image turns are
+  /// re-read from the encrypted blob store, bounded to the newest few turns.
+  Future<List<AiPart>> _partsFor(
+    Message message,
+    Map<String, NormalizedAttachment> pending, {
+    required bool loadPersistedImages,
+  }) async {
+    final List<AiPart> parts = <AiPart>[];
+    if (message.text.isNotEmpty) parts.add(TextPart(message.text));
+
+    for (final Attachment attachment in message.attachments) {
+      final NormalizedAttachment? normalized = pending[attachment.id];
+      if (normalized is ImageAttachment) {
+        parts.add(ImagePart(bytes: normalized.bytes, mime: attachment.mime));
+        continue;
+      }
+      final String? path = attachment.localPath;
+      if (loadPersistedImages &&
+          attachment.kind == InputKind.image &&
+          path != null) {
+        final Uint8List? bytes = await _blobStoreOrNull()?.read(path);
+        if (bytes != null) {
+          parts.add(ImagePart(bytes: bytes, mime: attachment.mime));
+        }
+      }
+      final String? derived = attachment.derivedText;
+      if (derived != null && derived.isNotEmpty) {
+        parts.add(TextPart('\n\n[${attachment.name}]\n$derived'));
+      }
     }
-    final String? derived = attachment.derivedText;
-    if (derived == null || derived.isEmpty) return const <AiPart>[];
-    return <AiPart>[TextPart('\n\n[${attachment.name}]\n$derived')];
+    return parts;
+  }
+
+  AttachmentBlobStore? _blobStoreOrNull() {
+    try {
+      return ref.read(attachmentBlobStoreProvider);
+    } on UnimplementedError {
+      return null;
+    }
+  }
+
+  Future<bool> _modelSupportsVision() async {
+    final String modelId = ref.read(effectiveModelProvider);
+    List<AiModel> models = const <AiModel>[];
+    try {
+      models = await ref.read(aiModelsProvider.future);
+    } on Object {
+      // A failed catalog fetch falls back to the known metadata below.
+    }
+    for (final AiModel model in models) {
+      if (model.id == modelId) return model.supportsVision;
+    }
+    return AiModel.fromId(modelId).supportsVision;
   }
 
   AiGateway? _gatewayOrNull() {
@@ -507,17 +550,22 @@ class ChatNotifier extends Notifier<ChatState> {
     final messages = <AiMessage>[
       if (systemPrompt.isNotEmpty)
         AiMessage(role: AiRole.system, parts: <AiPart>[TextPart(systemPrompt)]),
-      for (final message in sent)
-        if (!message.isError)
-          AiMessage(
-            role: message.isUser ? AiRole.user : AiRole.assistant,
-            parts: <AiPart>[
-              if (message.text.isNotEmpty) TextPart(message.text),
-              for (final Attachment attachment in message.attachments)
-                ..._attachmentParts(attachment, attachmentParts),
-            ],
-          ),
     ];
+    final bool vision = await _modelSupportsVision();
+    for (var index = 0; index < sent.length; index++) {
+      final Message message = sent[index];
+      if (message.isError) continue;
+      messages.add(
+        AiMessage(
+          role: message.isUser ? AiRole.user : AiRole.assistant,
+          parts: await _partsFor(
+            message,
+            attachmentParts,
+            loadPersistedImages: vision && index >= sent.length - 4,
+          ),
+        ),
+      );
+    }
     final plan = planContext(
       messages: messages,
       policy: settings.contextPolicy,
