@@ -1,9 +1,14 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
+import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/chat_notice.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -347,28 +352,48 @@ class ChatNotifier extends Notifier<ChatState> {
     int generation,
   ) async {
     final int requestId = ++_requestSequence;
-    final ChatTurnOutcome? outcome = await _runner.run(
-      () => ref
-          .read(aiServiceProvider)
-          .stream(
-            modelId: ref.read(effectiveModelProvider),
-            history: _repository.historyFor(
-              sent,
-              systemPrompt: ref.read(systemPromptProvider),
+    bool abandoned() =>
+        _disposed ||
+        generation != _generationOf(conversationId) ||
+        !_repository.contains(state, conversationId);
+
+    final AiGateway? gateway = _gatewayOrNull();
+    ChatNotice? trimNotice;
+    final ChatTurnOutcome? outcome;
+    if (gateway != null) {
+      outcome = await _runGateway(
+        gateway,
+        conversationId: conversationId,
+        sent: sent,
+        requestId: requestId,
+        abandoned: abandoned,
+        onTrim: (int dropped) {
+          trimNotice = ChatNotice(
+            ChatNoticeKind.contextTrimmed,
+            droppedCount: dropped,
+          );
+        },
+      );
+    } else {
+      outcome = await _runner.run(
+        () => ref
+            .read(aiServiceProvider)
+            .stream(
+              modelId: ref.read(effectiveModelProvider),
+              history: _repository.historyFor(
+                sent,
+                systemPrompt: ref.read(systemPromptProvider),
+              ),
+              maxTokens: ref.read(maxTokensProvider),
             ),
-            maxTokens: ref.read(maxTokensProvider),
-          ),
-      conversationId: conversationId,
-      requestId: requestId,
-      abandoned:
-          () =>
-              _disposed ||
-              generation != _generationOf(conversationId) ||
-              !_repository.contains(state, conversationId),
-      streaming: ref.read(streamingAnswerProvider.notifier),
-      clearStreaming:
-          () => _clearStreaming(conversationId, requestId: requestId),
-    );
+        conversationId: conversationId,
+        requestId: requestId,
+        abandoned: abandoned,
+        streaming: ref.read(streamingAnswerProvider.notifier),
+        clearStreaming:
+            () => _clearStreaming(conversationId, requestId: requestId),
+      );
+    }
     if (outcome == null) return;
 
     switch (outcome) {
@@ -398,10 +423,76 @@ class ChatNotifier extends Notifier<ChatState> {
           ),
         ], releaseSending: true);
     }
+    if (trimNotice != null) {
+      state = state.copyWith(notice: trimNotice);
+    }
+    if (outcome is ChatTurnAnswer && outcome.notice != null) {
+      state = state.copyWith(notice: outcome.notice);
+    }
     _clearStreaming(conversationId, requestId: requestId);
     // Exactly one write for the terminal answer; streamed chunks never touched
     // the disk.
     await _persistAsync();
+  }
+
+  AiGateway? _gatewayOrNull() {
+    try {
+      return ref.read(aiGatewayProvider);
+    } on UnimplementedError {
+      return null;
+    }
+  }
+
+  Future<ChatTurnOutcome?> _runGateway(
+    AiGateway gateway, {
+    required String conversationId,
+    required List<Message> sent,
+    required int requestId,
+    required bool Function() abandoned,
+    required void Function(int droppedCount) onTrim,
+  }) async {
+    final settings = await ref.read(advancedSettingsProvider.future);
+    final systemPrompt = ref.read(systemPromptProvider).trim();
+    final messages = <AiMessage>[
+      if (systemPrompt.isNotEmpty)
+        AiMessage(role: AiRole.system, parts: <AiPart>[TextPart(systemPrompt)]),
+      for (final message in sent)
+        if (!message.isError)
+          AiMessage(
+            role: message.isUser ? AiRole.user : AiRole.assistant,
+            parts: <AiPart>[TextPart(message.text)],
+          ),
+    ];
+    final plan = planContext(
+      messages: messages,
+      policy: settings.contextPolicy,
+      budgetTokens: settings.contextBudgetTokens,
+    );
+    if (plan.droppedCount > 0 && settings.showTrimNotice) {
+      onTrim(plan.droppedCount);
+    }
+
+    final request = AiRequest(
+      modelId: ref.read(effectiveModelProvider),
+      messages: plan.messages,
+      options: AiOptions(
+        maxTokens: settings.maxTokens,
+        temperature: settings.temperature,
+        topP: settings.topP,
+        seed: settings.seed,
+        stop: settings.stop.isEmpty ? null : settings.stop,
+      ),
+    );
+
+    return _runner.runGateway(
+      () => gateway.stream(request),
+      conversationId: conversationId,
+      requestId: requestId,
+      abandoned: abandoned,
+      streaming: ref.read(streamingAnswerProvider.notifier),
+      clearStreaming:
+          () => _clearStreaming(conversationId, requestId: requestId),
+    );
   }
 
   void _clearStreaming(String conversationId, {int? requestId}) {
