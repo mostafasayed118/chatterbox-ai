@@ -1074,7 +1074,14 @@ git add lib/app/di/app_overrides.dart lib/app/bootstrap lib/core/storage/data/da
 git commit -m "feat(storage): wire the drift repository behind the flag"
 ```
 
-## Task 21: Paginated conversation list
+## Task 21: Paginated conversation list (deferred to Phase 4)
+
+> **Deferred 2026-11-04:** the pre-rewrite `ChatNotifier` needs the full list
+> and has no paginated open/delete path. Wiring only the list would break
+> open/rename/delete. Task 20's `RepositoryConversationStore` bridge keeps the
+> current UI correct on Drift; the lazy page UI and message-level paging move to
+> the Phase-4 controller plan. The repository already exposes `loadPage`,
+> `loadMessages` and `loadEarlier` and is tested.
 
 **Files:**
 - Modify: `lib/features/chat/presentation/providers/conversation_providers.dart`

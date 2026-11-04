@@ -61,7 +61,7 @@ single host hook.
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the full suite must stay green
-(**1027/1027 tests**), and the format gate must be clean — it covers **208 files**
+(**1122/1122 tests**), and the format gate must be clean — it covers **259 files**
 and fails if any file would be reformatted. The boundary test is the reference
 gate for the layer rule below: it fails on any violation and has no exemptions.
 The two fit tests in `test/ui/text_fit_test.dart` load the Flutter SDK's Roboto
