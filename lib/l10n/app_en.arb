@@ -125,6 +125,16 @@
   "newChat": "New chat",
   "noConversations": "No conversations yet",
   "chatLimitReached": "You have reached the 100-chat limit. Delete a chat to start a new one.",
+  "chatContextTrimmed": "{count, plural, =1{Older context was trimmed to fit the model.} other{Older context was trimmed to fit the model ({count} messages dropped).}}",
+  "@chatContextTrimmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatContentFiltered": "The model stopped at a safety filter. The partial answer is kept.",
+  "chatRetrying": "The request failed. Retrying automatically…",
   "deleteConversation": "Delete chat",
   "renameConversation": "Rename chat",
   "conversationTitleLabel": "Chat title",

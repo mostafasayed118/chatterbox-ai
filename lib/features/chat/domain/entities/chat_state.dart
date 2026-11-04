@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/features/chat/domain/entities/chat_notice.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ class ChatState {
     this.conversations = const <Conversation>[],
     this.activeId,
     this.sendingConversationId,
+    this.notice,
   });
 
   /// All threads, newest first.
@@ -23,6 +25,9 @@ class ChatState {
 
   /// Which thread the in-flight request belongs to, if any.
   final String? sendingConversationId;
+
+  /// A transient one-line notice (trim, filter, retry) or null.
+  final ChatNotice? notice;
 
   Conversation? get active {
     for (final conversation in conversations) {
@@ -46,11 +51,17 @@ class ChatState {
   bool get isActiveSending =>
       sendingConversationId != null && sendingConversationId == activeId;
 
-  ChatState copyWith({String? activeId, bool clearSending = false}) {
+  ChatState copyWith({
+    String? activeId,
+    bool clearSending = false,
+    ChatNotice? notice,
+    bool clearNotice = false,
+  }) {
     return ChatState(
       conversations: conversations,
       activeId: activeId ?? this.activeId,
       sendingConversationId: clearSending ? null : sendingConversationId,
+      notice: clearNotice ? null : (notice ?? this.notice),
     );
   }
 
@@ -60,6 +71,7 @@ class ChatState {
         (other is ChatState &&
             other.activeId == activeId &&
             other.sendingConversationId == sendingConversationId &&
+            other.notice == notice &&
             listEquals(other.conversations, conversations));
   }
 
@@ -67,6 +79,7 @@ class ChatState {
   int get hashCode => Object.hash(
     activeId,
     sendingConversationId,
+    notice,
     Object.hashAll(conversations),
   );
 }

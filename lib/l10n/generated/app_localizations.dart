@@ -710,6 +710,24 @@ abstract class AppLocalizations {
   /// **'You have reached the 100-chat limit. Delete a chat to start a new one.'**
   String get chatLimitReached;
 
+  /// No description provided for @chatContextTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Older context was trimmed to fit the model.} other{Older context was trimmed to fit the model ({count} messages dropped).}}'**
+  String chatContextTrimmed(int count);
+
+  /// No description provided for @chatContentFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped at a safety filter. The partial answer is kept.'**
+  String get chatContentFiltered;
+
+  /// No description provided for @chatRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed. Retrying automatically…'**
+  String get chatRetrying;
+
   /// No description provided for @deleteConversation.
   ///
   /// In en, this message translates to:

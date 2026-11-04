@@ -333,6 +333,24 @@ class AppLocalizationsAr extends AppLocalizations {
       'وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.';
 
   @override
+  String chatContextTrimmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم اختصار السياق الأقدم عشان يناسب الموديل (اتشال $count رسالة).',
+      one: 'تم اختصار السياق الأقدم عشان يناسب الموديل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatContentFiltered =>
+      'الموديل وقف عند فلتر أمان. الإجابة الجزئية محفوظة.';
+
+  @override
+  String get chatRetrying => 'الطلب فشل. بيتم إعادة المحاولة تلقائيًا…';
+
+  @override
   String get deleteConversation => 'حذف المحادثة';
 
   @override

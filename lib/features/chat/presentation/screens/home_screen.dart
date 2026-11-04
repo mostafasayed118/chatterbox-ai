@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banner.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
@@ -47,6 +48,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       body: Column(
         children: <Widget>[
           Expanded(child: MessageList(onPromptSelected: _usePrompt)),
+          const ChatNoticeBanner(),
           Composer(controller: _controller, onSend: _send),
         ],
       ),

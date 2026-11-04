@@ -340,6 +340,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'You have reached the 100-chat limit. Delete a chat to start a new one.';
 
   @override
+  String chatContextTrimmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Older context was trimmed to fit the model ($count messages dropped).',
+      one: 'Older context was trimmed to fit the model.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatContentFiltered =>
+      'The model stopped at a safety filter. The partial answer is kept.';
+
+  @override
+  String get chatRetrying => 'The request failed. Retrying automatically…';
+
+  @override
   String get deleteConversation => 'Delete chat';
 
   @override

@@ -125,6 +125,16 @@
   "newChat": "محادثة جديدة",
   "noConversations": "مفيش محادثات لسه",
   "chatLimitReached": "وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.",
+  "chatContextTrimmed": "{count, plural, =1{تم اختصار السياق الأقدم عشان يناسب الموديل.} other{تم اختصار السياق الأقدم عشان يناسب الموديل (اتشال {count} رسالة).}}",
+  "@chatContextTrimmed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatContentFiltered": "الموديل وقف عند فلتر أمان. الإجابة الجزئية محفوظة.",
+  "chatRetrying": "الطلب فشل. بيتم إعادة المحاولة تلقائيًا…",
   "deleteConversation": "حذف المحادثة",
   "renameConversation": "إعادة تسمية المحادثة",
   "conversationTitleLabel": "عنوان المحادثة",

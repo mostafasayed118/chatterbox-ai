@@ -171,6 +171,12 @@ class ChatNotifier extends Notifier<ChatState> {
     return ChatWrite(_persistAsync());
   }
 
+  /// Clears the one-line notice above the composer.
+  void dismissNotice() {
+    if (_disposed || state.notice == null) return;
+    state = state.copyWith(clearNotice: true);
+  }
+
   /// Releases the stream when the provider goes away.
   void _disposeActiveStream() {
     final int? requestId = _runner.stop();
