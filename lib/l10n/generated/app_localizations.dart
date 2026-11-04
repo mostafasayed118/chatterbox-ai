@@ -326,6 +326,30 @@ abstract class AppLocalizations {
   /// **'The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.'**
   String get errorReasoningBudget;
 
+  /// No description provided for @errorOutOfCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'The River AI account has no remaining credit. Top it up and try again.'**
+  String get errorOutOfCredits;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The model took too long to answer. Try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorContextLength.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation is too long for this model. Start a new chat or raise the context budget in Advanced settings.'**
+  String get errorContextLength;
+
+  /// No description provided for @errorContentFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped because of a safety filter. The partial answer is kept.'**
+  String get errorContentFilter;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:

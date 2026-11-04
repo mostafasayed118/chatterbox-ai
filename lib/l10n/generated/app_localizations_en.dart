@@ -133,6 +133,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.';
 
   @override
+  String get errorOutOfCredits =>
+      'The River AI account has no remaining credit. Top it up and try again.';
+
+  @override
+  String get errorTimeout => 'The model took too long to answer. Try again.';
+
+  @override
+  String get errorContextLength =>
+      'The conversation is too long for this model. Start a new chat or raise the context budget in Advanced settings.';
+
+  @override
+  String get errorContentFilter =>
+      'The model stopped because of a safety filter. The partial answer is kept.';
+
+  @override
   String get retry => 'Retry';
 
   @override

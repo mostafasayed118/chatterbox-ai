@@ -23,6 +23,18 @@ enum ChatErrorCode {
   /// Too many requests.
   rateLimited,
 
+  /// The provider account has no remaining credit.
+  outOfCredits,
+
+  /// The request timed out.
+  timeout,
+
+  /// The conversation exceeded the model context window.
+  contextLength,
+
+  /// The provider stopped the answer with a safety filter.
+  contentFilter,
+
   /// The request was rejected as malformed.
   invalidRequest,
 

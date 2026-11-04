@@ -128,6 +128,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'الموديل استهلك كل ميزانية التوكنز في التفكير ومجعش إجابة. جرّب تاني أو اختار موديل تاني.';
 
   @override
+  String get errorOutOfCredits => 'رصيد حساب River AI خلص. اشحنه وجرّب تاني.';
+
+  @override
+  String get errorTimeout => 'الموديل اتأخر في الرد. جرّب تاني.';
+
+  @override
+  String get errorContextLength =>
+      'المحادثة طويلة أكتر من سعة الموديل. ابدأ محادثة جديدة أو كبّر ميزانية السياق من الإعدادات المتقدمة.';
+
+  @override
+  String get errorContentFilter =>
+      'الموديل وقف بسبب فلتر أمان. الإجابة الجزئية محفوظة.';
+
+  @override
   String get retry => 'إعادة المحاولة';
 
   @override

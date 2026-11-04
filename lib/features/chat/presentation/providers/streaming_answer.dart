@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:flutter/foundation.dart';
@@ -172,7 +173,25 @@ class ActiveRequest {
   }
 }
 
-/// Maps a provider failure onto the code the UI localizes.
+/// Maps a gateway failure onto the code the UI localizes.
+extension AiErrorKindChatCode on AiErrorKind {
+  ChatErrorCode get asChatErrorCode => switch (this) {
+    AiErrorKind.notConfigured => ChatErrorCode.notConfigured,
+    AiErrorKind.network => ChatErrorCode.network,
+    AiErrorKind.timeout => ChatErrorCode.timeout,
+    AiErrorKind.unauthorized => ChatErrorCode.unauthorized,
+    AiErrorKind.rateLimited => ChatErrorCode.rateLimited,
+    AiErrorKind.outOfCredits => ChatErrorCode.outOfCredits,
+    AiErrorKind.invalidRequest => ChatErrorCode.invalidRequest,
+    AiErrorKind.contextLength => ChatErrorCode.contextLength,
+    AiErrorKind.contentFilter => ChatErrorCode.contentFilter,
+    AiErrorKind.server => ChatErrorCode.server,
+    AiErrorKind.canceled => ChatErrorCode.unknown,
+    AiErrorKind.unknown => ChatErrorCode.unknown,
+  };
+}
+
+/// Maps the pre-rewrite failure onto the code the UI localizes.
 extension AiErrorChatCode on AiErrorType {
   ChatErrorCode get asChatErrorCode => switch (this) {
     AiErrorType.notConfigured => ChatErrorCode.notConfigured,
