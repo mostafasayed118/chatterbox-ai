@@ -15,6 +15,7 @@ import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/advanced_settings_tile.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -94,6 +95,7 @@ class _MyAppState extends ConsumerState<MyApp> {
               headerTiles: <Widget>[ChatMigrationTile()],
               extraTiles: <Widget>[
                 ReminderSettingsTile(),
+                AdvancedSettingsTile(),
                 RecoveryCodeTile(),
                 ChatDataTile(),
               ],

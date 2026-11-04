@@ -531,4 +531,126 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get webEncryptionConflict =>
       'المتصفح ده فيه محادثات مشفرة بالفعل. افتحها بكود الاسترداد أو امسحها.';
+
+  @override
+  String get advancedSettingsTitle => 'إعدادات متقدمة';
+
+  @override
+  String get advancedSettingsSubtitle =>
+      'السياق والتوليد والشبكة وحدود الإدخال';
+
+  @override
+  String get advancedContextSection => 'السياق';
+
+  @override
+  String get advancedContextPolicy => 'سياسة السياق';
+
+  @override
+  String get advancedContextPolicyHelp =>
+      'تلقائي يحتفظ باللي يناسب الميزانية. الكل يبعت المحادثة كاملة. مخصص يستخدم الميزانية اللي تحت.';
+
+  @override
+  String get advancedContextPolicyAuto => 'تلقائي';
+
+  @override
+  String get advancedContextPolicyFull => 'الكل';
+
+  @override
+  String get advancedContextPolicyCustom => 'مخصص';
+
+  @override
+  String get advancedContextBudget => 'ميزانية السياق (توكن)';
+
+  @override
+  String get advancedGenerationSection => 'التوليد';
+
+  @override
+  String get advancedMaxTokens => 'أقصى توكنز للإجابة';
+
+  @override
+  String get advancedTemperature => 'الحرارة';
+
+  @override
+  String get advancedTemperatureHelp =>
+      'من 0 لـ 2. سيبها فاضية لافتراضي المزوّد.';
+
+  @override
+  String get advancedTopP => 'Top P';
+
+  @override
+  String get advancedTopPHelp => 'من 0 لـ 1. سيبها فاضية لافتراضي المزوّد.';
+
+  @override
+  String get advancedSeed => 'Seed';
+
+  @override
+  String get advancedSeedHelp => 'سيبها فاضية لاختيار عشوائي.';
+
+  @override
+  String get advancedStop => 'تسلسلات الإيقاف';
+
+  @override
+  String get advancedStopHelp => 'كل واحد في سطر، بحد أقصى 4.';
+
+  @override
+  String get advancedTooManyStop => 'استخدم 4 تسلسلات إيقاف كحد أقصى.';
+
+  @override
+  String get advancedNetworkSection => 'الشبكة';
+
+  @override
+  String get advancedTimeout => 'مهلة الطلب (ثانية)';
+
+  @override
+  String get advancedTimeoutHelp => '0 يلغي المهلة. غير كده من 30 لـ 1800.';
+
+  @override
+  String get advancedRetries => 'محاولات إعادة الإرسال';
+
+  @override
+  String get advancedRetriesHelp => 'من 0 لـ 5 محاولات تلقائية بعد فشل الطلب.';
+
+  @override
+  String get advancedInputSection => 'الإدخال';
+
+  @override
+  String get advancedMaxInput => 'أقصى حروف للرسالة';
+
+  @override
+  String get advancedSystemPromptMax => 'أقصى حروف لتعليمات النظام';
+
+  @override
+  String get advancedDisplaySection => 'العرض';
+
+  @override
+  String get advancedShowTrimNotice => 'إظهار تنبيه لما يتم اختصار سياق قديم';
+
+  @override
+  String get advancedSave => 'حفظ';
+
+  @override
+  String get advancedSaving => 'جاري الحفظ…';
+
+  @override
+  String get advancedSaved => 'تم حفظ الإعدادات المتقدمة.';
+
+  @override
+  String get advancedSaveFailed => 'مش قادر أحفظ الإعدادات المتقدمة.';
+
+  @override
+  String get advancedReset => 'رجوع للافتراضي';
+
+  @override
+  String get advancedResetDone => 'تم رجوع الإعدادات المتقدمة للافتراضي.';
+
+  @override
+  String get advancedInvalidNumber => 'اكتب رقم صحيح.';
+
+  @override
+  String advancedOutOfRange(String min, String max) {
+    return 'اكتب قيمة بين $min و $max.';
+  }
+
+  @override
+  String get advancedLoadFailed => 'مش قادر أحمّل الإعدادات المتقدمة.';
 }

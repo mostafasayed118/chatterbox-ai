@@ -543,4 +543,129 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webEncryptionConflict =>
       'This browser already has encrypted chats. Unlock with the recovery code or reset them.';
+
+  @override
+  String get advancedSettingsTitle => 'Advanced settings';
+
+  @override
+  String get advancedSettingsSubtitle =>
+      'Context, generation, network and input limits';
+
+  @override
+  String get advancedContextSection => 'Context';
+
+  @override
+  String get advancedContextPolicy => 'Context policy';
+
+  @override
+  String get advancedContextPolicyHelp =>
+      'Auto keeps what fits the budget. Full sends the whole thread. Custom uses the budget below.';
+
+  @override
+  String get advancedContextPolicyAuto => 'Auto';
+
+  @override
+  String get advancedContextPolicyFull => 'Full';
+
+  @override
+  String get advancedContextPolicyCustom => 'Custom';
+
+  @override
+  String get advancedContextBudget => 'Context budget (tokens)';
+
+  @override
+  String get advancedGenerationSection => 'Generation';
+
+  @override
+  String get advancedMaxTokens => 'Maximum output tokens';
+
+  @override
+  String get advancedTemperature => 'Temperature';
+
+  @override
+  String get advancedTemperatureHelp =>
+      '0–2. Leave empty for the provider default.';
+
+  @override
+  String get advancedTopP => 'Top P';
+
+  @override
+  String get advancedTopPHelp => '0–1. Leave empty for the provider default.';
+
+  @override
+  String get advancedSeed => 'Seed';
+
+  @override
+  String get advancedSeedHelp => 'Leave empty for a random seed.';
+
+  @override
+  String get advancedStop => 'Stop sequences';
+
+  @override
+  String get advancedStopHelp => 'One per line, up to 4.';
+
+  @override
+  String get advancedTooManyStop => 'Use at most 4 stop sequences.';
+
+  @override
+  String get advancedNetworkSection => 'Network';
+
+  @override
+  String get advancedTimeout => 'Request timeout (seconds)';
+
+  @override
+  String get advancedTimeoutHelp =>
+      '0 disables the timeout. Otherwise 30–1800.';
+
+  @override
+  String get advancedRetries => 'Retry attempts';
+
+  @override
+  String get advancedRetriesHelp =>
+      '0–5 automatic retries after a failed request.';
+
+  @override
+  String get advancedInputSection => 'Input';
+
+  @override
+  String get advancedMaxInput => 'Maximum message characters';
+
+  @override
+  String get advancedSystemPromptMax => 'Maximum system prompt characters';
+
+  @override
+  String get advancedDisplaySection => 'Display';
+
+  @override
+  String get advancedShowTrimNotice =>
+      'Show a notice when older context is trimmed';
+
+  @override
+  String get advancedSave => 'Save';
+
+  @override
+  String get advancedSaving => 'Saving…';
+
+  @override
+  String get advancedSaved => 'Advanced settings saved.';
+
+  @override
+  String get advancedSaveFailed => 'Could not save the advanced settings.';
+
+  @override
+  String get advancedReset => 'Reset to defaults';
+
+  @override
+  String get advancedResetDone => 'Advanced settings reset to defaults.';
+
+  @override
+  String get advancedInvalidNumber => 'Enter a valid number.';
+
+  @override
+  String advancedOutOfRange(String min, String max) {
+    return 'Enter a value between $min and $max.';
+  }
+
+  @override
+  String get advancedLoadFailed => 'Could not load the advanced settings.';
 }

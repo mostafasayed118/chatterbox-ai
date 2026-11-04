@@ -196,5 +196,55 @@
   "webSessionOnlyWarning": "Conversations from this session won't be saved. Existing encrypted chats stay untouched and will need the passphrase or recovery code next time. Other app settings may still be stored.",
   "webRecoveredSetPassphrase": "Recovery code accepted. Set a new passphrase.",
   "webResetHistory": "Reset encrypted history",
-  "webEncryptionConflict": "This browser already has encrypted chats. Unlock with the recovery code or reset them."
+  "webEncryptionConflict": "This browser already has encrypted chats. Unlock with the recovery code or reset them.",
+
+  "advancedSettingsTitle": "Advanced settings",
+  "advancedSettingsSubtitle": "Context, generation, network and input limits",
+  "advancedContextSection": "Context",
+  "advancedContextPolicy": "Context policy",
+  "advancedContextPolicyHelp": "Auto keeps what fits the budget. Full sends the whole thread. Custom uses the budget below.",
+  "advancedContextPolicyAuto": "Auto",
+  "advancedContextPolicyFull": "Full",
+  "advancedContextPolicyCustom": "Custom",
+  "advancedContextBudget": "Context budget (tokens)",
+  "advancedGenerationSection": "Generation",
+  "advancedMaxTokens": "Maximum output tokens",
+  "advancedTemperature": "Temperature",
+  "advancedTemperatureHelp": "0–2. Leave empty for the provider default.",
+  "advancedTopP": "Top P",
+  "advancedTopPHelp": "0–1. Leave empty for the provider default.",
+  "advancedSeed": "Seed",
+  "advancedSeedHelp": "Leave empty for a random seed.",
+  "advancedStop": "Stop sequences",
+  "advancedStopHelp": "One per line, up to 4.",
+  "advancedTooManyStop": "Use at most 4 stop sequences.",
+  "advancedNetworkSection": "Network",
+  "advancedTimeout": "Request timeout (seconds)",
+  "advancedTimeoutHelp": "0 disables the timeout. Otherwise 30–1800.",
+  "advancedRetries": "Retry attempts",
+  "advancedRetriesHelp": "0–5 automatic retries after a failed request.",
+  "advancedInputSection": "Input",
+  "advancedMaxInput": "Maximum message characters",
+  "advancedSystemPromptMax": "Maximum system prompt characters",
+  "advancedDisplaySection": "Display",
+  "advancedShowTrimNotice": "Show a notice when older context is trimmed",
+  "advancedSave": "Save",
+  "advancedSaving": "Saving…",
+  "advancedSaved": "Advanced settings saved.",
+  "advancedSaveFailed": "Could not save the advanced settings.",
+  "advancedReset": "Reset to defaults",
+  "advancedResetDone": "Advanced settings reset to defaults.",
+  "advancedInvalidNumber": "Enter a valid number.",
+  "advancedOutOfRange": "Enter a value between {min} and {max}.",
+  "@advancedOutOfRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "advancedLoadFailed": "Could not load the advanced settings."
 }

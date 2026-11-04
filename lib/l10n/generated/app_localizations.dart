@@ -1063,6 +1063,240 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This browser already has encrypted chats. Unlock with the recovery code or reset them.'**
   String get webEncryptionConflict;
+
+  /// No description provided for @advancedSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get advancedSettingsTitle;
+
+  /// No description provided for @advancedSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Context, generation, network and input limits'**
+  String get advancedSettingsSubtitle;
+
+  /// No description provided for @advancedContextSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get advancedContextSection;
+
+  /// No description provided for @advancedContextPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Context policy'**
+  String get advancedContextPolicy;
+
+  /// No description provided for @advancedContextPolicyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto keeps what fits the budget. Full sends the whole thread. Custom uses the budget below.'**
+  String get advancedContextPolicyHelp;
+
+  /// No description provided for @advancedContextPolicyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get advancedContextPolicyAuto;
+
+  /// No description provided for @advancedContextPolicyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get advancedContextPolicyFull;
+
+  /// No description provided for @advancedContextPolicyCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get advancedContextPolicyCustom;
+
+  /// No description provided for @advancedContextBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Context budget (tokens)'**
+  String get advancedContextBudget;
+
+  /// No description provided for @advancedGenerationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get advancedGenerationSection;
+
+  /// No description provided for @advancedMaxTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum output tokens'**
+  String get advancedMaxTokens;
+
+  /// No description provided for @advancedTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get advancedTemperature;
+
+  /// No description provided for @advancedTemperatureHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–2. Leave empty for the provider default.'**
+  String get advancedTemperatureHelp;
+
+  /// No description provided for @advancedTopP.
+  ///
+  /// In en, this message translates to:
+  /// **'Top P'**
+  String get advancedTopP;
+
+  /// No description provided for @advancedTopPHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–1. Leave empty for the provider default.'**
+  String get advancedTopPHelp;
+
+  /// No description provided for @advancedSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed'**
+  String get advancedSeed;
+
+  /// No description provided for @advancedSeedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for a random seed.'**
+  String get advancedSeedHelp;
+
+  /// No description provided for @advancedStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sequences'**
+  String get advancedStop;
+
+  /// No description provided for @advancedStopHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, up to 4.'**
+  String get advancedStopHelp;
+
+  /// No description provided for @advancedTooManyStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 4 stop sequences.'**
+  String get advancedTooManyStop;
+
+  /// No description provided for @advancedNetworkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get advancedNetworkSection;
+
+  /// No description provided for @advancedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timeout (seconds)'**
+  String get advancedTimeout;
+
+  /// No description provided for @advancedTimeoutHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 disables the timeout. Otherwise 30–1800.'**
+  String get advancedTimeoutHelp;
+
+  /// No description provided for @advancedRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry attempts'**
+  String get advancedRetries;
+
+  /// No description provided for @advancedRetriesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–5 automatic retries after a failed request.'**
+  String get advancedRetriesHelp;
+
+  /// No description provided for @advancedInputSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get advancedInputSection;
+
+  /// No description provided for @advancedMaxInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum message characters'**
+  String get advancedMaxInput;
+
+  /// No description provided for @advancedSystemPromptMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum system prompt characters'**
+  String get advancedSystemPromptMax;
+
+  /// No description provided for @advancedDisplaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get advancedDisplaySection;
+
+  /// No description provided for @advancedShowTrimNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a notice when older context is trimmed'**
+  String get advancedShowTrimNotice;
+
+  /// No description provided for @advancedSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get advancedSave;
+
+  /// No description provided for @advancedSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get advancedSaving;
+
+  /// No description provided for @advancedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings saved.'**
+  String get advancedSaved;
+
+  /// No description provided for @advancedSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the advanced settings.'**
+  String get advancedSaveFailed;
+
+  /// No description provided for @advancedReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get advancedReset;
+
+  /// No description provided for @advancedResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings reset to defaults.'**
+  String get advancedResetDone;
+
+  /// No description provided for @advancedInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number.'**
+  String get advancedInvalidNumber;
+
+  /// No description provided for @advancedOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between {min} and {max}.'**
+  String advancedOutOfRange(String min, String max);
+
+  /// No description provided for @advancedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the advanced settings.'**
+  String get advancedLoadFailed;
 }
 
 class _AppLocalizationsDelegate
