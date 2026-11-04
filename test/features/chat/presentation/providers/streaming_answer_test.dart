@@ -216,7 +216,8 @@ void main() {
       addTearDown(first.close);
       addTearDown(second.close);
 
-      final ActiveRequest request = ActiveRequest();
+      final ActiveRequest<AiStreamEvent> request =
+          ActiveRequest<AiStreamEvent>();
       final StreamSubscription<AiStreamEvent> firstSubscription = first.stream
           .listen(null);
       final StreamSubscription<AiStreamEvent> secondSubscription = second.stream

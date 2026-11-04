@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -124,10 +125,44 @@ class StreamCapture {
   }
 }
 
+/// Buffers one gateway stream and records its terminal signal.
+class GatewayStreamCapture {
+  final StringBuffer _content = StringBuffer();
+  final StringBuffer _reasoning = StringBuffer();
+  String? finishReason;
+  AiError? gatewayError;
+  AiNoticeKind? notice;
+
+  bool doneSeen = false;
+  bool truncated = false;
+
+  String get text => _content.toString();
+  String get reasoningText => _reasoning.toString();
+
+  void consume(AiEvent event) {
+    switch (event) {
+      case AiDelta(:final String content, :final String reasoning):
+        _content.write(content);
+        _reasoning.write(reasoning);
+      case AiUsage():
+        break;
+      case AiFinished(:final String? finishReason, :final bool truncated):
+        doneSeen = true;
+        this.truncated = truncated;
+        this.finishReason = finishReason;
+      case AiNotice(:final AiNoticeKind kind):
+        if (kind == AiNoticeKind.contextTrimmed) notice = kind;
+        if (kind == AiNoticeKind.contentFilter) notice = kind;
+      case AiFailure(:final AiError error):
+        gatewayError = error;
+    }
+  }
+}
+
 /// The one request that may be running: its subscription, epoch and the
 /// completer that releases the awaiting caller.
-class ActiveRequest {
-  StreamSubscription<AiStreamEvent>? _subscription;
+class ActiveRequest<T> {
+  StreamSubscription<T>? _subscription;
   Completer<void>? _done;
   int? _requestId;
 
@@ -139,7 +174,7 @@ class ActiveRequest {
   /// subscription would keep streaming into a bubble that no longer owns it
   /// and its awaiting caller would never be released.
   void attach(
-    StreamSubscription<AiStreamEvent> subscription,
+    StreamSubscription<T> subscription,
     int requestId,
     Completer<void> done,
   ) {
@@ -150,7 +185,7 @@ class ActiveRequest {
   }
 
   /// Whether [subscription] is still the current request.
-  bool owns(StreamSubscription<AiStreamEvent> subscription) =>
+  bool owns(StreamSubscription<T> subscription) =>
       identical(_subscription, subscription);
 
   /// Forgets the current request without cancelling it.
@@ -164,7 +199,7 @@ class ActiveRequest {
 
   /// Cancels the current request, releases the caller and returns its epoch.
   int? stop() {
-    final StreamSubscription<AiStreamEvent>? subscription = _subscription;
+    final StreamSubscription<T>? subscription = _subscription;
     final Completer<void>? done = _done;
     final int? id = release();
     if (subscription != null) unawaited(subscription.cancel());
