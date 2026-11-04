@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
@@ -19,7 +21,14 @@ final Provider<AttachmentBlobStore?> attachmentBlobStoreProvider =
 
 enum DraftStatus { normalizing, ready, failed }
 
-enum DraftError { unsupported, tooLarge, emptyPdf, unknown }
+enum DraftError {
+  unsupported,
+  tooLarge,
+  tooMany,
+  totalTooLarge,
+  emptyPdf,
+  unknown,
+}
 
 /// One picked file and where the pipeline is with it.
 final class DraftEntry {
@@ -52,6 +61,18 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
       final AdvancedSettings limits = await ref.read(
         advancedSettingsProvider.future,
       );
+      final int totalBytes = state.fold<int>(
+        0,
+        (int sum, DraftEntry entry) => sum + entry.draft.sizeBytes,
+      );
+      if (state.length > limits.attachmentsPerMessage) {
+        _replace(draft.id, DraftStatus.failed, error: DraftError.tooMany);
+        return;
+      }
+      if (totalBytes > limits.totalAttachmentBytes) {
+        _replace(draft.id, DraftStatus.failed, error: DraftError.totalTooLarge);
+        return;
+      }
       final String modelId = ref.read(effectiveModelProvider);
       List<AiModel> models = const <AiModel>[];
       try {
@@ -72,7 +93,7 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
       _replace(
         draft.id,
         DraftStatus.ready,
-        result: await _persistOriginal(result),
+        result: await _persistOriginal(draft.id, result),
       );
     } on Object catch (error) {
       _replace(draft.id, DraftStatus.failed, error: _reason(error));
@@ -81,13 +102,21 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
 
   /// Writes the encrypted original so the attachment survives a reload.
   Future<NormalizedAttachment> _persistOriginal(
+    String id,
     NormalizedAttachment result,
   ) async {
     if (result is! ImageAttachment) return result;
+    // The user may have removed the draft while it was being prepared.
+    if (!_contains(id)) return result;
     final AttachmentBlobStore? store = ref.read(attachmentBlobStoreProvider);
     if (store == null) return result;
     try {
       final String path = await store.write(result.attachment.id, result.bytes);
+      if (!_contains(id)) {
+        // Removed during the write: the blob is unreachable, drop it.
+        await _deleteBlob(path);
+        return result;
+      }
       return ImageAttachment(
         result.attachment.copyWith(localPath: path),
         result.bytes,
@@ -98,15 +127,42 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
     }
   }
 
+  bool _contains(String id) =>
+      state.any((DraftEntry entry) => entry.draft.id == id);
+
   void remove(String id) {
-    state = state
-        .where((DraftEntry entry) => entry.draft.id != id)
-        .toList(growable: false);
+    DraftEntry? removed;
+    final List<DraftEntry> next = <DraftEntry>[];
+    for (final DraftEntry entry in state) {
+      if (entry.draft.id == id) {
+        removed = entry;
+      } else {
+        next.add(entry);
+      }
+    }
+    if (removed == null) return;
+    state = next;
+    final String? path = removed.result?.attachment.localPath;
+    if (path != null) unawaited(_deleteBlob(path));
   }
 
-  void clear() {
+  void clear({bool deleteBlobs = true}) {
     if (state.isEmpty) return;
+    if (deleteBlobs) {
+      for (final DraftEntry entry in state) {
+        final String? path = entry.result?.attachment.localPath;
+        if (path != null) unawaited(_deleteBlob(path));
+      }
+    }
     state = const <DraftEntry>[];
+  }
+
+  Future<void> _deleteBlob(String path) async {
+    try {
+      await ref.read(attachmentBlobStoreProvider)?.delete(path);
+    } on Object {
+      // A stray file is better than losing the draft state update.
+    }
   }
 
   void _replace(

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../domain/entities/conversation.dart';
 import '../../domain/entities/message.dart';
 import '../../domain/entities/attachment.dart';
+import '../../domain/ports/attachment_blob_store.dart';
 import '../../domain/ports/conversation_repository.dart';
 import 'conversation_mapper.dart';
 
@@ -15,10 +16,12 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   ConversationRepositoryImpl({
     required db.AppDatabase database,
     required FieldCipher cipher,
+    AttachmentBlobStore? blobs,
     int Function()? clock,
     Uuid? uuid,
   }) : _db = database,
        _cipher = cipher,
+       _blobs = blobs,
        _mapper = ConversationMapper(cipher),
        _clock = clock ?? (() => DateTime.now().millisecondsSinceEpoch),
        _uuid = uuid ?? const Uuid();
@@ -28,6 +31,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
 
   final db.AppDatabase _db;
   final FieldCipher _cipher;
+  final AttachmentBlobStore? _blobs;
   final ConversationMapper _mapper;
   final int Function() _clock;
   final Uuid _uuid;
@@ -160,6 +164,12 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   @override
   Future<void> save(Conversation conversation) async {
     try {
+      final Set<String> oldPaths = await _attachmentPathsFor(conversation.id);
+      final Set<String> newPaths = <String>{
+        for (final Message message in conversation.messages)
+          for (final Attachment attachment in message.attachments)
+            if (attachment.localPath != null) attachment.localPath!,
+      };
       await _db.transaction(() async {
         await _db
             .into(_db.conversations)
@@ -198,6 +208,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
           );
         }
       });
+      await _deleteBlobs(oldPaths.difference(newPaths));
     } catch (error) {
       throw StorageFailure('write_failed', error.toString());
     }
@@ -283,9 +294,17 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   @override
   Future<void> delete(String id) async {
     try {
-      await (_db.delete(_db.conversations)..where((t) => t.id.equals(id))).go();
-      if (await loadActiveId() == id) {
-        await saveActiveId(null);
+      final Set<String> paths = await _attachmentPathsFor(id);
+      var removed = false;
+      try {
+        await (_db.delete(_db.conversations)
+          ..where((t) => t.id.equals(id))).go();
+        removed = true;
+        if (await loadActiveId() == id) {
+          await saveActiveId(null);
+        }
+      } finally {
+        if (removed) await _deleteBlobs(paths);
       }
     } catch (error) {
       throw StorageFailure('delete_failed', error.toString());
@@ -295,12 +314,19 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   @override
   Future<void> clear() async {
     try {
-      await _db.transaction(() async {
-        await _db.delete(_db.conversations).go();
-        await _db.delete(_db.legacyBackups).go();
-        await (_db.delete(_db.metaEntries)
-          ..where((t) => t.metaKey.equals(_activeIdKey))).go();
-      });
+      final Set<String> paths = await _allAttachmentPaths();
+      var removed = false;
+      try {
+        await _db.transaction(() async {
+          await _db.delete(_db.conversations).go();
+          await _db.delete(_db.legacyBackups).go();
+          await (_db.delete(_db.metaEntries)
+            ..where((t) => t.metaKey.equals(_activeIdKey))).go();
+        });
+        removed = true;
+      } finally {
+        if (removed) await _deleteBlobs(paths);
+      }
     } catch (error) {
       throw StorageFailure('clear_failed', error.toString());
     }
@@ -428,6 +454,44 @@ final class ConversationRepositoryImpl implements ConversationRepository {
       (grouped[row.messageId] ??= <db.Attachment>[]).add(row);
     }
     return grouped;
+  }
+
+  Future<Set<String>> _attachmentPathsFor(String conversationId) async {
+    final List<String?> messageIds =
+        await (_db.selectOnly(_db.messages)
+              ..addColumns(<Expression<Object>>[_db.messages.id])
+              ..where(_db.messages.conversationId.equals(conversationId)))
+            .map((row) => row.read(_db.messages.id))
+            .get();
+    final List<String> ids = messageIds.whereType<String>().toList();
+    if (ids.isEmpty) return const <String>{};
+    final rows =
+        await (_db.select(_db.attachments)
+          ..where((t) => t.messageId.isIn(ids))).get();
+    return <String>{
+      for (final row in rows)
+        if (row.encryptedPath != null) row.encryptedPath!,
+    };
+  }
+
+  Future<Set<String>> _allAttachmentPaths() async {
+    final rows = await _db.select(_db.attachments).get();
+    return <String>{
+      for (final row in rows)
+        if (row.encryptedPath != null) row.encryptedPath!,
+    };
+  }
+
+  Future<void> _deleteBlobs(Set<String> paths) async {
+    final AttachmentBlobStore? store = _blobs;
+    if (store == null) return;
+    for (final String path in paths) {
+      try {
+        await store.delete(path);
+      } on Object {
+        // An orphan file is better than a failed conversation delete.
+      }
+    }
   }
 
   Future<void> _writeAttachments(

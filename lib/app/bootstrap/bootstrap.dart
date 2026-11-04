@@ -7,6 +7,7 @@ import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
 import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
 import 'package:chat_ai_app/core/storage/data/repositories/settings_repository_impl.dart';
 import 'package:chat_ai_app/core/storage/domain/settings_repository.dart';
+import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/data/migration/legacy_migration_service.dart';
 import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
@@ -166,6 +167,7 @@ Future<BootstrapResult> bootstrapApp({
       final repository = ConversationRepositoryImpl(
         database: database,
         cipher: fieldCipher,
+        blobs: createAttachmentBlobStore(fieldCipher),
       );
       final conversations = await repository.loadAll();
       final activeId = await repository.loadActiveId();

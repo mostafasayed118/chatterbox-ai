@@ -37,6 +37,8 @@ final class EncryptedAttachmentBlobStore implements AttachmentBlobStore {
     final Uint8List sealed = _cipher.sealBytes(bytes, aad: aadFor(id));
     final File temporary = File('${file.path}.tmp');
     await temporary.writeAsBytes(sealed, flush: true);
+    // Windows rename does not replace an existing destination.
+    if (await file.exists()) await file.delete();
     await temporary.rename(file.path);
     return file.path;
   }

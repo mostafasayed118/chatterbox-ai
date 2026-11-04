@@ -38,7 +38,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       draftAttachmentsProvider.notifier,
     );
     _controller.clear();
-    await ref
+    final Future<void> sending = ref
         .read(chatProvider.notifier)
         .send(
           text,
@@ -46,7 +46,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             for (final DraftEntry entry in entries) entry.result!,
           ],
         );
-    draftsNotifier.clear();
+    // The chips belong to this send; clear them before waiting for the answer.
+    draftsNotifier.clear(deleteBlobs: false);
+    await sending;
   }
 
   void _usePrompt(String prompt) {

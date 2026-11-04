@@ -1400,6 +1400,18 @@ abstract class AppLocalizations {
   /// **'The file is larger than the configured limit.'**
   String get attachmentTooLarge;
 
+  /// No description provided for @attachmentTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attachments for one message.'**
+  String get attachmentTooMany;
+
+  /// No description provided for @attachmentTotalTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The attachments exceed the per-message total limit.'**
+  String get attachmentTotalTooLarge;
+
   /// No description provided for @attachmentEmptyPdf.
   ///
   /// In en, this message translates to:

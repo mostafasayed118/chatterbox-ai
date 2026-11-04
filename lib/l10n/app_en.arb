@@ -265,6 +265,8 @@
   "attachmentFailed": "Could not prepare this file.",
   "attachmentUnsupported": "This file type is not supported.",
   "attachmentTooLarge": "The file is larger than the configured limit.",
+  "attachmentTooMany": "Too many attachments for one message.",
+  "attachmentTotalTooLarge": "The attachments exceed the per-message total limit.",
   "attachmentEmptyPdf": "The PDF has no text layer.",
   "attachmentRemove": "Remove attachment"
 }

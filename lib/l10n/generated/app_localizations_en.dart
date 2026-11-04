@@ -723,6 +723,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The file is larger than the configured limit.';
 
   @override
+  String get attachmentTooMany => 'Too many attachments for one message.';
+
+  @override
+  String get attachmentTotalTooLarge =>
+      'The attachments exceed the per-message total limit.';
+
+  @override
   String get attachmentEmptyPdf => 'The PDF has no text layer.';
 
   @override

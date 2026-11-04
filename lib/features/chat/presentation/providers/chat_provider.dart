@@ -485,21 +485,25 @@ class ChatNotifier extends Notifier<ChatState> {
 
     for (final Attachment attachment in message.attachments) {
       final NormalizedAttachment? normalized = pending[attachment.id];
+      bool imageAdded = false;
       if (normalized is ImageAttachment) {
         parts.add(ImagePart(bytes: normalized.bytes, mime: attachment.mime));
-        continue;
-      }
-      final String? path = attachment.localPath;
-      if (loadPersistedImages &&
-          attachment.kind == InputKind.image &&
-          path != null) {
-        final Uint8List? bytes = await _blobStoreOrNull()?.read(path);
-        if (bytes != null) {
-          parts.add(ImagePart(bytes: bytes, mime: attachment.mime));
+        imageAdded = true;
+      } else {
+        final String? path = attachment.localPath;
+        if (loadPersistedImages &&
+            attachment.kind == InputKind.image &&
+            path != null) {
+          final Uint8List? bytes = await _blobStoreOrNull()?.read(path);
+          if (bytes != null) {
+            parts.add(ImagePart(bytes: bytes, mime: attachment.mime));
+            imageAdded = true;
+          }
         }
       }
+      // A description is only needed when no image part was sent.
       final String? derived = attachment.derivedText;
-      if (derived != null && derived.isNotEmpty) {
+      if (!imageAdded && derived != null && derived.isNotEmpty) {
         parts.add(TextPart('\n\n[${attachment.name}]\n$derived'));
       }
     }

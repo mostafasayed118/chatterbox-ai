@@ -102,6 +102,8 @@ class AttachmentStrip extends StatelessWidget {
     return switch (entry.error) {
       DraftError.unsupported => l10n.attachmentUnsupported,
       DraftError.tooLarge => l10n.attachmentTooLarge,
+      DraftError.tooMany => l10n.attachmentTooMany,
+      DraftError.totalTooLarge => l10n.attachmentTotalTooLarge,
       DraftError.emptyPdf => l10n.attachmentEmptyPdf,
       _ => l10n.attachmentFailed,
     };

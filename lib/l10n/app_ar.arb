@@ -265,6 +265,8 @@
   "attachmentFailed": "مش قادر أجهز الملف ده.",
   "attachmentUnsupported": "نوع الملف ده مش مدعوم.",
   "attachmentTooLarge": "الملف أكبر من الحد المسموح.",
+  "attachmentTooMany": "عدد المرفقات أكبر من الحد للرسالة الواحدة.",
+  "attachmentTotalTooLarge": "مجموع المرفقات أكبر من الحد للرسالة الواحدة.",
   "attachmentEmptyPdf": "ملف PDF مفيهوش نص.",
   "attachmentRemove": "إزالة المرفق"
 }

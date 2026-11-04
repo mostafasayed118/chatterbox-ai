@@ -706,6 +706,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get attachmentTooLarge => 'الملف أكبر من الحد المسموح.';
 
   @override
+  String get attachmentTooMany => 'عدد المرفقات أكبر من الحد للرسالة الواحدة.';
+
+  @override
+  String get attachmentTotalTooLarge =>
+      'مجموع المرفقات أكبر من الحد للرسالة الواحدة.';
+
+  @override
   String get attachmentEmptyPdf => 'ملف PDF مفيهوش نص.';
 
   @override

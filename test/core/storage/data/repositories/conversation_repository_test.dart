@@ -5,6 +5,7 @@ import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
     as sql;
 import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -13,15 +14,19 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/sqlite_test_bootstrap.dart';
+import '../../../../helpers/fake_attachment_blob_store.dart';
 
-ConversationRepositoryImpl _repo(sql.AppDatabase db) =>
-    ConversationRepositoryImpl(
-      database: db,
-      cipher: FieldCipherImpl(
-        Uint8List.fromList(<int>[for (var i = 0; i < 32; i++) i]),
-      ),
-      clock: () => 300,
-    );
+ConversationRepositoryImpl _repo(
+  sql.AppDatabase db, {
+  AttachmentBlobStore? blobs,
+}) => ConversationRepositoryImpl(
+  database: db,
+  cipher: FieldCipherImpl(
+    Uint8List.fromList(<int>[for (var i = 0; i < 32; i++) i]),
+  ),
+  blobs: blobs,
+  clock: () => 300,
+);
 
 Conversation _first() => const Conversation(
   id: 'c1',
@@ -81,6 +86,114 @@ void main() {
     ]);
     final conversation = await repo.load('c1');
     expect(conversation!.messages, hasLength(4));
+  });
+
+  test('deleting a conversation removes its attachment blobs', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = FakeAttachmentBlobStore();
+    final repo = _repo(db, blobs: store);
+    const attachment = Attachment(
+      id: 'att1',
+      kind: InputKind.image,
+      mime: 'image/png',
+      name: 'photo.png',
+      sizeBytes: 3,
+      sha256: 'abc',
+      localPath: '/private/att1.bin',
+    );
+    await repo.save(
+      const Conversation(
+        id: 'c1',
+        title: 'With image',
+        messages: <Message>[
+          Message(
+            text: 'see image',
+            role: MessageRole.user,
+            attachments: <Attachment>[attachment],
+          ),
+        ],
+        updatedAtMs: 1,
+      ),
+    );
+
+    await repo.delete('c1');
+
+    expect(store.deleted, contains('/private/att1.bin'));
+  });
+
+  test('a save that drops a message removes its attachment blob', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = FakeAttachmentBlobStore();
+    final repo = _repo(db, blobs: store);
+    const attachment = Attachment(
+      id: 'att1',
+      kind: InputKind.image,
+      mime: 'image/png',
+      name: 'photo.png',
+      sizeBytes: 3,
+      sha256: 'abc',
+      localPath: '/private/att1.bin',
+    );
+    const withImage = Conversation(
+      id: 'c1',
+      title: 'Thread',
+      messages: <Message>[
+        Message(
+          text: 'first',
+          role: MessageRole.user,
+          attachments: <Attachment>[attachment],
+        ),
+        Message(text: 'answer', role: MessageRole.assistant),
+      ],
+      updatedAtMs: 1,
+    );
+    const withoutImage = Conversation(
+      id: 'c1',
+      title: 'Thread',
+      messages: <Message>[Message(text: 'answer', role: MessageRole.assistant)],
+      updatedAtMs: 2,
+    );
+
+    await repo.save(withImage);
+    await repo.save(withoutImage);
+
+    expect(store.deleted, contains('/private/att1.bin'));
+  });
+
+  test('clear removes every attachment blob', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = FakeAttachmentBlobStore();
+    final repo = _repo(db, blobs: store);
+    const attachment = Attachment(
+      id: 'att1',
+      kind: InputKind.image,
+      mime: 'image/png',
+      name: 'photo.png',
+      sizeBytes: 3,
+      sha256: 'abc',
+      localPath: '/private/att1.bin',
+    );
+    await repo.save(
+      const Conversation(
+        id: 'c1',
+        title: 'Thread',
+        messages: <Message>[
+          Message(
+            text: 'first',
+            role: MessageRole.user,
+            attachments: <Attachment>[attachment],
+          ),
+        ],
+        updatedAtMs: 1,
+      ),
+    );
+
+    await repo.clear();
+
+    expect(store.deleted, contains('/private/att1.bin'));
   });
 
   test('an attachment round-trips and its derived text is encrypted', () async {

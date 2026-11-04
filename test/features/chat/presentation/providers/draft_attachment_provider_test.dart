@@ -34,6 +34,7 @@ DraftAttachment _draft({
 class _FakeBlobStore implements AttachmentBlobStore {
   String? writtenId;
   Uint8List? written;
+  final List<String> deleted = <String>[];
 
   @override
   Future<String> write(String id, Uint8List bytes) async {
@@ -46,7 +47,9 @@ class _FakeBlobStore implements AttachmentBlobStore {
   Future<Uint8List?> read(String path) async => null;
 
   @override
-  Future<void> delete(String path) async {}
+  Future<void> delete(String path) async {
+    deleted.add(path);
+  }
 }
 
 void main() {
@@ -115,6 +118,55 @@ void main() {
     },
   );
 
+  test('removing a ready image deletes its blob', () async {
+    final store = _FakeBlobStore();
+    final container = await buildChatContainer(
+      extraOverrides: <Override>[
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+        attachmentBlobStoreProvider.overrideWithValue(store),
+        aiModelsProvider.overrideWith(
+          (ref) async => <AiModel>[
+            const AiModel(id: AiModel.defaultId, supportsVision: true),
+          ],
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(draftAttachmentsProvider.notifier)
+        .add(_draft(id: 'a1', name: 'photo.png', kind: InputKind.image));
+
+    container.read(draftAttachmentsProvider.notifier).remove('a1');
+    await Future<void>.delayed(Duration.zero);
+
+    expect(store.deleted, contains('/private/a1.bin'));
+    expect(container.read(draftAttachmentsProvider), isEmpty);
+  });
+
+  test('the eleventh attachment is refused by the configured count', () async {
+    final container = await buildChatContainer(
+      extraOverrides: <Override>[
+        settingsRepositoryProvider.overrideWithValue(FakeSettingsRepository()),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(draftAttachmentsProvider.notifier);
+
+    for (var i = 0; i < 10; i++) {
+      await notifier.add(
+        _draft(id: 'a$i', name: 'file$i.txt', kind: InputKind.text),
+      );
+    }
+    await notifier.add(
+      _draft(id: 'a10', name: 'file10.txt', kind: InputKind.text),
+    );
+
+    final entries = container.read(draftAttachmentsProvider);
+    expect(entries[10].status, DraftStatus.failed);
+    expect(entries[10].error, DraftError.tooMany);
+  });
+
   test('remove and clear drop the entries', () async {
     final container = await buildChatContainer(
       extraOverrides: <Override>[
@@ -166,5 +218,42 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.close));
     expect(removed, 'a1');
+  });
+
+  testWidgets('the strip fits 320dp at text scale 2.0', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final DraftEntry entry = DraftEntry(
+      draft: _draft(
+        id: 'a1',
+        name: 'a-very-long-attachment-name-that-must-wrap.png',
+        kind: InputKind.image,
+      ),
+      status: DraftStatus.failed,
+      error: DraftError.totalTooLarge,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder:
+            (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+        home: Scaffold(
+          body: AttachmentStrip(entries: <DraftEntry>[entry], onRemove: (_) {}),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
   });
 }

@@ -237,7 +237,9 @@ Future<void> _pickFile(WidgetRef ref) async {
   if (result == null || result.files.isEmpty) return;
   final PlatformFile file = result.files.first;
   final Uint8List? bytes = file.bytes;
-  if (bytes == null) return;
+  if (bytes == null) {
+    throw StateError('The picker did not return the file bytes.');
+  }
   _addDraft(
     ref,
     name: file.name,
