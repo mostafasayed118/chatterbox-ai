@@ -1,0 +1,202 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
+import 'package:chat_ai_app/core/ai/domain/api_config.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+const ApiConfig _config = ApiConfig(
+  baseUrl: 'https://api.test/v1',
+  apiKey: 'test-key',
+);
+
+RiverEngine _engine(MockClient client, {Duration? timeout}) =>
+    RiverEngine(config: _config, client: client, requestTimeout: timeout);
+
+MockClient _streaming(List<String> chunks) {
+  return MockClient.streaming(
+    (http.BaseRequest request, http.ByteStream body) async =>
+        http.StreamedResponse(
+          Stream<List<int>>.fromIterable(chunks.map(utf8.encode)),
+          200,
+          headers: <String, String>{'content-type': 'text/event-stream'},
+        ),
+  );
+}
+
+Future<List<AiEvent>> _collect(Stream<AiEvent> stream) => stream.toList();
+
+void main() {
+  test('emits deltas and a finish event', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"lo"}}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(events.whereType<AiDelta>().map((AiDelta e) => e.content), <String>[
+      'Hel',
+      'lo',
+    ]);
+    expect(events.last, isA<AiFinished>());
+    engine.dispose();
+  });
+
+  test('emits reasoning deltas', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{"reasoning_content":"think"}}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(events.whereType<AiDelta>().single.reasoning, 'think');
+    engine.dispose();
+  });
+
+  test('emits usage from the final frame', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[],"usage":{"prompt_tokens":4,"completion_tokens":2}}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    final usage = events.whereType<AiUsage>().single;
+    expect(usage.promptTokens, 4);
+    expect(usage.completionTokens, 2);
+    engine.dispose();
+  });
+
+  test('labels a content-filtered finish', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{},"finish_reason":"content_filter"}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(
+      events.whereType<AiNotice>().map((AiNotice e) => e.kind),
+      contains(AiNoticeKind.contentFilter),
+    );
+    engine.dispose();
+  });
+
+  test('marks a clean close without a terminal frame as truncated', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{"content":"partial"}}]}\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(events.whereType<AiFinished>().single.truncated, isTrue);
+    engine.dispose();
+  });
+
+  test('a malformed frame is a notice, not a lost delta', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: not-json\n\n',
+        'data: {"choices":[{"delta":{"content":"still here"}}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(
+      events.whereType<AiNotice>().map((AiNotice e) => e.kind),
+      contains(AiNoticeKind.parseError),
+    );
+    expect(events.whereType<AiDelta>().single.content, 'still here');
+    engine.dispose();
+  });
+
+  test('cancelling the subscription stops the response stream', () async {
+    final controller = StreamController<List<int>>();
+    var cancelled = false;
+    controller.onCancel = () {
+      cancelled = true;
+    };
+    final engine = _engine(
+      MockClient.streaming(
+        (http.BaseRequest request, http.ByteStream body) async =>
+            http.StreamedResponse(controller.stream, 200),
+      ),
+    );
+
+    final subscription = engine
+        .stream(const AiRequest(modelId: 'm', messages: <AiMessage>[]))
+        .listen((_) {});
+    controller.add(
+      utf8.encode('data: {"choices":[{"delta":{"content":"a"}}]}\n\n'),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    await subscription.cancel();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    expect(cancelled, isTrue);
+    unawaited(controller.close());
+    engine.dispose();
+  });
+
+  test('a mid-stream failure keeps the deltas already emitted', () async {
+    final controller = StreamController<List<int>>();
+    final engine = _engine(
+      MockClient.streaming(
+        (http.BaseRequest request, http.ByteStream body) async =>
+            http.StreamedResponse(controller.stream, 200),
+      ),
+    );
+
+    final events = <AiEvent>[];
+    final done = Completer<void>();
+    engine
+        .stream(const AiRequest(modelId: 'm', messages: <AiMessage>[]))
+        .listen(events.add, onDone: done.complete);
+
+    controller.add(
+      utf8.encode('data: {"choices":[{"delta":{"content":"a"}}]}\n\n'),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    controller.addError(http.ClientException('boom'));
+    await controller.close();
+    await done.future;
+
+    expect(events.whereType<AiDelta>().single.content, 'a');
+    expect(
+      events.whereType<AiFailure>().single.error.kind,
+      AiErrorKind.network,
+    );
+    engine.dispose();
+  });
+}

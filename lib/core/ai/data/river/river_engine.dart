@@ -9,9 +9,12 @@ import '../../domain/ai_model.dart';
 import '../../domain/ai_service.dart' show AiReply;
 import '../../domain/ai_types.dart';
 import '../../domain/api_config.dart';
+import 'http_error_mapper.dart';
 import 'retry_policy.dart';
 import 'river_error_mapper.dart';
 import 'river_request_mapper.dart';
+import 'river_stream_mapper.dart';
+import 'sse_parser.dart';
 
 /// OpenAI-compatible River AI transport for the rewritten core.
 final class RiverEngine implements AiGateway {
@@ -23,6 +26,9 @@ final class RiverEngine implements AiGateway {
   }) : _client = client ?? http.Client(),
        retryPolicy = retryPolicy ?? RetryPolicy(),
        _requestTimeout = requestTimeout ?? const Duration(seconds: 300);
+
+  static const int maxResponseBytes = 8 * 1024 * 1024;
+  static const int maxResponseChars = 4 * 1024 * 1024;
 
   final ApiConfig config;
   final http.Client _client;
@@ -104,7 +110,182 @@ final class RiverEngine implements AiGateway {
 
   @override
   Stream<AiEvent> stream(AiRequest request) {
-    throw UnimplementedError('Streaming lands in Task 11.');
+    late StreamController<AiEvent> controller;
+    // Cancelled by stopBody() on every terminal path and from onCancel.
+    // ignore: cancel_subscriptions
+    StreamSubscription<String>? bodySubscription;
+    Timer? idleTimer;
+    var closed = false;
+
+    void stopBody() {
+      idleTimer?.cancel();
+      idleTimer = null;
+      final subscription = bodySubscription;
+      bodySubscription = null;
+      if (subscription != null) unawaited(subscription.cancel());
+    }
+
+    void finish([AiEvent? terminal]) {
+      if (closed) return;
+      closed = true;
+      stopBody();
+      if (terminal != null) controller.add(terminal);
+      unawaited(controller.close());
+    }
+
+    void fail(AiError error) => finish(AiFailure(error));
+
+    Future<void> start() async {
+      try {
+        final httpRequest =
+            http.Request('POST', _uri('/chat/completions'))
+              ..headers.addAll(_streamHeaders())
+              ..body = jsonEncode(buildRequestBody(request, stream: true));
+
+        final send = _client.send(httpRequest);
+        final response =
+            _requestTimeout == Duration.zero
+                ? await send
+                : await send.timeout(_requestTimeout);
+        if (closed) return;
+
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          final bounded = await HttpErrorMapper.readErrorBodyBounded(
+            response.stream,
+            timeout: _requestTimeout == Duration.zero ? null : _requestTimeout,
+          );
+          fail(
+            mapHttpError(
+              status: response.statusCode,
+              body: bounded.body,
+              headers: response.headers,
+            ),
+          );
+          return;
+        }
+
+        final parser = SseParser();
+        final mapper = RiverStreamMapper();
+        var bytes = 0;
+        var chars = 0;
+
+        void armIdleTimer() {
+          idleTimer?.cancel();
+          if (_requestTimeout == Duration.zero) return;
+          idleTimer = Timer(_requestTimeout, () {
+            if (closed) return;
+            fail(
+              const AiError(
+                AiErrorKind.timeout,
+                message: 'The provider stopped sending data.',
+              ),
+            );
+          });
+        }
+
+        armIdleTimer();
+
+        final counted = response.stream.map((List<int> chunk) {
+          bytes += chunk.length;
+          if (bytes > maxResponseBytes) throw const _ResponseTooLarge();
+          return chunk;
+        });
+        final textStream = counted.transform(
+          const Utf8Decoder(allowMalformed: true),
+        );
+
+        bodySubscription = textStream.listen(
+          (String text) {
+            if (closed) return;
+            chars += text.length;
+            if (chars > maxResponseChars) {
+              fail(
+                const AiError(
+                  AiErrorKind.server,
+                  message: 'The response was too large.',
+                ),
+              );
+              return;
+            }
+            armIdleTimer();
+
+            for (final frame in parser.add(text)) {
+              for (final event in mapper.map(frame)) {
+                if (closed) return;
+                if (event is AiFailure) {
+                  fail(event.error);
+                  return;
+                }
+                controller.add(event);
+                if (event is AiFinished) {
+                  finish();
+                  return;
+                }
+              }
+            }
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            if (closed) return;
+            if (error is _ResponseTooLarge) {
+              fail(
+                const AiError(
+                  AiErrorKind.server,
+                  message: 'The response was too large.',
+                ),
+              );
+            } else {
+              fail(mapTransportError(error));
+            }
+          },
+          onDone: () {
+            if (closed) return;
+            for (final frame in parser.close()) {
+              for (final event in mapper.map(frame)) {
+                if (closed) return;
+                if (event is AiFailure) {
+                  fail(event.error);
+                  return;
+                }
+                controller.add(event);
+                if (event is AiFinished) {
+                  finish();
+                  return;
+                }
+              }
+            }
+            finish(mapper.finished ? null : const AiFinished(truncated: true));
+          },
+          cancelOnError: false,
+        );
+      } on _ResponseTooLarge {
+        fail(
+          const AiError(
+            AiErrorKind.server,
+            message: 'The response was too large.',
+          ),
+        );
+      } on AiErrorException catch (error) {
+        fail(error.error);
+      } on TimeoutException {
+        fail(
+          const AiError(
+            AiErrorKind.timeout,
+            message: 'The provider stopped sending data.',
+          ),
+        );
+      } catch (error) {
+        fail(mapTransportError(error));
+      }
+    }
+
+    controller = StreamController<AiEvent>(
+      onListen: () => unawaited(start()),
+      onCancel: () async {
+        closed = true;
+        stopBody();
+      },
+    );
+    return controller.stream;
   }
 
   @override
@@ -118,6 +299,11 @@ final class RiverEngine implements AiGateway {
     'Authorization': 'Bearer ${config.apiKey}',
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+  };
+
+  Map<String, String> _streamHeaders() => <String, String>{
+    ..._headers(),
+    'Accept': 'text/event-stream',
   };
 
   Map<String, Object?> _decode(http.Response response) {
@@ -162,4 +348,8 @@ final class RiverEngine implements AiGateway {
       throw AiErrorException(mapTransportError(error));
     }
   }
+}
+
+final class _ResponseTooLarge implements Exception {
+  const _ResponseTooLarge();
 }
