@@ -5,6 +5,8 @@ import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
@@ -24,10 +26,15 @@ class BootstrapResult {
     required this.keyStorageFailed,
     this.conversationCipher,
     this.conversationMigrationFailed = false,
+    this.conversationRepository,
   });
 
   final SharedPreferences preferences;
   final ConversationStore conversationStore;
+
+  /// The rewritten storage adapter, or null when `useNewStorage` is off or
+  /// the legacy migration failed.
+  final ConversationRepository? conversationRepository;
   final InitialChatSnapshot initialChatSnapshot;
   final KeyStore keyStore;
 
@@ -53,6 +60,8 @@ class BootstrapResult {
       conversationCipher != null,
     ),
     conversationStoreProvider.overrideWithValue(conversationStore),
+    if (conversationRepository != null)
+      conversationRepositoryProvider.overrideWithValue(conversationRepository!),
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
     keyStoreProvider.overrideWithValue(keyStore),

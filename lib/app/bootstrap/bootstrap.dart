@@ -1,5 +1,14 @@
 import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
+import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
+import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
+    as db;
+import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
+import 'package:chat_ai_app/core/storage/data/migration/legacy_migration_service.dart';
+import 'package:chat_ai_app/core/storage/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
+import 'package:chat_ai_app/core/storage/domain/migration_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/legacy_key_migration.dart';
@@ -47,7 +56,9 @@ Future<BootstrapResult> bootstrapApp({
   bool webSessionOnly = false,
   Future<InitialChatSnapshot> Function(ConversationHydrationPayload payload)?
   decode,
+  CoreFlags? flags,
 }) async {
+  final CoreFlags coreFlags = flags ?? CoreFlags.fromEnvironment();
   final SharedPreferences preferences =
       await (loadPreferences ?? SharedPreferences.getInstance)();
   await _repairPreferences(preferences);
@@ -61,6 +72,7 @@ Future<BootstrapResult> bootstrapApp({
   ConversationCipher? conversationCipher;
   final InitialChatSnapshot snapshot;
   var conversationMigrationFailed = false;
+  ConversationRepository? conversationRepository;
 
   if (isWeb) {
     if (webSessionOnly) {
@@ -125,6 +137,26 @@ Future<BootstrapResult> bootstrapApp({
     chatStore = hydrated.store;
     snapshot = hydrated.snapshot;
     conversationMigrationFailed = hydrated.migrationFailed;
+
+    if (coreFlags.useNewStorage && conversationCipher != null) {
+      final database = db.AppDatabase(openAppDatabase());
+      final fieldCipher = FieldCipherImpl(conversationCipher.key);
+      final migration =
+          await LegacyMigrationService(
+            prefs: preferences,
+            database: database,
+            cipher: conversationCipher,
+            fieldCipher: fieldCipher,
+          ).run();
+      if (migration.status == MigrationStatus.failed) {
+        await database.close();
+      } else {
+        conversationRepository = ConversationRepositoryImpl(
+          database: database,
+          cipher: fieldCipher,
+        );
+      }
+    }
   }
 
   // One-way migration: earlier builds kept the key in plaintext preferences.
@@ -152,6 +184,7 @@ Future<BootstrapResult> bootstrapApp({
   return BootstrapResult(
     preferences: preferences,
     conversationStore: chatStore,
+    conversationRepository: conversationRepository,
     initialChatSnapshot: snapshot,
     keyStore: keyStore,
     initialApiKey: initialApiKey.trim(),
