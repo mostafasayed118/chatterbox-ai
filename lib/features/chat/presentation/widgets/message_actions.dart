@@ -1,9 +1,11 @@
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart'
     show kMaxComposerChars;
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Shared compact icon action used under the newest turn.
 ///
@@ -82,7 +84,7 @@ class OpenSettingsButton extends StatelessWidget {
 }
 
 /// Opens the edit dialog for the newest user turn and submits the new text.
-class EditMessageButton extends StatelessWidget {
+class EditMessageButton extends ConsumerWidget {
   const EditMessageButton({
     super.key,
     required this.text,
@@ -97,7 +99,10 @@ class EditMessageButton extends StatelessWidget {
   final ValueChanged<String> onSubmit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final maxChars =
+        ref.watch(advancedSettingsProvider).value?.maxInputChars ??
+        kMaxComposerChars;
     return _MessageAction(
       tooltip: AppLocalizations.of(context).editMessage,
       icon: Icons.edit_rounded,
@@ -105,7 +110,9 @@ class EditMessageButton extends StatelessWidget {
       onPressed: () async {
         final String? edited = await showDialog<String>(
           context: context,
-          builder: (BuildContext _) => _EditMessageDialog(initialText: text),
+          builder:
+              (BuildContext _) =>
+                  _EditMessageDialog(initialText: text, maxChars: maxChars),
         );
         if (edited == null) return;
         onSubmit(edited);
@@ -115,9 +122,10 @@ class EditMessageButton extends StatelessWidget {
 }
 
 class _EditMessageDialog extends StatefulWidget {
-  const _EditMessageDialog({required this.initialText});
+  const _EditMessageDialog({required this.initialText, required this.maxChars});
 
   final String initialText;
+  final int maxChars;
 
   @override
   State<_EditMessageDialog> createState() => _EditMessageDialogState();
@@ -138,7 +146,7 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
     final String edited = _controller.text.trim();
     // The field enforces the cap, but a controller set programmatically must
     // not be able to submit an over-long replacement either.
-    if (edited.isEmpty || edited.length > kMaxComposerChars) return;
+    if (edited.isEmpty || edited.length > widget.maxChars) return;
     Navigator.of(context).pop(edited);
   }
 
@@ -154,7 +162,7 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
         maxLines: 5,
         // The same hard cap as the composer: editing must not accept text the
         // composer itself would refuse.
-        maxLength: kMaxComposerChars,
+        maxLength: widget.maxChars,
         maxLengthEnforcement: MaxLengthEnforcement.enforced,
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _submit(),

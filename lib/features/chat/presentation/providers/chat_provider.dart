@@ -79,6 +79,8 @@ class ChatNotifier extends Notifier<ChatState> {
     if (_disposed) return;
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    final settings = await ref.read(advancedSettingsProvider.future);
+    if (trimmed.length > settings.maxInputChars) return;
     await _beginTurn(<Message>[
       ...state.messages,
       Message(text: trimmed, role: MessageRole.user),
@@ -119,9 +121,10 @@ class ChatNotifier extends Notifier<ChatState> {
   Future<void> editLastUserTurn(String text) async {
     if (_disposed) return;
     final trimmed = text.trim();
+    final settings = await ref.read(advancedSettingsProvider.future);
     // The dialog enforces the cap; the provider is the last gate, so an
     // oversized value can never reach the request path.
-    if (trimmed.isEmpty || trimmed.length > kMaxMessageChars) return;
+    if (trimmed.isEmpty || trimmed.length > settings.maxInputChars) return;
     if (state.isSending) return;
     final messages = <Message>[...state.messages];
     final int lastUserIndex = messages.lastIndexWhere(

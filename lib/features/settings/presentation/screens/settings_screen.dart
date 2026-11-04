@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
@@ -301,6 +302,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             focusNode: _systemPromptFocusNode,
             onSave: _saveSystemPrompt,
             onClear: hasSystemPrompt ? _clearSystemPrompt : null,
+            maxChars:
+                ref
+                    .watch(advancedSettingsProvider)
+                    .value
+                    ?.systemPromptMaxChars ??
+                SystemPromptNotifier.maxChars,
           ),
           const Divider(height: 32),
           Text(

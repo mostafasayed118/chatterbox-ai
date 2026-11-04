@@ -1,9 +1,14 @@
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
+
+import '../../../../helpers/fake_settings_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,9 +18,15 @@ void main() {
     return SharedPreferences.getInstance();
   }
 
-  ProviderContainer containerFor(SharedPreferences prefs) {
+  ProviderContainer containerFor(
+    SharedPreferences prefs, {
+    List<Override> extraOverrides = const <Override>[],
+  }) {
     final ProviderContainer container = ProviderContainer(
-      overrides: <Override>[sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: <Override>[
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...extraOverrides,
+      ],
     );
     addTearDown(container.dispose);
     return container;
@@ -65,7 +76,7 @@ void main() {
     expect(prefs.getString(SystemPromptNotifier.storageKey), isNull);
   });
 
-  test('save clamps the prompt to the 4,000 character cap', () async {
+  test('save clamps the prompt to the fallback character cap', () async {
     final SharedPreferences prefs = await prefsWith(<String, Object>{});
     final ProviderContainer container = containerFor(prefs);
     final String oversized = 'x' * (SystemPromptNotifier.maxChars + 500);
@@ -83,6 +94,36 @@ void main() {
       prefs.getString(SystemPromptNotifier.storageKey)!.length,
       SystemPromptNotifier.maxChars,
     );
+  });
+
+  test('a configured prompt cap accepts ten thousand characters', () async {
+    final SharedPreferences prefs = await prefsWith(<String, Object>{});
+    final ProviderContainer container = containerFor(
+      prefs,
+      extraOverrides: <Override>[
+        settingsRepositoryProvider.overrideWithValue(
+          FakeSettingsRepository(<String, Object?>{
+            AdvancedSettingsNotifier.storageKey:
+                const AdvancedSettings(systemPromptMaxChars: 10000).toJson(),
+          }),
+        ),
+      ],
+    );
+    await container.read(advancedSettingsProvider.future);
+    final String prompt = 'p' * 10000;
+
+    expect(
+      await container.read(systemPromptProvider.notifier).save(prompt),
+      isTrue,
+    );
+
+    expect(container.read(systemPromptProvider), prompt);
+
+    expect(
+      await container.read(systemPromptProvider.notifier).save('$prompt extra'),
+      isTrue,
+    );
+    expect(container.read(systemPromptProvider).length, 10000);
   });
 
   test('build clamps a stored prompt that exceeds the cap', () async {

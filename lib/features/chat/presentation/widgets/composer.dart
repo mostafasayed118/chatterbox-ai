@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart'
     show kMaxMessageChars;
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
@@ -60,6 +61,9 @@ class Composer extends ConsumerWidget {
     final hasMessages = ref.watch(
       chatProvider.select((ChatState state) => state.messages.isNotEmpty),
     );
+    final maxChars =
+        ref.watch(advancedSettingsProvider).value?.maxInputChars ??
+        kMaxMessageChars;
 
     return SafeArea(
       top: false,
@@ -82,7 +86,11 @@ class Composer extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Expanded(
-                child: _ComposerField(controller: controller, onSend: onSend),
+                child: _ComposerField(
+                  controller: controller,
+                  onSend: onSend,
+                  maxChars: maxChars,
+                ),
               ),
               _ComposerActions(
                 hasMessages: hasMessages,
@@ -99,10 +107,15 @@ class Composer extends ConsumerWidget {
 }
 
 class _ComposerField extends StatelessWidget {
-  const _ComposerField({required this.controller, required this.onSend});
+  const _ComposerField({
+    required this.controller,
+    required this.onSend,
+    required this.maxChars,
+  });
 
   final TextEditingController controller;
   final Future<void> Function() onSend;
+  final int maxChars;
 
   @override
   Widget build(BuildContext context) {
@@ -114,7 +127,7 @@ class _ComposerField extends StatelessWidget {
         controller: controller,
         minLines: 1,
         maxLines: 5,
-        maxLength: kMaxComposerChars,
+        maxLength: maxChars,
         maxLengthEnforcement: MaxLengthEnforcement.enforced,
         textInputAction: TextInputAction.send,
         onSubmitted: (_) => onSend(),

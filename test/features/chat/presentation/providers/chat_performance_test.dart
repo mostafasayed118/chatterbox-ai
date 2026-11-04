@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/domain/services/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
-import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_settings_repository.dart';
 import '../../../../helpers/home_harness.dart';
 
 Future<(ProviderContainer, CountingConversationStore)> _containerWith(
@@ -193,22 +196,51 @@ void main() {
   });
 
   group('composer input bound', () {
-    testWidgets('a pasted novel is truncated to kMaxComposerChars', (
+    testWidgets('the field allows the default one-million-character cap', (
       WidgetTester tester,
     ) async {
       await pumpHomeScreen(
         tester,
         FakeAiService(models: FakeAiService.widgetModels),
       );
+      await tester.pump();
 
-      await tester.enterText(
-        find.byType(TextField),
-        'a' * (kMaxComposerChars + 500),
+      final Finder finder = find.byType(TextField);
+      expect(
+        tester.widget<TextField>(finder).maxLength,
+        AdvancedSettings.defaults.maxInputChars,
+      );
+
+      await tester.enterText(finder, 'a' * 8500);
+      await tester.pump();
+
+      expect(tester.widget<TextField>(finder).controller!.text.length, 8500);
+    });
+
+    testWidgets('a configured input cap truncates the paste', (
+      WidgetTester tester,
+    ) async {
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        extraOverrides: <Override>[
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(<String, Object?>{
+              AdvancedSettingsNotifier.storageKey:
+                  const AdvancedSettings(maxInputChars: 8000).toJson(),
+            }),
+          ),
+        ],
       );
       await tester.pump();
 
-      final TextField field = tester.widget<TextField>(find.byType(TextField));
-      expect(field.controller!.text.length, kMaxComposerChars);
+      final Finder finder = find.byType(TextField);
+      expect(tester.widget<TextField>(finder).maxLength, 8000);
+
+      await tester.enterText(finder, 'a' * 8500);
+      await tester.pump();
+
+      expect(tester.widget<TextField>(finder).controller!.text.length, 8000);
     });
   });
 }

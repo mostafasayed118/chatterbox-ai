@@ -23,6 +23,7 @@ Future<SharedPreferences> pumpHomeScreen(
   FakeAiService fake, {
   Size size = const Size(1000, 1200),
   double textScaler = 1,
+  List<Override> extraOverrides = const <Override>[],
 }) async {
   // The default 800x600 test surface is shorter than any phone, and the
   // empty state of the screen does not fit into it.
@@ -41,6 +42,7 @@ Future<SharedPreferences> pumpHomeScreen(
           PrefsConversationStore(prefs),
         ),
         aiServiceProvider.overrideWithValue(fake),
+        ...extraOverrides,
       ],
       child: MaterialApp(
         theme: lightModeTheme,

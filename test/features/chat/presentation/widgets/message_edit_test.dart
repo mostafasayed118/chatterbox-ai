@@ -1,9 +1,10 @@
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
-import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart'
-    show kMaxComposerChars;
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_actions.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_settings_repository.dart';
 import '../../../../helpers/l10n.dart';
 
 Finder _dialogField() => find.descendant(
@@ -24,15 +26,29 @@ Future<void> _pumpEditButton(
   WidgetTester tester, {
   required String text,
   required ValueChanged<String> onSubmit,
+  int maxInputChars = 20000,
 }) async {
+  final settings = FakeSettingsRepository(<String, Object?>{
+    AdvancedSettingsNotifier.storageKey:
+        AdvancedSettings(maxInputChars: maxInputChars).toJson(),
+  });
   await tester.pumpWidget(
-    MaterialApp(
-      theme: lightModeTheme,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: Scaffold(body: MessageEditHarness(text: text, onSubmit: onSubmit)),
+    ProviderScope(
+      overrides: <Override>[
+        settingsRepositoryProvider.overrideWithValue(settings),
+      ],
+      child: MaterialApp(
+        theme: lightModeTheme,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: MessageEditHarness(text: text, onSubmit: onSubmit),
+        ),
+      ),
     ),
   );
+  // One frame for the settings notifier to resolve, one for the rebuild.
+  await tester.pump();
   await tester.pump();
 }
 
@@ -127,31 +143,36 @@ void main() {
       expect(submitted, isEmpty);
     });
 
-    testWidgets('the field enforces the composer cap', (
+    testWidgets('the field enforces the configured input cap', (
       WidgetTester tester,
     ) async {
       final List<String> submitted = <String>[];
-      await _pumpEditButton(tester, text: 'hello', onSubmit: submitted.add);
+      await _pumpEditButton(
+        tester,
+        text: 'hello',
+        onSubmit: submitted.add,
+        maxInputChars: 20000,
+      );
 
       await _openEditDialog(tester);
 
       final Finder field = _dialogField();
       final TextField widget = tester.widget<TextField>(field);
-      expect(widget.maxLength, kMaxComposerChars);
+      expect(widget.maxLength, 20000);
       expect(widget.maxLengthEnforcement, MaxLengthEnforcement.enforced);
 
-      await tester.enterText(field, 'a' * (kMaxComposerChars + 100));
+      await tester.enterText(field, 'a' * 20100);
       await tester.pump();
       expect(
         tester.widget<TextField>(field).controller!.text.length,
-        kMaxComposerChars,
+        20000,
         reason: 'the oversize tail must be rejected, not submitted',
       );
 
       await tester.tap(find.widgetWithText(TextButton, enL10n.done));
       await tester.pumpAndSettle();
 
-      expect(submitted.single.length, kMaxComposerChars);
+      expect(submitted.single.length, 20000);
     });
   });
 

@@ -1,7 +1,6 @@
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -228,12 +227,14 @@ class SettingsSystemPromptSection extends StatelessWidget {
     required this.focusNode,
     required this.onSave,
     required this.onClear,
+    required this.maxChars,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSave;
   final VoidCallback? onClear;
+  final int maxChars;
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +249,7 @@ class SettingsSystemPromptSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.settingsSystemPromptHelp(SystemPromptNotifier.maxChars),
+          l10n.settingsSystemPromptHelp(maxChars),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -260,7 +261,7 @@ class SettingsSystemPromptSection extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           minLines: 3,
           maxLines: 6,
-          maxLength: SystemPromptNotifier.maxChars,
+          maxLength: maxChars,
           decoration: InputDecoration(
             labelText: l10n.settingsSystemPromptLabel,
           ),

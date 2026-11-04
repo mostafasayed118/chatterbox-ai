@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
+import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
@@ -19,6 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_settings_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -338,11 +342,17 @@ void main() {
       expect(state.isSending, isFalse);
     });
 
-    test('an oversized edit is refused by the provider', () async {
+    test('an edit over the configured input cap is refused', () async {
       final FakeAiService fake = FakeAiService();
       final ProviderContainer container = await buildChatContainer(
         fake: fake,
         extraOverrides: <Override>[
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(<String, Object?>{
+              AdvancedSettingsNotifier.storageKey:
+                  const AdvancedSettings(maxInputChars: 8000).toJson(),
+            }),
+          ),
           initialChatSnapshotProvider.overrideWithValue((
             conversations: <Conversation>[
               const Conversation(
@@ -358,9 +368,7 @@ void main() {
         ],
       );
 
-      await container
-          .read(chatProvider.notifier)
-          .editLastUserTurn('x' * (kMaxMessageChars + 1));
+      await container.read(chatProvider.notifier).editLastUserTurn('x' * 8001);
 
       expect(fake.calls, isEmpty, reason: 'the capped text must not be sent');
       final ChatState state = container.read(chatProvider);

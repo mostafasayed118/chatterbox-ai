@@ -1092,7 +1092,7 @@ void main() {
       await drainSnackBar(tester);
     });
 
-    testWidgets('the prompt field is multiline and capped at 4000 chars', (
+    testWidgets('the prompt field is multiline and capped at the limit', (
       tester,
     ) async {
       await pumpSettings(tester);
