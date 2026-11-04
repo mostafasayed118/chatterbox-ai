@@ -1,0 +1,195 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
+import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeDocuments implements DocumentTextPort {
+  _FakeDocuments(this.text);
+
+  String text;
+  Uint8List? lastBytes;
+  int? lastMaxPages;
+
+  @override
+  Future<String> extractText(Uint8List bytes, {required int maxPages}) async {
+    lastBytes = bytes;
+    lastMaxPages = maxPages;
+    return text;
+  }
+}
+
+DraftAttachment _draft({
+  required String name,
+  required String mime,
+  required InputKind kind,
+  required List<int> bytes,
+  String id = 'a1',
+}) {
+  return DraftAttachment(
+    id: id,
+    name: name,
+    mime: mime,
+    kind: kind,
+    bytes: Uint8List.fromList(bytes),
+  );
+}
+
+void main() {
+  test('UTF-8 text is decoded with its file name and language hint', () async {
+    const normalizer = AttachmentNormalizer();
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'notes.txt',
+        mime: 'text/plain',
+        kind: InputKind.text,
+        bytes: utf8.encode('hello world'),
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect(outcome, isA<TextAttachment>());
+    final text = (outcome as TextAttachment).text;
+    expect(text, contains('File: notes.txt'));
+    expect(text, contains('hello world'));
+    expect(outcome.attachment.kind, InputKind.text);
+    expect(outcome.attachment.sizeBytes, 11);
+    expect(outcome.attachment.sha256, isNotEmpty);
+    expect(outcome.attachment.provenance, AttachmentProvenance.native);
+  });
+
+  test('a code extension gets a language hint', () async {
+    const normalizer = AttachmentNormalizer();
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'main.dart',
+        mime: 'application/octet-stream',
+        kind: InputKind.file,
+        bytes: utf8.encode('void main() {}'),
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect((outcome as TextAttachment).text, contains('Dart'));
+  });
+
+  test('invalid UTF-8 falls back to latin-1', () async {
+    const normalizer = AttachmentNormalizer();
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'legacy.txt',
+        mime: 'text/plain',
+        kind: InputKind.text,
+        bytes: <int>[0x63, 0x61, 0x66, 0xE9],
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect((outcome as TextAttachment).text, contains('café'));
+  });
+
+  test('a NUL byte is treated as unsupported binary', () async {
+    const normalizer = AttachmentNormalizer();
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'blob.bin',
+          mime: 'application/octet-stream',
+          kind: InputKind.file,
+          bytes: <int>[0x00, 0x01, 0x02],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<UnsupportedAttachment>()),
+    );
+  });
+
+  test('a text file over the configured cap is refused', () async {
+    const normalizer = AttachmentNormalizer();
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'big.txt',
+          mime: 'text/plain',
+          kind: InputKind.text,
+          bytes: utf8.encode('x' * 32),
+        ),
+        limits: const AdvancedSettings(textFileBytes: 16),
+      ),
+      throwsA(isA<AttachmentTooLarge>()),
+    );
+  });
+
+  test('a PDF text layer is extracted through the port', () async {
+    final documents = _FakeDocuments(
+      'the full contract text that is long enough to count as a text layer',
+    );
+    final normalizer = AttachmentNormalizer(documents: documents);
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'contract.pdf',
+        mime: 'application/pdf',
+        kind: InputKind.pdf,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: const AdvancedSettings(pdfOcrPages: 7),
+    );
+
+    expect(documents.lastMaxPages, 7);
+    expect((outcome as TextAttachment).text, documents.text);
+    expect(outcome.attachment.kind, InputKind.pdf);
+  });
+
+  test('an empty PDF text layer reports that pages must be rendered', () async {
+    final normalizer = AttachmentNormalizer(documents: _FakeDocuments('short'));
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'scan.pdf',
+          mime: 'application/pdf',
+          kind: InputKind.pdf,
+          bytes: <int>[1, 2, 3],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<EmptyPdfText>()),
+    );
+  });
+
+  test('a PDF without a document port is unsupported', () async {
+    const normalizer = AttachmentNormalizer();
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'scan.pdf',
+          mime: 'application/pdf',
+          kind: InputKind.pdf,
+          bytes: <int>[1],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<UnsupportedAttachment>()),
+    );
+  });
+
+  test('an image passes through with its bytes', () async {
+    const normalizer = AttachmentNormalizer();
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'photo.png',
+        mime: 'image/png',
+        kind: InputKind.image,
+        bytes: <int>[0x89, 0x50, 0x4E, 0x47],
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect(outcome, isA<ImageAttachment>());
+    expect((outcome as ImageAttachment).bytes, <int>[0x89, 0x50, 0x4E, 0x47]);
+    expect(outcome.attachment.kind, InputKind.image);
+  });
+}
