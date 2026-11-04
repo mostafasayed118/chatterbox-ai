@@ -5,8 +5,8 @@ import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
     as sql;
-import 'package:chat_ai_app/core/storage/data/repositories/conversation_repository_impl.dart';
-import 'package:chat_ai_app/core/storage/presentation/providers/conversation_repository_provider.dart';
+import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/memory_conversation_store.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:drift/native.dart';

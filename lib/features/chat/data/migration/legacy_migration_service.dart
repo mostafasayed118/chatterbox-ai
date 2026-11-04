@@ -3,10 +3,11 @@ import 'dart:math' as math;
 
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
-import 'package:chat_ai_app/core/storage/data/repositories/conversation_mapper.dart';
 import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
-import 'package:chat_ai_app/core/storage/domain/migration_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+
+import '../../domain/ports/migration_service.dart';
+import '../repositories/conversation_mapper.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';

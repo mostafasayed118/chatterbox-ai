@@ -1,8 +1,8 @@
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
 import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
 import 'package:drift/drift.dart';
-import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
-import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import '../../domain/entities/conversation.dart';
+import '../../domain/entities/message.dart';
 
 /// Maps encrypted Drift rows to the chat domain and back.
 final class ConversationMapper {

@@ -1,11 +1,11 @@
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
-import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
 import 'package:chat_ai_app/core/storage/domain/field_cipher.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
-import '../../../../features/chat/domain/entities/conversation.dart';
-import '../../../../features/chat/domain/entities/message.dart';
+import '../../domain/entities/conversation.dart';
+import '../../domain/entities/message.dart';
+import '../../domain/ports/conversation_repository.dart';
 import 'conversation_mapper.dart';
 
 /// Drift-backed, encrypted, paginated implementation of

@@ -4,8 +4,8 @@ import 'dart:typed_data';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/core/storage/data/database/app_database.dart'
     as sql;
-import 'package:chat_ai_app/core/storage/data/repositories/conversation_repository_impl.dart';
-import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
+import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:drift/native.dart';

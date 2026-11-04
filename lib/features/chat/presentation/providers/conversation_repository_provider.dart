@@ -1,5 +1,6 @@
-import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/ports/conversation_repository.dart';
 
 /// The rewritten storage port. Boot installs the Drift adapter behind
 /// `CoreFlags.useNewStorage`; the pre-rewrite `conversationStoreProvider`

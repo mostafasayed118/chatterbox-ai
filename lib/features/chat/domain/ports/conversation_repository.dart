@@ -1,5 +1,5 @@
-import '../../../../features/chat/domain/entities/conversation.dart';
-import '../../../../features/chat/domain/entities/message.dart';
+import '../entities/conversation.dart';
+import '../entities/message.dart';
 
 /// A conversation header without its message payload.
 final class ConversationSummary {

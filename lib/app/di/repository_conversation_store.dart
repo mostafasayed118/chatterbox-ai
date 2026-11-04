@@ -1,5 +1,5 @@
-import 'package:chat_ai_app/core/storage/domain/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 
 /// Adapts the new repository to the pre-rewrite [ConversationStore] port.
