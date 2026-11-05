@@ -27,7 +27,6 @@ final class ConversationRepositoryImpl implements ConversationRepository {
        _uuid = uuid ?? const Uuid();
 
   static const String _activeIdKey = 'active_conversation_id';
-  static const int _searchWindow = 500;
 
   final db.AppDatabase _db;
   final FieldCipher _cipher;
@@ -387,13 +386,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     if (needle.isEmpty) return const <ConversationSummary>[];
 
     final rows =
-        await (_db.select(_db.conversations)
-              ..orderBy([
-                (t) => OrderingTerm.desc(t.updatedAt),
-                (t) => OrderingTerm.asc(t.id),
-              ])
-              ..limit(_searchWindow))
-            .get();
+        await (_db.select(_db.conversations)..orderBy([
+          (t) => OrderingTerm.desc(t.updatedAt),
+          (t) => OrderingTerm.asc(t.id),
+        ])).get();
 
     final hits = <ConversationSummary>[];
     for (final row in rows) {
@@ -419,13 +415,10 @@ final class ConversationRepositoryImpl implements ConversationRepository {
     if (needle.isEmpty) return const <SearchHit>[];
 
     final rows =
-        await (_db.select(_db.conversations)
-              ..orderBy([
-                (t) => OrderingTerm.desc(t.updatedAt),
-                (t) => OrderingTerm.asc(t.id),
-              ])
-              ..limit(_searchWindow))
-            .get();
+        await (_db.select(_db.conversations)..orderBy([
+          (t) => OrderingTerm.desc(t.updatedAt),
+          (t) => OrderingTerm.asc(t.id),
+        ])).get();
 
     final hits = <SearchHit>[];
     for (final conversation in rows) {

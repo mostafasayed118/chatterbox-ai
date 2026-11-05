@@ -1,6 +1,6 @@
 # Lazy Chat Controller Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Stop loading every transcript at boot. Keep summaries plus the active thread in memory, load a thread's messages when it is opened, page older messages in, and never let a summary placeholder overwrite stored messages.
 
@@ -40,15 +40,15 @@
 **Interfaces:**
 - Produces: `Future<void> ConversationRepository.rename(String id, String title)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create a conversation with two messages, call `rename(id, 'New title')`, reload it, assert the title changed, `updatedAt` advanced, and both message texts are unchanged.
-- [ ] **Step 2: Run it → FAIL (method missing).**
-- [ ] **Step 3: Implement `rename`**
+- [x] **Step 2: Run it → FAIL (method missing).**
+- [x] **Step 3: Implement `rename`**
 
 In the Drift repository, update only the conversation row's encrypted title and `updatedAt`; never touch the message table. Throw `StorageFailure('write_failed', …)` on failure.
-- [ ] **Step 4: Run the repository tests → PASS.**
-- [ ] **Step 5: Commit** `feat(storage): rename a conversation without rewriting its messages`
+- [x] **Step 4: Run the repository tests → PASS.**
+- [x] **Step 5: Commit** `feat(storage): rename a conversation without rewriting its messages`
 
 ### Task 2: Search parity beyond the recent window
 
@@ -60,13 +60,13 @@ In the Drift repository, update only the conversation row's encrypted title and 
 - Consumes: existing `searchTitles`, `searchMessages`.
 - Produces: the same methods with no `_searchWindow` cap.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Insert one matching conversation older than `_searchWindow` (create `window + 1` summaries with the oldest matching), then assert both `searchTitles` and `searchMessages` find it.
-- [ ] **Step 2: Run → FAIL (capped scan misses it).**
-- [ ] **Step 3: Remove the window cap** and stop after `limit` hits; keep newest-first order.
-- [ ] **Step 4: Run the repository tests → PASS.**
-- [ ] **Step 5: Commit** `fix(storage): search every saved conversation`
+- [x] **Step 2: Run → FAIL (capped scan misses it).**
+- [x] **Step 3: Remove the window cap** and stop after `limit` hits; keep newest-first order.
+- [x] **Step 4: Run the repository tests → PASS.**
+- [x] **Step 5: Commit** `fix(storage): search every saved conversation`
 
 ### Task 3: Summary-first boot and lazy open
 

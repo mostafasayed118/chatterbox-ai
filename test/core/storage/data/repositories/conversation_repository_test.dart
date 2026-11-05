@@ -309,6 +309,35 @@ void main() {
     expect((await repo.loadMessages('c1')).items, isEmpty);
   });
 
+  test('searches past the recent window', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    // The oldest thread carries the only match, just outside the old
+    // 500-row scan window.
+    for (var i = 0; i < 501; i++) {
+      await repo.save(
+        Conversation(
+          id: 'c$i',
+          title: i == 0 ? 'needle title' : 'thread $i',
+          messages:
+              i == 0
+                  ? const <Message>[
+                    Message(text: 'needle body', role: MessageRole.user),
+                  ]
+                  : const <Message>[],
+          updatedAtMs: i,
+        ),
+      );
+    }
+
+    final titles = await repo.searchTitles('needle');
+    expect(titles.map((ConversationSummary s) => s.id), <String>['c0']);
+
+    final hits = await repo.searchMessages('needle');
+    expect(hits.map((SearchHit h) => h.conversationId), <String>['c0']);
+  });
+
   test('searches titles and message text', () async {
     final db = sql.AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
