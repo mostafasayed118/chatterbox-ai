@@ -1418,6 +1418,30 @@ abstract class AppLocalizations {
   /// **'The PDF has no text layer.'**
   String get attachmentEmptyPdf;
 
+  /// No description provided for @attachmentProvenanceVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Described'**
+  String get attachmentProvenanceVision;
+
+  /// No description provided for @attachmentProvenanceOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR'**
+  String get attachmentProvenanceOcr;
+
+  /// No description provided for @attachmentProvenanceTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get attachmentProvenanceTranscript;
+
+  /// No description provided for @attachmentProvenanceFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get attachmentProvenanceFrames;
+
   /// No description provided for @attachmentRemove.
   ///
   /// In en, this message translates to:

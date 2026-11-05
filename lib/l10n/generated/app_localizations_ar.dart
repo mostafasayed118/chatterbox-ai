@@ -716,5 +716,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get attachmentEmptyPdf => 'ملف PDF مفيهوش نص.';
 
   @override
+  String get attachmentProvenanceVision => 'متوصّف';
+
+  @override
+  String get attachmentProvenanceOcr => 'OCR';
+
+  @override
+  String get attachmentProvenanceTranscript => 'نص محوّل';
+
+  @override
+  String get attachmentProvenanceFrames => 'صفحات';
+
+  @override
   String get attachmentRemove => 'إزالة المرفق';
 }

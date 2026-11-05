@@ -268,5 +268,9 @@
   "attachmentTooMany": "عدد المرفقات أكبر من الحد للرسالة الواحدة.",
   "attachmentTotalTooLarge": "مجموع المرفقات أكبر من الحد للرسالة الواحدة.",
   "attachmentEmptyPdf": "ملف PDF مفيهوش نص.",
+  "attachmentProvenanceVision": "متوصّف",
+  "attachmentProvenanceOcr": "OCR",
+  "attachmentProvenanceTranscript": "نص محوّل",
+  "attachmentProvenanceFrames": "صفحات",
   "attachmentRemove": "إزالة المرفق"
 }

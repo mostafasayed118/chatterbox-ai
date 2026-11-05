@@ -268,5 +268,9 @@
   "attachmentTooMany": "Too many attachments for one message.",
   "attachmentTotalTooLarge": "The attachments exceed the per-message total limit.",
   "attachmentEmptyPdf": "The PDF has no text layer.",
+  "attachmentProvenanceVision": "Described",
+  "attachmentProvenanceOcr": "OCR",
+  "attachmentProvenanceTranscript": "Transcript",
+  "attachmentProvenanceFrames": "Pages",
   "attachmentRemove": "Remove attachment"
 }

@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/answer_parts.dart';
@@ -150,6 +151,11 @@ class MessageBubble extends StatelessWidget {
             // Editing is only offered when it can actually run: while a
             // request holds the slot the control would be a disabled decoration
             // that widens an outgoing bubble.
+            if (isUser && message.attachments.isNotEmpty)
+              _MessageAttachments(
+                attachments: message.attachments,
+                foreground: foreground,
+              ),
             if (isUser && isLastUser && onEdit != null)
               Align(
                 alignment: AlignmentDirectional.centerEnd,
@@ -266,4 +272,96 @@ class _TruncatedNotice extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The files a user turn carried, with the conversion provenance when the app
+/// had to translate them for the model.
+class _MessageAttachments extends StatelessWidget {
+  const _MessageAttachments({
+    required this.attachments,
+    required this.foreground,
+  });
+
+  final List<Attachment> attachments;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final TextTheme textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: <Widget>[
+          for (final Attachment attachment in attachments)
+            Container(
+              constraints: const BoxConstraints(maxWidth: 240),
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 8, 4),
+              decoration: BoxDecoration(
+                border: Border.all(color: foreground.withValues(alpha: 0.35)),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Icon(_icon(attachment.kind), size: 14, color: foreground),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          attachment.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: foreground,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_provenance(l10n, attachment.provenance)
+                      case final String label)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 18),
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: foreground.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static IconData _icon(InputKind kind) => switch (kind) {
+    InputKind.image => Icons.image_outlined,
+    InputKind.pdf => Icons.picture_as_pdf_outlined,
+    InputKind.text => Icons.description_outlined,
+    InputKind.audio => Icons.audio_file_outlined,
+    InputKind.video => Icons.video_file_outlined,
+    InputKind.file => Icons.attach_file,
+  };
+
+  static String? _provenance(
+    AppLocalizations l10n,
+    AttachmentProvenance provenance,
+  ) => switch (provenance) {
+    AttachmentProvenance.native => null,
+    AttachmentProvenance.visionModel => l10n.attachmentProvenanceVision,
+    AttachmentProvenance.ocr => l10n.attachmentProvenanceOcr,
+    AttachmentProvenance.transcript => l10n.attachmentProvenanceTranscript,
+    AttachmentProvenance.frames => l10n.attachmentProvenanceFrames,
+  };
 }

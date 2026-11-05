@@ -733,5 +733,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachmentEmptyPdf => 'The PDF has no text layer.';
 
   @override
+  String get attachmentProvenanceVision => 'Described';
+
+  @override
+  String get attachmentProvenanceOcr => 'OCR';
+
+  @override
+  String get attachmentProvenanceTranscript => 'Transcript';
+
+  @override
+  String get attachmentProvenanceFrames => 'Pages';
+
+  @override
   String get attachmentRemove => 'Remove attachment';
 }
