@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 
 void main() {
@@ -162,12 +162,12 @@ void main() {
 
   group('ChatNotifier persistence', () {
     late SharedPreferences prefs;
-    late FakeAiService fake;
+    late FakeAiGateway gateway;
 
     Future<ProviderContainer> container() async {
       prefs = await mockPreferences();
-      fake = FakeAiService();
-      return buildChatContainer(fake: fake, prefs: prefs);
+      gateway = FakeAiGateway();
+      return buildChatContainer(gateway: gateway, prefs: prefs);
     }
 
     test('starts with one empty conversation', () async {
@@ -192,7 +192,10 @@ void main() {
             ),
         ]),
       );
-      final c = await buildChatContainer(fake: FakeAiService(), prefs: seeded);
+      final c = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: seeded,
+      );
 
       final state = c.read(chatProvider);
       expect(state.conversations, hasLength(150));
@@ -221,7 +224,10 @@ void main() {
             updatedAtMs: i + 1,
           ),
       ]);
-      final c = await buildChatContainer(fake: FakeAiService(), prefs: seeded);
+      final c = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: seeded,
+      );
       final notifier = c.read(chatProvider.notifier);
       final before = <String>{
         for (final conversation in c.read(chatProvider).conversations)
@@ -277,7 +283,10 @@ void main() {
             updatedAtMs: i + 1,
           ),
       ]);
-      final c = await buildChatContainer(fake: FakeAiService(), prefs: seeded);
+      final c = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: seeded,
+      );
 
       final bool created = c.read(chatProvider.notifier).newConversation();
 
@@ -308,7 +317,7 @@ void main() {
       final activeId = first.read(chatProvider).activeId;
 
       final second = await buildChatContainer(
-        fake: FakeAiService(),
+        gateway: FakeAiGateway(),
         prefs: prefs,
       );
 
@@ -400,8 +409,8 @@ void main() {
 
   group('ConversationsScreen', () {
     testWidgets('lists titles and opens a thread', (tester) async {
-      final fake = FakeAiService();
-      final container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final container = await buildChatContainer(gateway: gateway);
 
       final notifier = container.read(chatProvider.notifier);
       await notifier.send('alpha chat');
