@@ -1447,6 +1447,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove attachment'**
   String get attachmentRemove;
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get voiceStart;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop dictation'**
+  String get voiceStop;
+
+  /// No description provided for @voiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this platform.'**
+  String get voiceUnavailable;
+
+  /// No description provided for @voicePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone or speech recognition permission was denied.'**
+  String get voicePermissionDenied;
 }
 
 class _AppLocalizationsDelegate

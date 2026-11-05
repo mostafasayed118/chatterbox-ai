@@ -4,11 +4,13 @@ import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/speech_to_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart'
     show kMaxMessageChars;
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/voice_input_controller.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/attachment_strip.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -51,15 +53,66 @@ Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
   ref.read(chatProvider.notifier).clear();
 }
 
-/// Text field plus clear, stop and send controls.
-class Composer extends ConsumerWidget {
+/// Text field plus voice, attach, clear, stop and send controls.
+class Composer extends ConsumerStatefulWidget {
   const Composer({super.key, required this.controller, required this.onSend});
 
   final TextEditingController controller;
   final Future<void> Function() onSend;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends ConsumerState<Composer> {
+  VoiceInputController? _voice;
+
+  @override
+  void dispose() {
+    unawaited(_voice?.stop());
+    super.dispose();
+  }
+
+  Future<void> _toggleVoice() async {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    final SpeechToTextPort? port = ref.read(speechToTextProvider);
+    if (port == null) {
+      _snack(l10n.voiceUnavailable);
+      return;
+    }
+    if (_voice?.isListening ?? false) {
+      await _voice!.stop();
+      if (mounted) setState(() {});
+      return;
+    }
+    final VoiceInputController next = VoiceInputController(
+      port: port,
+      text: widget.controller,
+      localeId: Localizations.localeOf(context).toLanguageTag(),
+      onFinished: () {
+        if (mounted) setState(() {});
+      },
+    );
+    bool started;
+    try {
+      started = await next.start();
+    } on Object {
+      started = false;
+    }
+    if (!mounted) return;
+    setState(() => _voice = started ? next : null);
+    if (!started) _snack(l10n.voicePermissionDenied);
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Both app themes register ChatPalette.
     final palette = Theme.of(context).extension<ChatPalette>()!;
     final isSending = ref.watch(
@@ -108,8 +161,8 @@ class Composer extends ConsumerWidget {
                 children: <Widget>[
                   Expanded(
                     child: _ComposerField(
-                      controller: controller,
-                      onSend: onSend,
+                      controller: widget.controller,
+                      onSend: widget.onSend,
                       maxChars: maxChars,
                     ),
                   ),
@@ -118,8 +171,11 @@ class Composer extends ConsumerWidget {
                     isSending: isSending,
                     isActiveSending: isActiveSending,
                     canSend: draftsReady,
+                    showVoice: ref.watch(speechToTextProvider) != null,
+                    listening: _voice?.isListening ?? false,
+                    onVoice: _toggleVoice,
                     onAttach: () => _showAttachSheet(context, ref),
-                    onSend: onSend,
+                    onSend: widget.onSend,
                   ),
                 ],
               ),
@@ -361,6 +417,9 @@ class _ComposerActions extends ConsumerWidget {
     required this.isSending,
     required this.isActiveSending,
     required this.canSend,
+    required this.showVoice,
+    required this.listening,
+    required this.onVoice,
     required this.onAttach,
     required this.onSend,
   });
@@ -369,6 +428,9 @@ class _ComposerActions extends ConsumerWidget {
   final bool isSending;
   final bool isActiveSending;
   final bool canSend;
+  final bool showVoice;
+  final bool listening;
+  final VoidCallback onVoice;
   final VoidCallback onAttach;
   final Future<void> Function() onSend;
 
@@ -385,6 +447,18 @@ class _ComposerActions extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: <Widget>[
+        if (showVoice)
+          Semantics(
+            label: listening ? l10n.voiceStop : l10n.voiceStart,
+            child: IconButton(
+              tooltip: listening ? l10n.voiceStop : l10n.voiceStart,
+              onPressed: onVoice,
+              icon: Icon(
+                listening ? Icons.stop_circle_outlined : Icons.mic_none,
+                color: listening ? colors.error : null,
+              ),
+            ),
+          ),
         Semantics(
           label: l10n.attachFile,
           child: IconButton(

@@ -7,6 +7,15 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <!-- Reschedules the reminder after a reboot. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- In-app voice notes; requested only when the mic is tapped. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+
+    <!-- Android 11+ package visibility for the on-device recognizer. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
+    </queries>
 
     <application
         android:name="${applicationName}"

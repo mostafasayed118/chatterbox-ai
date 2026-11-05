@@ -272,5 +272,9 @@
   "attachmentProvenanceOcr": "OCR",
   "attachmentProvenanceTranscript": "نص محوّل",
   "attachmentProvenanceFrames": "صفحات",
-  "attachmentRemove": "إزالة المرفق"
+  "attachmentRemove": "إزالة المرفق",
+  "voiceStart": "إدخال صوتي",
+  "voiceStop": "إيقاف الإملاء",
+  "voiceUnavailable": "الإدخال الصوتي مش متاح على المنصة دي.",
+  "voicePermissionDenied": "صلاحية الميكروفون أو التعرف على الكلام مرفوضة."
 }

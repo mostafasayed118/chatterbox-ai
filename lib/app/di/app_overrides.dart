@@ -12,8 +12,11 @@ import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
 import 'package:chat_ai_app/features/chat/data/documents/pdfrx_document_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/data/images/image_transform_adapter.dart';
+import 'package:chat_ai_app/features/chat/data/voice/speech_to_text_adapter.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/voice_input_controller.dart';
+import 'package:flutter/foundation.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/notifications/data/platform_notifications.dart';
@@ -67,6 +70,8 @@ List<Override> appOverrides({CoreFlags? flags}) {
         if (cipher == null) return null;
         return createAttachmentBlobStore(FieldCipherImpl(cipher.key));
       }),
+    if (resolved.useNewAiCore && !kIsWeb)
+      speechToTextProvider.overrideWith((ref) => SpeechToTextAdapter()),
     clipboardServiceProvider.overrideWithValue(const SystemClipboardService()),
     notificationPlatformProvider.overrideWithValue(
       FlutterLocalNotificationsPlatform(),

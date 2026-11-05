@@ -729,4 +729,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get attachmentRemove => 'إزالة المرفق';
+
+  @override
+  String get voiceStart => 'إدخال صوتي';
+
+  @override
+  String get voiceStop => 'إيقاف الإملاء';
+
+  @override
+  String get voiceUnavailable => 'الإدخال الصوتي مش متاح على المنصة دي.';
+
+  @override
+  String get voicePermissionDenied =>
+      'صلاحية الميكروفون أو التعرف على الكلام مرفوضة.';
 }

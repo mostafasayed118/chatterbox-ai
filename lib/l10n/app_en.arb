@@ -272,5 +272,9 @@
   "attachmentProvenanceOcr": "OCR",
   "attachmentProvenanceTranscript": "Transcript",
   "attachmentProvenanceFrames": "Pages",
-  "attachmentRemove": "Remove attachment"
+  "attachmentRemove": "Remove attachment",
+  "voiceStart": "Voice input",
+  "voiceStop": "Stop dictation",
+  "voiceUnavailable": "Voice input is not available on this platform.",
+  "voicePermissionDenied": "Microphone or speech recognition permission was denied."
 }

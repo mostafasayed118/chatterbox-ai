@@ -746,4 +746,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get attachmentRemove => 'Remove attachment';
+
+  @override
+  String get voiceStart => 'Voice input';
+
+  @override
+  String get voiceStop => 'Stop dictation';
+
+  @override
+  String get voiceUnavailable =>
+      'Voice input is not available on this platform.';
+
+  @override
+  String get voicePermissionDenied =>
+      'Microphone or speech recognition permission was denied.';
 }
