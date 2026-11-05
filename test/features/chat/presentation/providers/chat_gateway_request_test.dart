@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
@@ -24,7 +23,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 
 class _FakeBlobStore implements AttachmentBlobStore {
   _FakeBlobStore(this.bytes);
@@ -125,21 +123,6 @@ void main() {
     expect(notice, isNotNull);
     expect(notice!.kind, ChatNoticeKind.contextTrimmed);
     expect(notice.droppedCount, greaterThan(0));
-  });
-
-  test('without a gateway override the old service still runs', () async {
-    final fake = FakeAiService(
-      streamChunks: const <AiStreamEvent>[
-        AiStreamEvent(contentDelta: 'old answer', done: true),
-      ],
-    );
-    final container = await buildChatContainer(fake: fake);
-
-    container.read(chatProvider.notifier).newConversation();
-    await container.read(chatProvider.notifier).send('hi');
-
-    expect(container.read(chatProvider).messages.last.text, 'old answer');
-    expect(fake.calls, hasLength(1));
   });
 
   test('attachment parts reach the gateway and persist as metadata', () async {

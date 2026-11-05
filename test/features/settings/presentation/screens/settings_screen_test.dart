@@ -1,7 +1,5 @@
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
@@ -226,22 +224,6 @@ void main() {
       for (var i = 0; i < rules.evaluate().length; i++)
         tester.getRect(rules.at(i)),
     ]..sort((Rect a, Rect b) => a.top.compareTo(b.top));
-  }
-
-  /// Walks the list down to the answer-length control.
-  Future<void> revealAnswerLengthRow(WidgetTester tester) async {
-    await tester.scrollUntilVisible(
-      find.byType(DropdownButton<int>),
-      200,
-      scrollable:
-          find
-              .descendant(
-                of: find.byType(ListView),
-                matching: find.byType(Scrollable),
-              )
-              .first,
-    );
-    await tester.pumpAndSettle();
   }
 
   /// Asserts the selected theme segment is filled from the theme token in the
@@ -579,9 +561,9 @@ void main() {
       // Default harness: conversations are not encrypted, so no recovery tile.
       await pumpSettings(tester);
 
-      // api key, base URL, prompt, model, answer length, theme, language,
-      // chat data, reminder, security note: ten sections, nine rules.
-      expect(ruleRects(tester), hasLength(9));
+      // api key, base URL, prompt, model, theme, language, chat data,
+      // reminder, security note: nine sections, eight rules.
+      expect(ruleRects(tester), hasLength(8));
     });
 
     testWidgets('a hidden recovery tile leaves no empty band between rules', (
@@ -603,9 +585,9 @@ void main() {
       expect(hidden.height, 0, reason: 'the tile must take no space at all');
 
       final List<Rect> rules = ruleRects(tester);
-      // api key, base URL, prompt, model, answer length, theme, language,
-      // reminder, chat data, security note.
-      expect(rules, hasLength(9));
+      // api key, base URL, prompt, model, theme, language, reminder, chat data,
+      // security note.
+      expect(rules, hasLength(8));
 
       for (var i = 1; i < rules.length; i++) {
         expect(
@@ -647,14 +629,16 @@ void main() {
       expect(rules.first.top, greaterThanOrEqualTo(apiKey.bottom));
     });
 
-    testWidgets('both pickers are underline-free dropdowns', (tester) async {
+    testWidgets('the language picker is an underline-free dropdown', (
+      tester,
+    ) async {
       await pumpSettings(tester);
 
-      expect(find.byType(DropdownButtonHideUnderline), findsNWidgets(2));
-      expect(find.byType(DropdownButton<int>), findsOneWidget);
+      expect(find.byType(DropdownButtonHideUnderline), findsOneWidget);
+      expect(find.byType(DropdownButton<int>), findsNothing);
       expect(find.byType(DropdownButton<Locale?>), findsOneWidget);
       expect(find.byType(SegmentedButton<int>), findsNothing);
-      expect(find.byIcon(Icons.expand_more), findsNWidgets(2));
+      expect(find.byIcon(Icons.expand_more), findsOneWidget);
     });
 
     testWidgets('the selected theme segment is filled in the light theme', (
@@ -1113,134 +1097,6 @@ void main() {
       await tester.pump();
 
       expect(field.controller!.text.length, SystemPromptNotifier.maxChars);
-    });
-
-    testWidgets('the answer length control is hidden on the gateway path', (
-      WidgetTester tester,
-    ) async {
-      await pumpSettings(
-        tester,
-        extraOverrides: <Override>[
-          aiGatewayProvider.overrideWith((ref) {
-            final engine = RiverEngine(
-              config: const ApiConfig(
-                baseUrl: 'https://api.test/v1',
-                apiKey: 'k',
-              ),
-            );
-            ref.onDispose(engine.dispose);
-            return engine;
-          }),
-        ],
-      );
-
-      expect(find.text(enL10n.settingsMaxTokens), findsNothing);
-      expect(
-        find.text(enL10n.settingsMaxTokensHelp),
-        findsNothing,
-        reason:
-            'the old 512–4096 dropdown must not appear when it has no effect',
-      );
-    });
-
-    testWidgets('the answer length control reflects the stored budget', (
-      tester,
-    ) async {
-      await prefs.setInt(MaxTokensNotifier.storageKey, 2048);
-      await pumpSettings(tester);
-
-      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
-        find.byType(DropdownButton<int>),
-      );
-
-      expect(control.value, 2048);
-      expect(
-        control.items?.map((DropdownMenuItem<int> item) => item.value).toList(),
-        MaxTokensNotifier.allowedValues,
-      );
-    });
-
-    testWidgets('the answer length control defaults to 1024 when unset', (
-      tester,
-    ) async {
-      await pumpSettings(tester);
-
-      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
-        find.byType(DropdownButton<int>),
-      );
-
-      expect(control.value, 1024);
-    });
-
-    for (final Size size in const <Size>[Size(320, 640), Size(360, 640)]) {
-      for (final Locale locale in const <Locale>[Locale('en'), Locale('ar')]) {
-        testWidgets('keeps the answer length value on the title line at '
-            '${size.width}dp (${locale.languageCode})', (tester) async {
-          await pumpSettings(tester, size: size, locale: locale);
-          await revealAnswerLengthRow(tester);
-          expect(tester.takeException(), isNull);
-
-          final AppLocalizations l10n =
-              locale.languageCode == 'ar' ? arL10n : enL10n;
-          final Finder title = find.text(l10n.settingsMaxTokens);
-          expect(title, findsOneWidget);
-
-          final Rect titleBox = tester.getRect(title);
-          final Rect control = tester.getRect(find.byType(DropdownButton<int>));
-          expect(
-            (control.center.dy - titleBox.center.dy).abs(),
-            lessThanOrEqualTo(4),
-            reason:
-                'the value belongs on the title line, not centred against '
-                'the help paragraph',
-          );
-        });
-      }
-    }
-
-    testWidgets('changing the answer length persists the new budget', (
-      tester,
-    ) async {
-      final ProviderContainer container = await pumpSettings(tester);
-
-      await tester.tap(find.byType(DropdownButton<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('4096').last);
-      await tester.pumpAndSettle();
-
-      expect(container.read(maxTokensProvider), 4096);
-      expect(prefs.getInt(MaxTokensNotifier.storageKey), 4096);
-    });
-
-    testWidgets('a failed answer length write reverts and reports it', (
-      tester,
-    ) async {
-      final (SharedPreferences failingPrefs, _ControllablePrefsStore store) =
-          await _failingPrefs();
-      await failingPrefs.setInt(MaxTokensNotifier.storageKey, 1024);
-      final ProviderContainer container = await pumpSettings(
-        tester,
-        preferences: failingPrefs,
-      );
-      store.failWrites = true;
-
-      await tester.tap(find.byType(DropdownButton<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('2048').last);
-      await tester.pumpAndSettle();
-
-      expect(
-        container.read(maxTokensProvider),
-        1024,
-        reason: 'the control must not keep a value the disk rejected',
-      );
-      final DropdownButton<int> control = tester.widget<DropdownButton<int>>(
-        find.byType(DropdownButton<int>),
-      );
-      expect(control.value, 1024);
-      expect(find.text(enL10n.persistenceFailed), findsOneWidget);
-
-      await drainSnackBar(tester);
     });
 
     testWidgets('enabling the reminder schedules the localized copy', (

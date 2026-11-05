@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 
 class _FakeClipboardService implements ClipboardService {
@@ -72,6 +73,7 @@ Future<ProviderContainer> _pumpScreen(
   await store.saveActiveId(conversations.first.id);
 
   final container = await buildChatContainer(
+    gateway: FakeAiGateway(),
     prefs: prefs,
     extraOverrides: extraOverrides,
   );
@@ -137,7 +139,10 @@ void main() {
   group('rename persistence', () {
     test('trims, applies immediately and survives reload', () async {
       final prefs = await mockPreferences();
-      final container = await buildChatContainer(prefs: prefs);
+      final container = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: prefs,
+      );
       final notifier = container.read(chatProvider.notifier);
       await notifier.send('first message');
       final id = container.read(chatProvider).activeId!;
@@ -148,7 +153,10 @@ void main() {
       expect(await write.done, isTrue);
       expect(PrefsConversationStore(prefs).loadAll().single.title, 'Renamed');
 
-      final reloaded = await buildChatContainer(prefs: prefs);
+      final reloaded = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: prefs,
+      );
       expect(reloaded.read(chatProvider).active!.title, 'Renamed');
       expect(reloaded.read(chatProvider).activeId, id);
     });
@@ -157,7 +165,10 @@ void main() {
       'rejects empty and whitespace titles without touching the disk',
       () async {
         final prefs = await mockPreferences();
-        final container = await buildChatContainer(prefs: prefs);
+        final container = await buildChatContainer(
+          gateway: FakeAiGateway(),
+          prefs: prefs,
+        );
         final notifier = container.read(chatProvider.notifier);
         await notifier.send('first message');
         final id = container.read(chatProvider).activeId!;
@@ -187,7 +198,10 @@ void main() {
         messages: <Message>[],
       );
       await store.saveAll(<Conversation>[older, newer]);
-      final container = await buildChatContainer(prefs: prefs);
+      final container = await buildChatContainer(
+        gateway: FakeAiGateway(),
+        prefs: prefs,
+      );
       final notifier = container.read(chatProvider.notifier);
 
       expect(

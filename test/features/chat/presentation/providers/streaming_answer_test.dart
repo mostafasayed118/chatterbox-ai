@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.d
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -251,5 +252,81 @@ void main() {
       expect(container.read(streamingAnswerProvider), isNull);
       expect(container.read(chatProvider).messages.last.text, 'streaming text');
     });
+
+    test('collects reasoning deltas into the bubble', () async {
+      final gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[
+          AiDelta(reasoning: 'step one. '),
+          AiDelta(reasoning: 'step two.'),
+          AiDelta(content: 'done'),
+          AiFinished(),
+        ],
+      );
+      final (ProviderContainer container, _) = await _containerWith(gateway);
+
+      await container.read(chatProvider.notifier).send('hi');
+
+      final answer = container.read(chatProvider).messages.last;
+      expect(answer.text, 'done');
+      expect(answer.reasoning, 'step one. step two.');
+    });
+
+    testWidgets(
+      'a background request reads as busy, the active one as stuck-in',
+      (WidgetTester tester) async {
+        final source = StreamController<AiEvent>();
+        addTearDown(source.close);
+        final gateway = FakeAiGateway(
+          models: FakeAiService.widgetModels,
+          streamController: source,
+        );
+        await pumpHomeScreen(
+          tester,
+          FakeAiService(models: FakeAiService.widgetModels),
+          gateway: gateway,
+        );
+
+        await sendMessage(tester, 'hi');
+        source.add(const AiDelta(content: 'working'));
+        await settle(tester);
+
+        final ProviderContainer container = ProviderScope.containerOf(
+          tester.element(find.byType(HomeScreen)),
+        );
+        final String firstId = container.read(chatProvider).activeId!;
+        container.read(chatProvider.notifier).newConversation();
+        await tester.pump();
+
+        // Background thread: the composer must explain itself rather than look
+        // frozen, must refuse a second send, and must not offer stop.
+        final Finder busySend = find.byTooltip(enL10n.generatingInAnotherChat);
+        expect(busySend, findsOneWidget);
+        final IconButton busyButton = tester.widget<IconButton>(
+          find.ancestor(of: busySend, matching: find.byType(IconButton)).first,
+        );
+        expect(busyButton.onPressed, isNull);
+        expect(find.byIcon(Icons.stop_circle_outlined), findsNothing);
+        expect(
+          find.byType(CircularProgressIndicator),
+          findsNothing,
+          reason: 'the spinner belongs to the thread that owns the request',
+        );
+
+        // Back on the owning thread: stop and spinner come back.
+        container.read(chatProvider.notifier).open(firstId);
+        await tester.pump();
+
+        expect(tester.widget<IconButton>(sendButton()).onPressed, isNull);
+        expect(
+          tester.widget<IconButton>(sendButton()).tooltip,
+          enL10n.sendMessage,
+        );
+        expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+        source.add(const AiFinished(finishReason: 'stop'));
+        await settle(tester);
+      },
+    );
   });
 }

@@ -1,6 +1,5 @@
 import 'package:chat_ai_app/app/di/attachment_overrides.dart';
 import 'package:chat_ai_app/app/di/app_providers.dart';
-import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/core/ai/data/river/retry_policy.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
@@ -35,55 +34,51 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// here for the same reason: the port interfaces live in `domain/ports`; the
 /// providers live in presentation, and `app/` composes their data
 /// implementations.
-List<Override> appOverrides({CoreFlags? flags}) {
-  final resolved = flags ?? CoreFlags.fromEnvironment();
+List<Override> appOverrides() {
   return <Override>[
     aiServiceFactoryProvider.overrideWithValue(
       (ApiConfig config) => RiverAiService(config: config),
     ),
-    if (resolved.useNewAiCore)
-      aiGatewayProvider.overrideWith((ref) {
-        final AdvancedSettings settings =
-            ref.watch(advancedSettingsProvider).value ??
-            AdvancedSettings.defaults;
-        final engine = RiverEngine(
+    aiGatewayProvider.overrideWith((ref) {
+      final AdvancedSettings settings =
+          ref.watch(advancedSettingsProvider).value ??
+          AdvancedSettings.defaults;
+      final engine = RiverEngine(
+        config: ref.watch(apiConfigProvider),
+        retryPolicy: RetryPolicy(
+          maxAttempts: settings.retryAttempts,
+          baseDelay: const Duration(seconds: 1),
+          maxDelay: const Duration(seconds: 30),
+        ),
+        requestTimeout: Duration(seconds: settings.requestTimeoutSeconds),
+      );
+      ref.onDispose(engine.dispose);
+      return engine;
+    }),
+    attachmentNormalizerProvider.overrideWith((ref) {
+      final AdvancedSettings settings =
+          ref.watch(advancedSettingsProvider).value ??
+          AdvancedSettings.defaults;
+      return AttachmentNormalizer(
+        documents: const PdfrxDocumentAdapter(),
+        images: const ImageTransformAdapter(),
+        renderer: const PdfrxDocumentAdapter(),
+        describer: GatewayVisionDescriber(ref.watch(aiGatewayProvider)),
+        transcriptions: OpenAiAudioTranscriptionAdapter(
           config: ref.watch(apiConfigProvider),
-          retryPolicy: RetryPolicy(
-            maxAttempts: settings.retryAttempts,
-            baseDelay: const Duration(seconds: 1),
-            maxDelay: const Duration(seconds: 30),
-          ),
-          requestTimeout: Duration(seconds: settings.requestTimeoutSeconds),
-        );
-        ref.onDispose(engine.dispose);
-        return engine;
-      }),
-    if (resolved.useNewAiCore)
-      attachmentNormalizerProvider.overrideWith((ref) {
-        final AdvancedSettings settings =
-            ref.watch(advancedSettingsProvider).value ??
-            AdvancedSettings.defaults;
-        return AttachmentNormalizer(
-          documents: const PdfrxDocumentAdapter(),
-          images: const ImageTransformAdapter(),
-          renderer: const PdfrxDocumentAdapter(),
-          describer: GatewayVisionDescriber(ref.watch(aiGatewayProvider)),
-          transcriptions: OpenAiAudioTranscriptionAdapter(
-            config: ref.watch(apiConfigProvider),
-            model: settings.transcriptionModel,
-            language: settings.transcriptionLanguage,
-          ),
-          videos: kIsWeb ? null : createVideoFramePort(),
-          ocr: kIsWeb ? null : createOcrPort(),
-        );
-      }),
-    if (resolved.useNewAiCore)
-      attachmentBlobStoreProvider.overrideWith((ref) {
-        final cipher = ref.watch(conversationCipherProvider);
-        if (cipher == null) return null;
-        return createAttachmentBlobStore(FieldCipherImpl(cipher.key));
-      }),
-    if (resolved.useNewAiCore && !kIsWeb)
+          model: settings.transcriptionModel,
+          language: settings.transcriptionLanguage,
+        ),
+        videos: kIsWeb ? null : createVideoFramePort(),
+        ocr: kIsWeb ? null : createOcrPort(),
+      );
+    }),
+    attachmentBlobStoreProvider.overrideWith((ref) {
+      final cipher = ref.watch(conversationCipherProvider);
+      if (cipher == null) return null;
+      return createAttachmentBlobStore(FieldCipherImpl(cipher.key));
+    }),
+    if (!kIsWeb)
       speechToTextProvider.overrideWith((ref) => SpeechToTextAdapter()),
     clipboardServiceProvider.overrideWithValue(const SystemClipboardService()),
     notificationPlatformProvider.overrideWithValue(

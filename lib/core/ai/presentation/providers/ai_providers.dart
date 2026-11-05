@@ -260,9 +260,8 @@ final aiServiceProvider = Provider<AiService>((ref) {
   return service;
 });
 
-/// The rewritten AI backend. `app/` installs the adapter behind
-/// `CoreFlags.useNewAiCore`; the pre-rewrite [aiServiceProvider] stays for the
-/// flag-off path.
+/// The rewritten AI backend. `app/` installs the adapter; the pre-rewrite
+/// [aiServiceProvider] stays for its direct tests until Stage 5 removes it.
 final aiGatewayProvider = Provider<AiGateway>(
   (ref) =>
       throw UnimplementedError(

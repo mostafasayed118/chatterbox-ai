@@ -3,7 +3,6 @@ import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
@@ -115,16 +114,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// Whether requests go through the rewritten gateway.
-  bool _gatewayActive() {
-    try {
-      ref.read(aiGatewayProvider);
-      return true;
-    } on UnimplementedError {
-      return false;
-    }
-  }
-
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     final BaseUrlNotifier notifier = ref.read(baseUrlProvider.notifier);
@@ -216,15 +205,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _showSnack(l10n.persistenceFailed);
   }
 
-  Future<void> _setMaxTokens(int tokens) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool saved = await ref
-        .read(maxTokensProvider.notifier)
-        .select(tokens);
-    if (!mounted || saved) return;
-    _showSnack(l10n.persistenceFailed);
-  }
-
   Future<void> _saveSystemPrompt() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool saved = await ref
@@ -282,9 +262,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final selectedModel = ref.watch(effectiveModelProvider);
     final themeMode = ref.watch(themeProvider);
     final bool hasSystemPrompt = ref.watch(systemPromptProvider).isNotEmpty;
-    // On the gateway path the output budget lives in Advanced settings, so the
-    // old 512–4096 dropdown would be a control with no effect.
-    final bool gatewayActive = _gatewayActive();
     final double bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return Scaffold(
@@ -329,13 +306,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
           const SizedBox(height: 4),
           Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
-          if (!gatewayActive) ...<Widget>[
-            const Divider(height: 32),
-            SettingsMaxTokensSection(
-              value: ref.watch(maxTokensProvider),
-              onChanged: _setMaxTokens,
-            ),
-          ],
           const Divider(height: 32),
           SettingsThemeSection(mode: themeMode, onChanged: _setTheme),
           const Divider(height: 32),

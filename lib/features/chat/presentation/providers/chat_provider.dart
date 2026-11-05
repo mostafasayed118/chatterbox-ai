@@ -9,7 +9,6 @@ import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_notice.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
@@ -392,44 +391,23 @@ class ChatNotifier extends Notifier<ChatState> {
         generation != _generationOf(conversationId) ||
         !_repository.contains(state, conversationId);
 
-    final AiGateway? gateway = _gatewayOrNull();
+    final AiGateway gateway = ref.read(aiGatewayProvider);
     ChatNotice? trimNotice;
     final ChatTurnOutcome? outcome;
-    if (gateway != null) {
-      outcome = await _runGateway(
-        gateway,
-        conversationId: conversationId,
-        sent: sent,
-        requestId: requestId,
-        abandoned: abandoned,
-        attachmentParts: attachmentParts,
-        onTrim: (int dropped) {
-          trimNotice = ChatNotice(
-            ChatNoticeKind.contextTrimmed,
-            droppedCount: dropped,
-          );
-        },
-      );
-    } else {
-      outcome = await _runner.run(
-        () => ref
-            .read(aiServiceProvider)
-            .stream(
-              modelId: ref.read(effectiveModelProvider),
-              history: _repository.historyFor(
-                sent,
-                systemPrompt: ref.read(systemPromptProvider),
-              ),
-              maxTokens: ref.read(maxTokensProvider),
-            ),
-        conversationId: conversationId,
-        requestId: requestId,
-        abandoned: abandoned,
-        streaming: ref.read(streamingAnswerProvider.notifier),
-        clearStreaming:
-            () => _clearStreaming(conversationId, requestId: requestId),
-      );
-    }
+    outcome = await _runGateway(
+      gateway,
+      conversationId: conversationId,
+      sent: sent,
+      requestId: requestId,
+      abandoned: abandoned,
+      attachmentParts: attachmentParts,
+      onTrim: (int dropped) {
+        trimNotice = ChatNotice(
+          ChatNoticeKind.contextTrimmed,
+          droppedCount: dropped,
+        );
+      },
+    );
     if (outcome == null) return;
 
     switch (outcome) {
@@ -530,14 +508,6 @@ class ChatNotifier extends Notifier<ChatState> {
       if (model.id == modelId) return model.supportsVision;
     }
     return AiModel.fromId(modelId).supportsVision;
-  }
-
-  AiGateway? _gatewayOrNull() {
-    try {
-      return ref.read(aiGatewayProvider);
-    } on UnimplementedError {
-      return null;
-    }
   }
 
   Future<ChatTurnOutcome?> _runGateway(
