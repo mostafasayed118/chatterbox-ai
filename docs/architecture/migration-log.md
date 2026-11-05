@@ -219,17 +219,23 @@ Important ones. Fixed with regression tests:
 - Composer microphone toggles listening state; `RECORD_AUDIO` plus the Android
   11 `RecognitionService` query are declared, and iOS carries both usage strings.
 - The mic only requests permission when tapped.
+- External audio: `AudioTranscriptionPort` + OpenAI-compatible multipart
+  `/audio/transcriptions` adapter (120 s timeout, typed failures), wired into
+  `AttachmentNormalizer` with `transcript` provenance. Model and language are
+  typed Advanced settings (defaults `whisper-1` / `ar`) with screen fields; the
+  chat base URL and key are reused. Audio without the port reports a clear
+  unsupported error.
 
 **Gates**
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean (304 files) |
+| `dart format --output=none --set-exit-if-changed lib test` | clean (307 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1221/1221 pass |
+| `flutter test --no-pub` | 1227/1227 pass |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
 
-**Still deferred:** external audio transcription, video frames/audio, Arabic
-Tesseract OCR, paginated UI, Phase 5 cleanup.
+**Still deferred:** video frames/audio, Arabic Tesseract OCR, paginated UI,
+Phase 5 cleanup.
 
