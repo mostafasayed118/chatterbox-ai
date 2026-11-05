@@ -225,17 +225,21 @@ Important ones. Fixed with regression tests:
   typed Advanced settings (defaults `whisper-1` / `ar`) with screen fields; the
   chat base URL and key are reused. Audio without the port reports a clear
   unsupported error.
+- Video: `VideoFramePort` + native adapter (`video_player` duration +
+  `fc_native_video_thumbnail` frames at 10/50/90%, temp file cleanup), wired into
+  the normalizer as described frames with `frames` provenance. `videoFrames`
+  (1–6, default 3) lives in Advanced settings; web keeps the port null and
+  reports unsupported.
 
 **Gates**
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean (307 files) |
+| `dart format --output=none --set-exit-if-changed lib test` | clean (311 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1227/1227 pass |
+| `flutter test --no-pub` | 1230/1230 pass |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
 
-**Still deferred:** video frames/audio, Arabic Tesseract OCR, paginated UI,
-Phase 5 cleanup.
+**Still deferred:** Arabic Tesseract OCR, paginated UI, Phase 5 cleanup.
 

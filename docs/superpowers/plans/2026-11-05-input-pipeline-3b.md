@@ -15,12 +15,11 @@
 - **Task 2 (external audio): landed** in `b2602a8` — port, OpenAI-compatible
   multipart adapter, normalizer wiring, Advanced settings model/language, screen
   fields, docs `0037b16`.
-- **Task 3 (video): blocked on duration metadata.** `fc_native_video_thumbnail`
-  4.0.0 accepts a file path and a capture time but does not expose the video
-  duration, so frames cannot be placed at 10/50/90%. The dependency was removed
-  rather than ship arbitrary positions. Next implementer needs a
-  `VideoMetadataPort` (e.g. `video_player` duration or ffprobe) plus the frame
-  port; the plan below already describes the frame port.
+- **Task 3 (video): landed in this wave** — `VideoFramePort` + native adapter
+  uses `video_player` for the duration and `fc_native_video_thumbnail` for the
+  10/50/90% frames, with temp-file cleanup; the normalizer describes each frame
+  and records `frames` provenance. `videoFrames` (1–6, default 3) is an
+  Advanced setting. Web returns an unsupported error.
 - **Task 4 (OCR): pending** the Tesseract dependency and `ara`/`eng`
   traineddata assets.
 - Gates at `0037b16`: format clean **307 files**, analyze 0, full suite
