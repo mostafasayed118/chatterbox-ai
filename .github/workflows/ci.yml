@@ -77,7 +77,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build debug APK
-        run: flutter build apk --debug --no-pub
+        # The universal debug APK carries every ABI plus Tesseract/NDK natives
+        # and exhausts the runner disk. One ABI still proves the Gradle/Flutter
+        # packaging path; local release builds keep the full set.
+        run: flutter build apk --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
