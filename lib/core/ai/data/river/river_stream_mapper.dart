@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../domain/ai_types.dart';
+import 'content_text.dart';
 import 'river_error_mapper.dart';
 import 'sse_parser.dart';
 
@@ -66,7 +67,7 @@ final class RiverStreamMapper {
         if (choice is! Map) continue;
         final delta = choice['delta'];
         if (delta is Map) {
-          final content = delta['content']?.toString() ?? '';
+          final content = contentText(delta['content']);
           final reasoning = delta['reasoning_content']?.toString() ?? '';
           if (content.isNotEmpty || reasoning.isNotEmpty) {
             events.add(AiDelta(content: content, reasoning: reasoning));

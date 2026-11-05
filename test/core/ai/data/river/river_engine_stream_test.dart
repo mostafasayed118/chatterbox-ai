@@ -78,6 +78,22 @@ void main() {
     engine.dispose();
   });
 
+  test('joins a list-of-parts delta instead of stringifying it', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{"content":[{"type":"text","text":"Hel"},{"type":"text","text":"lo"}]}}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(events.whereType<AiDelta>().single.content, 'Hello');
+    engine.dispose();
+  });
+
   test('keeps a delta that arrives with the finish reason', () async {
     final engine = _engine(
       _streaming(<String>[

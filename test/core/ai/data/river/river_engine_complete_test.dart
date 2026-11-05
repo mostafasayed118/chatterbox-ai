@@ -237,6 +237,41 @@ void main() {
     engine.dispose();
   });
 
+  test('joins a list-of-parts content instead of stringifying it', () async {
+    final engine = RiverEngine(
+      config: _config(),
+      client: MockClient(
+        (http.Request request) async => http.Response(
+          jsonEncode(<String, Object?>{
+            'choices': <Object?>[
+              <String, Object?>{
+                'message': <String, Object?>{
+                  'content': <Object?>[
+                    <String, Object?>{'type': 'text', 'text': 'The PDF says '},
+                    <String, Object?>{'type': 'text', 'text': '12345.'},
+                  ],
+                },
+                'finish_reason': 'stop',
+              },
+            ],
+          }),
+          200,
+        ),
+      ),
+    );
+
+    final reply = await engine.complete(
+      const AiRequest(
+        modelId: 'model-a',
+        messages: <AiMessage>[],
+        stream: false,
+      ),
+    );
+
+    expect(reply.content, 'The PDF says 12345.');
+    engine.dispose();
+  });
+
   test('throws a typed out-of-credits error on 402', () async {
     final engine = RiverEngine(
       config: _config(),

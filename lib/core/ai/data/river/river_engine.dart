@@ -9,6 +9,7 @@ import '../../domain/ai_model.dart';
 import '../../domain/ai_reply.dart';
 import '../../domain/ai_types.dart';
 import '../../domain/api_config.dart';
+import 'content_text.dart';
 import 'http_error_mapper.dart';
 import 'retry_policy.dart';
 import 'river_error_mapper.dart';
@@ -92,7 +93,7 @@ final class RiverEngine implements AiGateway {
       );
     }
     final message = choice['message'];
-    final content = message is Map ? message['content']?.toString() ?? '' : '';
+    final content = message is Map ? contentText(message['content']) : '';
     final reasoning =
         message is Map ? message['reasoning_content']?.toString() : null;
     final usage = decoded['usage'];
