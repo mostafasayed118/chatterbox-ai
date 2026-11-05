@@ -387,17 +387,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webSearchNeedsKey =>
-      'Add a Brave Search key in Settings to use web search.';
+      'Add an Exa API key in Settings to use web search.';
 
   @override
   String get webSearchSettingsTitle => 'Web search';
 
   @override
   String get webSearchSettingsSubtitle =>
-      'Answers can cite live web results. Create a free Brave Search API key (2,000 requests/month) and paste it here.';
+      'Answers can cite live web results. Create an Exa API key at exa.ai and paste it here.';
 
   @override
-  String get webSearchKeyLabel => 'Brave Search API key';
+  String get webSearchKeyLabel => 'Exa API key';
 
   @override
   String get webSearchKeyConfigured => 'A search key is configured';

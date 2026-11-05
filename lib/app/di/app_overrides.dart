@@ -11,7 +11,7 @@ import 'package:chat_ai_app/features/chat/data/documents/pdfrx_document_adapter.
 import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/data/images/image_transform_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/ocr/ocr.dart';
-import 'package:chat_ai_app/features/chat/data/search/brave_search_adapter.dart';
+import 'package:chat_ai_app/features/chat/data/search/exa_search_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/video/video_frame.dart';
 import 'package:chat_ai_app/features/chat/data/voice/speech_to_text_adapter.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
@@ -88,7 +88,7 @@ List<Override> appOverrides() {
       final String key =
           ref.watch(webSearchKeyProvider).valueOrNull?.trim() ?? '';
       if (key.isEmpty) return null;
-      return BraveSearchAdapter(apiKey: key);
+      return ExaSearchAdapter(apiKey: key);
     }),
   ];
 }

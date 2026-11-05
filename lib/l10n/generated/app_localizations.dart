@@ -785,7 +785,7 @@ abstract class AppLocalizations {
   /// No description provided for @webSearchNeedsKey.
   ///
   /// In en, this message translates to:
-  /// **'Add a Brave Search key in Settings to use web search.'**
+  /// **'Add an Exa API key in Settings to use web search.'**
   String get webSearchNeedsKey;
 
   /// No description provided for @webSearchSettingsTitle.
@@ -797,13 +797,13 @@ abstract class AppLocalizations {
   /// No description provided for @webSearchSettingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Answers can cite live web results. Create a free Brave Search API key (2,000 requests/month) and paste it here.'**
+  /// **'Answers can cite live web results. Create an Exa API key at exa.ai and paste it here.'**
   String get webSearchSettingsSubtitle;
 
   /// No description provided for @webSearchKeyLabel.
   ///
   /// In en, this message translates to:
-  /// **'Brave Search API key'**
+  /// **'Exa API key'**
   String get webSearchKeyLabel;
 
   /// No description provided for @webSearchKeyConfigured.

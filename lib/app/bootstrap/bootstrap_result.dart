@@ -85,7 +85,7 @@ class BootstrapResult {
       }),
     keyStoreProvider.overrideWithValue(keyStore),
     webSearchKeyStoreProvider.overrideWithValue(
-      const SecureKeyStore(storageKey: 'search.brave_key'),
+      const SecureKeyStore(storageKey: 'search.exa_key'),
     ),
     keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
     initialApiKeyProvider.overrideWithValue(initialApiKey),

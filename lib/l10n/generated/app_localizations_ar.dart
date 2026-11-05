@@ -379,17 +379,17 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get webSearchNeedsKey =>
-      'ضيف مفتاح Brave من الإعدادات عشان تستخدم بحث الويب.';
+      'ضيف مفتاح Exa من الإعدادات عشان تستخدم بحث الويب.';
 
   @override
   String get webSearchSettingsTitle => 'بحث الويب';
 
   @override
   String get webSearchSettingsSubtitle =>
-      'الردود تقدر تستشهد بنتائج حديثة من الويب. اعمل مفتاح Brave Search API مجاني (٢٠٠٠ طلب شهريًا) والصقه هنا.';
+      'الردود تقدر تستشهد بنتائج حديثة من الويب. اعمل مفتاح Exa API من exa.ai والصقه هنا.';
 
   @override
-  String get webSearchKeyLabel => 'مفتاح Brave Search API';
+  String get webSearchKeyLabel => 'مفتاح Exa API';
 
   @override
   String get webSearchKeyConfigured => 'مفتاح البحث متظبط';
