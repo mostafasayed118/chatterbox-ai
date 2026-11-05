@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:flutter/foundation.dart';
@@ -87,43 +86,6 @@ final streamingAnswerProvider =
     NotifierProvider<StreamingAnswerNotifier, StreamingAnswer?>(
       StreamingAnswerNotifier.new,
     );
-
-/// Buffers one streamed answer and records its terminal signal.
-class StreamCapture {
-  final StringBuffer _content = StringBuffer();
-  final StringBuffer _reasoning = StringBuffer();
-  String? finishReason;
-  AiException? aiFailure;
-  Object? otherFailure;
-
-  /// Whether the stream delivered any terminal event at all.
-  bool doneSeen = false;
-
-  /// Whether the terminal event said the connection was cut off.
-  bool truncated = false;
-
-  String get text => _content.toString();
-  String get reasoningText => _reasoning.toString();
-
-  void consume(AiStreamEvent event) {
-    if (event.reasoningDelta.isNotEmpty) _reasoning.write(event.reasoningDelta);
-    if (event.contentDelta.isNotEmpty) _content.write(event.contentDelta);
-    final String? reason = event.finishReason;
-    if (reason != null && reason.isNotEmpty) finishReason = reason;
-    if (event.done) {
-      doneSeen = true;
-      if (event.truncated) truncated = true;
-    }
-  }
-
-  void fail(Object error) {
-    if (error is AiException) {
-      aiFailure = error;
-    } else {
-      otherFailure = error;
-    }
-  }
-}
 
 /// Buffers one gateway stream and records its terminal signal.
 class GatewayStreamCapture {
@@ -223,18 +185,5 @@ extension AiErrorKindChatCode on AiErrorKind {
     AiErrorKind.server => ChatErrorCode.server,
     AiErrorKind.canceled => ChatErrorCode.unknown,
     AiErrorKind.unknown => ChatErrorCode.unknown,
-  };
-}
-
-/// Maps the pre-rewrite failure onto the code the UI localizes.
-extension AiErrorChatCode on AiErrorType {
-  ChatErrorCode get asChatErrorCode => switch (this) {
-    AiErrorType.notConfigured => ChatErrorCode.notConfigured,
-    AiErrorType.network => ChatErrorCode.network,
-    AiErrorType.unauthorized => ChatErrorCode.unauthorized,
-    AiErrorType.rateLimited => ChatErrorCode.rateLimited,
-    AiErrorType.invalidRequest => ChatErrorCode.invalidRequest,
-    AiErrorType.server => ChatErrorCode.server,
-    AiErrorType.unknown => ChatErrorCode.unknown,
   };
 }

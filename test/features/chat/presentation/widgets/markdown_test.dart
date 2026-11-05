@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -25,11 +24,7 @@ void main() {
         content: '## Heading\n\nSome **bold** text and a list:\n\n- one\n- two',
       ),
     );
-    await pumpHomeScreen(
-      tester,
-      FakeAiService(models: FakeAiService.widgetModels),
-      gateway: gateway,
-    );
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, 'give me markdown');
     await settle(tester);
 
@@ -45,11 +40,7 @@ void main() {
     final gateway = FakeAiGateway(
       reply: const AiReply(content: 'Try this:\n\n```dart\nfinal x = 1;\n```'),
     );
-    await pumpHomeScreen(
-      tester,
-      FakeAiService(models: FakeAiService.widgetModels),
-      gateway: gateway,
-    );
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, 'show code');
     await settle(tester);
 
@@ -125,11 +116,7 @@ void main() {
 
   testWidgets('user messages stay plain text', (tester) async {
     final FakeAiGateway gateway = FakeAiGateway();
-    await pumpHomeScreen(
-      tester,
-      FakeAiService(models: FakeAiService.widgetModels),
-      gateway: gateway,
-    );
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, '**not bold**');
     await settle(tester);
 

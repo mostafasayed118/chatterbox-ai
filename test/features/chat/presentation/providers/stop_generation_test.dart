@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
@@ -16,7 +16,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -145,14 +144,10 @@ void main() {
       final StreamController<AiEvent> source = StreamController<AiEvent>();
       addTearDown(source.close);
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         streamController: source,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       final Finder stop = find.byWidgetPredicate(
         (Widget widget) =>

@@ -106,8 +106,6 @@ void main() {
       ar.settingsSystemPromptClear,
       ar.settingsSystemPromptSaved,
       ar.settingsSystemPromptCleared,
-      ar.settingsMaxTokens,
-      ar.settingsMaxTokensHelp,
       ar.renameConversation,
       ar.conversationTitleLabel,
       ar.exportConversation,
@@ -195,14 +193,13 @@ void main() {
     );
   });
 
-  test('the output token budget strings are localized in both locales', () {
+  test('the output token budget string is localized in both locales', () {
     final AppLocalizationsEn en = AppLocalizationsEn();
     final AppLocalizationsAr ar = AppLocalizationsAr();
 
-    expect(en.settingsMaxTokens, isNotEmpty);
-    expect(ar.settingsMaxTokens, isNotEmpty);
-    expect(ar.settingsMaxTokens, isNot(en.settingsMaxTokens));
-    expect(ar.settingsMaxTokensHelp, isNot(en.settingsMaxTokensHelp));
+    expect(en.advancedMaxTokens, isNotEmpty);
+    expect(ar.advancedMaxTokens, isNotEmpty);
+    expect(ar.advancedMaxTokens, isNot(en.advancedMaxTokens));
   });
 
   testWidgets('the Arabic UI renders Arabic copy, not English', (tester) async {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -25,14 +24,10 @@ void main() {
       (WidgetTester tester) async {
         final Completer<AiReply> gate = Completer<AiReply>();
         final FakeAiGateway gateway = FakeAiGateway(
-          models: FakeAiService.widgetModels,
+          models: FakeAiGateway.widgetModels,
           replyGate: gate,
         );
-        await pumpHomeScreen(
-          tester,
-          FakeAiService(models: FakeAiService.widgetModels),
-          gateway: gateway,
-        );
+        await pumpHomeScreen(tester, gateway: gateway);
 
         await tester.enterText(find.byType(TextField), 'first');
         await tester.pump();
@@ -67,16 +62,12 @@ void main() {
       WidgetTester tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.server, message: 'boom'),
         ),
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'first');
       await settle(tester);
@@ -119,16 +110,12 @@ void main() {
     testWidgets('a missing key offers Settings beside Retry, without side '
         'effects', (WidgetTester tester) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.notConfigured, message: 'no key'),
         ),
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -163,16 +150,12 @@ void main() {
       WidgetTester tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.unauthorized, message: 'rejected'),
         ),
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -185,16 +168,12 @@ void main() {
       WidgetTester tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.network, message: 'offline'),
         ),
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -212,14 +191,13 @@ void main() {
       WidgetTester tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.unauthorized, message: 'rejected'),
         ),
       );
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
         gateway: gateway,
         size: const Size(320, 640),
         textScaler: 2,

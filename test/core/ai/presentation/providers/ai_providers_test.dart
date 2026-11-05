@@ -3,9 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
-import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
@@ -74,7 +72,6 @@ Future<SharedPreferences> _restartPreferences() async {
 
 ProviderContainer _containerWith(
   SharedPreferences prefs, {
-  AiService? service,
   AiGateway? gateway,
   KeyStore? keyStore,
 }) {
@@ -83,12 +80,6 @@ ProviderContainer _containerWith(
       sharedPreferencesProvider.overrideWithValue(prefs),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
-      // The real adapter: these containers exercise `aiServiceProvider`
-      // itself, so the factory must build the production service.
-      aiServiceFactoryProvider.overrideWithValue(
-        (ApiConfig config) => RiverAiService(config: config),
-      ),
-      if (service != null) aiServiceProvider.overrideWithValue(service),
       if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
     ],
   );
@@ -724,23 +715,6 @@ void main() {
         expect(config.apiKey, ApiConfig.environmentApiKey);
       },
     );
-  });
-
-  group('aiServiceProvider', () {
-    test('builds a RiverAiService', () async {
-      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      container = _containerWith(prefs);
-
-      expect(container!.read(aiServiceProvider), isA<RiverAiService>());
-    });
-
-    test('releasing the container releases the service', () async {
-      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final ProviderContainer local = _containerWith(prefs);
-
-      expect(local.read(aiServiceProvider), isA<RiverAiService>());
-      expect(local.dispose, returnsNormally);
-    });
   });
 
   group('effectiveModelProvider', () {

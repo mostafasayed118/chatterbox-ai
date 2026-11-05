@@ -14,7 +14,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/l10n.dart';
 
 Future<ProviderContainer> _pumpHome(
@@ -31,9 +30,6 @@ Future<ProviderContainer> _pumpHome(
   final container = ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(prefs),
-      aiServiceProvider.overrideWithValue(
-        FakeAiService(models: FakeAiService.widgetModels),
-      ),
       aiGatewayProvider.overrideWithValue(
         FakeAiGateway(models: FakeAiGateway.widgetModels),
       ),

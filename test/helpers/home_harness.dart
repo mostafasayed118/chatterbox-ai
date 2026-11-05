@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fake_ai_service.dart';
 import 'fake_ai_gateway.dart';
 import 'l10n.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -20,8 +19,7 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 /// `sharedPreferencesProvider` must be overridden because the API key and
 /// base url providers read it while the screen builds.
 Future<SharedPreferences> pumpHomeScreen(
-  WidgetTester tester,
-  FakeAiService fake, {
+  WidgetTester tester, {
   Size size = const Size(1000, 1200),
   double textScaler = 1,
   FakeAiGateway? gateway,
@@ -43,8 +41,7 @@ Future<SharedPreferences> pumpHomeScreen(
         conversationStoreProvider.overrideWithValue(
           PrefsConversationStore(prefs),
         ),
-        aiServiceProvider.overrideWithValue(fake),
-        if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
+        aiGatewayProvider.overrideWithValue(gateway ?? FakeAiGateway()),
         ...extraOverrides,
       ],
       child: MaterialApp(

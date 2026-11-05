@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';

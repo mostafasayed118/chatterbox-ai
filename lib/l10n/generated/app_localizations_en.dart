@@ -270,13 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSystemPromptCleared => 'Custom instructions cleared';
 
   @override
-  String get settingsMaxTokens => 'Answer length limit';
-
-  @override
-  String get settingsMaxTokensHelp =>
-      'The most tokens the model may return in one answer. Higher limits allow longer replies.';
-
-  @override
   String get settingsModel => 'Model';
 
   @override

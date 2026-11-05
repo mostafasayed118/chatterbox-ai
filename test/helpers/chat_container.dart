@@ -11,7 +11,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fake_ai_service.dart';
 import 'fake_ai_gateway.dart';
 
 /// Fresh empty mock preferences.
@@ -23,11 +22,10 @@ Future<SharedPreferences> mockPreferences() async {
 /// Standard [ProviderContainer] for chat tests.
 ///
 /// Overrides [sharedPreferencesProvider], [keyStoreProvider] and
-/// [aiServiceProvider]; pass [prefs] to share preferences with another
+/// [aiGatewayProvider]; pass [prefs] to share preferences with another
 /// container, [keyStore] to inspect key persistence, and [extraOverrides]
 /// for test-specific providers. The container is disposed automatically.
 Future<ProviderContainer> buildChatContainer({
-  FakeAiService? fake,
   FakeAiGateway? gateway,
   SharedPreferences? prefs,
   KeyStore? keyStore,
@@ -41,8 +39,7 @@ Future<ProviderContainer> buildChatContainer({
         PrefsConversationStore(preferences),
       ),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
-      aiServiceProvider.overrideWithValue(fake ?? FakeAiService()),
-      if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
+      aiGatewayProvider.overrideWithValue(gateway ?? FakeAiGateway()),
       reminderStoreProvider.overrideWith(
         (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
       ),

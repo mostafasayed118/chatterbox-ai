@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../domain/ai_error.dart';
 import '../../domain/ai_gateway.dart';
 import '../../domain/ai_model.dart';
-import '../../domain/ai_service.dart' show AiReply;
+import '../../domain/ai_reply.dart';
 import '../../domain/ai_types.dart';
 import '../../domain/api_config.dart';
 import 'http_error_mapper.dart';

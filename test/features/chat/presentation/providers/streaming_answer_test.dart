@@ -15,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -210,14 +209,10 @@ void main() {
       final source = StreamController<AiEvent>();
       addTearDown(source.close);
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         streamController: source,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hi');
       source.add(const AiDelta(content: 'streaming text'));
@@ -277,14 +272,10 @@ void main() {
         final source = StreamController<AiEvent>();
         addTearDown(source.close);
         final gateway = FakeAiGateway(
-          models: FakeAiService.widgetModels,
+          models: FakeAiGateway.widgetModels,
           streamController: source,
         );
-        await pumpHomeScreen(
-          tester,
-          FakeAiService(models: FakeAiService.widgetModels),
-          gateway: gateway,
-        );
+        await pumpHomeScreen(tester, gateway: gateway);
 
         await sendMessage(tester, 'hi');
         source.add(const AiDelta(content: 'working'));

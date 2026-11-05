@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/vision_describer_port.dart';

@@ -1,17 +1,14 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/features/chat/domain/services/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_writer.dart';
 
 /// Ordering, the creation limit and state transitions for the conversation
 /// list.
 ///
 /// Owns newest-first ordering and title derivation, so the notifier stays
-/// about the request lifecycle. [ChatHistoryWindow] bounds the provider
-/// context and [ConversationWriter] serializes disk writes.
+/// about the request lifecycle. [ConversationWriter] serializes disk writes.
 class ConversationService {
   ConversationService(this._store) : _writer = ConversationWriter(_store);
 
@@ -244,10 +241,6 @@ class ConversationService {
       sendingConversationId: sendingConversationId,
     );
   }
-
-  /// The provider-facing turn window for [messages].
-  List<AiTurn> historyFor(List<Message> messages, {String systemPrompt = ''}) =>
-      ChatHistoryWindow.build(messages, systemPrompt: systemPrompt);
 
   /// Delegates to [ConversationWriter.persistAsync]: one full-file write at a
   /// time, with a single queued follow-up for the latest state. Returns false

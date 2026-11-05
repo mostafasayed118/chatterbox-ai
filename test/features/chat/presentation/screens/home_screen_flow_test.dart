@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -17,14 +16,10 @@ void main() {
     ) async {
       final Completer<AiReply> gate = Completer<AiReply>();
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         replyGate: gate,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
 
@@ -40,13 +35,9 @@ void main() {
       tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
@@ -60,14 +51,10 @@ void main() {
     ) async {
       final Completer<AiReply> gate = Completer<AiReply>();
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         replyGate: gate,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
 
@@ -102,16 +89,12 @@ void main() {
 
     testWidgets('shows the error text when the backend fails', (tester) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
         error: const AiErrorException(
           AiError(AiErrorKind.server, message: 'the model exploded'),
         ),
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
@@ -125,13 +108,9 @@ void main() {
       tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
@@ -157,8 +136,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
@@ -178,8 +156,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       expect(find.byTooltip(enL10n.newChat), findsOneWidget);
@@ -199,8 +176,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final Finder titleFinder = find.text(enL10n.homeTitle);
@@ -222,8 +198,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       await sendMessage(tester, 'hello there');
@@ -243,8 +218,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final Finder clearIcon = find.byIcon(Icons.cleaning_services_rounded);
@@ -280,8 +254,7 @@ void main() {
     testWidgets('the composer hint is locked to one line', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final TextField field = tester.widget<TextField>(find.byType(TextField));
@@ -295,8 +268,7 @@ void main() {
     testWidgets('the three starter prompts fit at 360x640', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
         size: const Size(360, 640),
       );
 
@@ -325,8 +297,7 @@ void main() {
     testWidgets('the three starter prompts fit at 320x640', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: FakeAiGateway(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
         size: const Size(320, 640),
       );
 

@@ -102,8 +102,6 @@
   "settingsSystemPromptClear": "مسح التعليمات",
   "settingsSystemPromptSaved": "تم حفظ التعليمات المخصصة",
   "settingsSystemPromptCleared": "تم مسح التعليمات المخصصة",
-  "settingsMaxTokens": "حد طول الإجابة",
-  "settingsMaxTokensHelp": "أقصى عدد رموز ممكن الموديل يرجعها في إجابة واحدة. الحدود الأعلى بتسمح بردود أطول.",
   "settingsModel": "الموديل",
   "modelCapabilityVision": "الرؤية",
   "modelCapabilityReasoning": "التفكير",

@@ -1,11 +1,8 @@
 import 'ai_model.dart';
-import 'ai_service.dart' show AiReply;
+import 'ai_reply.dart';
 import 'ai_types.dart';
 
-/// Provider-agnostic AI backend for the rewritten core.
-///
-/// This is the new port. The pre-rewrite [AiService] stays in place until the
-/// strangler removes it in Phase 5.
+/// Provider-agnostic AI backend for the app.
 abstract interface class AiGateway {
   /// Lists the models the current credentials can access.
   Future<List<AiModel>> listModels();

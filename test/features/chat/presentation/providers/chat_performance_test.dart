@@ -15,7 +15,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/fake_settings_repository.dart';
 import '../../../../helpers/home_harness.dart';
 
@@ -102,10 +101,7 @@ void main() {
     testWidgets('the field allows the default one-million-character cap', (
       WidgetTester tester,
     ) async {
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-      );
+      await pumpHomeScreen(tester);
       await tester.pump();
 
       final Finder finder = find.byType(TextField);
@@ -125,7 +121,6 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
         extraOverrides: <Override>[
           settingsRepositoryProvider.overrideWithValue(
             FakeSettingsRepository(<String, Object?>{

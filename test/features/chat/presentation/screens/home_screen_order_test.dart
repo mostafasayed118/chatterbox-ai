@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 
 void main() {
@@ -10,13 +9,9 @@ void main() {
       tester,
     ) async {
       final FakeAiGateway gateway = FakeAiGateway(
-        models: FakeAiService.widgetModels,
+        models: FakeAiGateway.widgetModels,
       );
-      await pumpHomeScreen(
-        tester,
-        FakeAiService(models: FakeAiService.widgetModels),
-        gateway: gateway,
-      );
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'first');
       await settle(tester);

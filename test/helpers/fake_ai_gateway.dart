@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart' show AiReply;
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 
 /// Shared call counters for gateways created on every provider rebuild.
@@ -13,10 +13,10 @@ class GatewayCallCounter {
   int streamCalls = 0;
 }
 
-/// In-memory [AiGateway] for the Phase 5 test migration.
+/// In-memory [AiGateway] shared by the tests.
 ///
-/// Mirrors the knobs of the legacy `FakeAiService`: models, reply, a typed
-/// error, optional gates, scripted events and a caller-controlled stream.
+/// Supports models, reply, a typed error, optional gates, scripted events and
+/// a caller-controlled stream.
 class FakeAiGateway implements AiGateway {
   FakeAiGateway({
     GatewayCallCounter? counter,

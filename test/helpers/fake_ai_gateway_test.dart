@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart' show AiReply;
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:flutter_test/flutter_test.dart';
 

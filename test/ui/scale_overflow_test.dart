@@ -41,7 +41,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_ai_gateway.dart';
-import '../helpers/fake_ai_service.dart';
 import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
 
@@ -128,7 +127,6 @@ Future<void> _pumpSurface(
   required Locale locale,
   required Widget home,
   ThemeData? theme,
-  FakeAiService? fake,
   FakeAiGateway? gateway,
   bool encrypted = true,
   RecoveryService Function(SharedPreferences prefs)? recoveryService,
@@ -148,10 +146,7 @@ Future<void> _pumpSurface(
         PrefsConversationStore(prefs),
       ),
       keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-      aiServiceProvider.overrideWithValue(
-        fake ?? FakeAiService(models: FakeAiService.widgetModels),
-      ),
-      if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
+      aiGatewayProvider.overrideWithValue(gateway ?? FakeAiGateway()),
       notificationPlatformProvider.overrideWithValue(
         FakeNotificationPlatform(),
       ),
@@ -300,7 +295,7 @@ Future<void> _homeWithKeyError(
   Locale locale,
 ) async {
   final FakeAiGateway gateway = FakeAiGateway(
-    models: FakeAiService.widgetModels,
+    models: FakeAiGateway.widgetModels,
     error: const AiErrorException(
       AiError(AiErrorKind.notConfigured, message: 'no key'),
     ),

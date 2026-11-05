@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/domain/ports/api_key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
@@ -231,7 +230,7 @@ final baseUrlProvider = NotifierProvider<BaseUrlNotifier, String>(
   BaseUrlNotifier.new,
 );
 
-/// Resolved configuration handed to the AI service.
+/// Resolved configuration handed to the AI gateway.
 final apiConfigProvider = Provider<ApiConfig>(
   (ref) => ApiConfig(
     baseUrl: ref.watch(baseUrlProvider),
@@ -241,27 +240,7 @@ final apiConfigProvider = Provider<ApiConfig>(
   ),
 );
 
-/// Builds the concrete AI backend for a resolved [ApiConfig].
-///
-/// `app/` installs the adapter; this library only knows the port.
-final aiServiceFactoryProvider = Provider<AiService Function(ApiConfig)>(
-  (ref) =>
-      throw UnimplementedError(
-        'aiServiceFactoryProvider must be overridden in ProviderScope',
-      ),
-);
-
-/// The single AI backend used by the app.
-final aiServiceProvider = Provider<AiService>((ref) {
-  final service = ref.watch(aiServiceFactoryProvider)(
-    ref.watch(apiConfigProvider),
-  );
-  ref.onDispose(service.dispose);
-  return service;
-});
-
-/// The rewritten AI backend. `app/` installs the adapter; the pre-rewrite
-/// [aiServiceProvider] stays for its direct tests until Stage 5 removes it.
+/// The rewritten AI backend. `app/` installs the adapter.
 final aiGatewayProvider = Provider<AiGateway>(
   (ref) =>
       throw UnimplementedError(

@@ -20,7 +20,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    expect(container.read(aiServiceFactoryProvider), isNotNull);
+    expect(container.read(aiGatewayProvider), isNotNull);
     expect(container.read(notificationPlatformProvider), isNotNull);
     expect(container.read(reminderStoreProvider), isNotNull);
   });
