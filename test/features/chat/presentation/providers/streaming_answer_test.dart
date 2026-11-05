@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
@@ -12,17 +13,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
 Future<(ProviderContainer, CountingConversationStore)> _containerWith(
-  FakeAiService fake,
+  FakeAiGateway gateway,
 ) async {
   final SharedPreferences prefs = await mockPreferences();
   final CountingConversationStore store = CountingConversationStore(prefs);
   final ProviderContainer container = await buildChatContainer(
-    fake: fake,
+    gateway: gateway,
     prefs: prefs,
     extraOverrides: <Override>[
       conversationStoreProvider.overrideWithValue(store),
@@ -38,10 +40,10 @@ void main() {
     test(
       'chat state is unchanged until the terminal while the answer grows',
       () async {
-        final source = StreamController<AiStreamEvent>();
+        final source = StreamController<AiEvent>();
         addTearDown(source.close);
         final (ProviderContainer container, _) = await _containerWith(
-          FakeAiService(streamController: source),
+          FakeAiGateway(streamController: source),
         );
         final ChatNotifier notifier = container.read(chatProvider.notifier);
 
@@ -50,7 +52,7 @@ void main() {
         final ChatState afterUserTurn = container.read(chatProvider);
         expect(afterUserTurn.messages, hasLength(1));
 
-        source.add(const AiStreamEvent(contentDelta: 'Hel'));
+        source.add(const AiDelta(content: 'Hel'));
         await pumpEventQueue();
         expect(
           identical(container.read(chatProvider), afterUserTurn),
@@ -59,7 +61,7 @@ void main() {
         );
         expect(container.read(streamingAnswerProvider)?.text, 'Hel');
 
-        source.add(const AiStreamEvent(contentDelta: 'lo'));
+        source.add(const AiDelta(content: 'lo'));
         await pumpEventQueue();
         expect(
           identical(container.read(chatProvider), afterUserTurn),
@@ -68,7 +70,7 @@ void main() {
         );
         expect(container.read(streamingAnswerProvider)?.text, 'Hello');
 
-        source.add(const AiStreamEvent(done: true, finishReason: 'stop'));
+        source.add(const AiFinished(finishReason: 'stop'));
         await sending;
         await pumpEventQueue();
 
@@ -82,21 +84,21 @@ void main() {
     test(
       'a successful stream writes once for the turn and once at the end',
       () async {
-        final source = StreamController<AiStreamEvent>();
+        final source = StreamController<AiEvent>();
         addTearDown(source.close);
         final (
           ProviderContainer container,
           CountingConversationStore store,
-        ) = await _containerWith(FakeAiService(streamController: source));
+        ) = await _containerWith(FakeAiGateway(streamController: source));
         final ChatNotifier notifier = container.read(chatProvider.notifier);
 
         final Future<void> sending = notifier.send('hi');
         await pumpEventQueue();
         expect(store.saves, 1, reason: 'the user turn is persisted once');
 
-        source.add(const AiStreamEvent(contentDelta: 'par'));
+        source.add(const AiDelta(content: 'par'));
         await pumpEventQueue();
-        source.add(const AiStreamEvent(contentDelta: 'tial'));
+        source.add(const AiDelta(content: 'tial'));
         await pumpEventQueue();
         expect(
           store.saves,
@@ -104,7 +106,7 @@ void main() {
           reason: 'streamed chunks must not touch the disk',
         );
 
-        source.add(const AiStreamEvent(done: true, finishReason: 'stop'));
+        source.add(const AiFinished(finishReason: 'stop'));
         await sending;
         await pumpEventQueue();
         expect(
@@ -120,7 +122,11 @@ void main() {
         ProviderContainer container,
         CountingConversationStore store,
       ) = await _containerWith(
-        FakeAiService(error: const AiException(AiErrorType.server, 'boom')),
+        FakeAiGateway(
+          error: const AiErrorException(
+            AiError(AiErrorKind.server, message: 'boom'),
+          ),
+        ),
       );
 
       await container.read(chatProvider.notifier).send('hi');
@@ -134,17 +140,17 @@ void main() {
     test(
       'stop finalizes the partial answer and clears the stream buffer',
       () async {
-        final source = StreamController<AiStreamEvent>();
+        final source = StreamController<AiEvent>();
         addTearDown(source.close);
         final (
           ProviderContainer container,
           CountingConversationStore store,
-        ) = await _containerWith(FakeAiService(streamController: source));
+        ) = await _containerWith(FakeAiGateway(streamController: source));
         final ChatNotifier notifier = container.read(chatProvider.notifier);
 
         final Future<void> sending = notifier.send('hi');
         await pumpEventQueue();
-        source.add(const AiStreamEvent(contentDelta: 'partial'));
+        source.add(const AiDelta(content: 'partial'));
         await pumpEventQueue();
         expect(container.read(streamingAnswerProvider)?.text, 'partial');
 
@@ -162,65 +168,19 @@ void main() {
       },
     );
 
-    test(
-      'the deltas carried by the terminal event reach the live bubble',
-      () async {
-        final source = StreamController<AiStreamEvent>();
-        addTearDown(source.close);
-        final (ProviderContainer container, _) = await _containerWith(
-          FakeAiService(streamController: source),
-        );
-        final List<String?> seen = <String?>[];
-        final ProviderSubscription<StreamingAnswer?> recorder = container
-            .listen<StreamingAnswer?>(
-              streamingAnswerProvider,
-              (StreamingAnswer? previous, StreamingAnswer? next) =>
-                  seen.add(next?.text),
-              fireImmediately: true,
-            );
-        addTearDown(recorder.close);
-
-        final Future<void> sending = container
-            .read(chatProvider.notifier)
-            .send('hi');
-        await pumpEventQueue();
-        source.add(const AiStreamEvent(contentDelta: 'Hel'));
-        await pumpEventQueue();
-        source.add(
-          const AiStreamEvent(
-            contentDelta: 'lo',
-            done: true,
-            finishReason: 'stop',
-          ),
-        );
-        await sending;
-        await pumpEventQueue();
-
-        expect(
-          seen,
-          contains('Hello'),
-          reason:
-              'a stop at the terminal boundary must not lose the last delta',
-        );
-        expect(container.read(chatProvider).messages.last.text, 'Hello');
-      },
-    );
-
     test('a second attach stops the request it replaces', () async {
-      final StreamController<AiStreamEvent> first =
-          StreamController<AiStreamEvent>();
-      final StreamController<AiStreamEvent> second =
-          StreamController<AiStreamEvent>();
+      final StreamController<AiEvent> first = StreamController<AiEvent>();
+      final StreamController<AiEvent> second = StreamController<AiEvent>();
       var firstCancelled = false;
       first.onCancel = () => firstCancelled = true;
       addTearDown(first.close);
       addTearDown(second.close);
 
-      final ActiveRequest<AiStreamEvent> request =
-          ActiveRequest<AiStreamEvent>();
-      final StreamSubscription<AiStreamEvent> firstSubscription = first.stream
-          .listen(null);
-      final StreamSubscription<AiStreamEvent> secondSubscription = second.stream
+      final ActiveRequest<AiEvent> request = ActiveRequest<AiEvent>();
+      final StreamSubscription<AiEvent> firstSubscription = first.stream.listen(
+        null,
+      );
+      final StreamSubscription<AiEvent> secondSubscription = second.stream
           .listen(null);
       final Completer<void> firstDone = Completer<void>();
       final Completer<void> secondDone = Completer<void>();
@@ -246,18 +206,20 @@ void main() {
     testWidgets('switching threads hides another thread\'s streaming answer', (
       WidgetTester tester,
     ) async {
-      final source = StreamController<AiStreamEvent>();
+      final source = StreamController<AiEvent>();
       addTearDown(source.close);
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiService.widgetModels,
+        streamController: source,
+      );
       await pumpHomeScreen(
         tester,
-        FakeAiService(
-          models: FakeAiService.widgetModels,
-          streamController: source,
-        ),
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
       );
 
       await sendMessage(tester, 'hi');
-      source.add(const AiStreamEvent(contentDelta: 'streaming text'));
+      source.add(const AiDelta(content: 'streaming text'));
       await settle(tester);
       expect(find.text('streaming text'), findsOneWidget);
 
@@ -284,7 +246,7 @@ void main() {
         reason: 'the live answer reappears when its thread is active again',
       );
 
-      source.add(const AiStreamEvent(done: true, finishReason: 'stop'));
+      source.add(const AiFinished(finishReason: 'stop'));
       await settle(tester);
       expect(container.read(streamingAnswerProvider), isNull);
       expect(container.read(chatProvider).messages.last.text, 'streaming text');
