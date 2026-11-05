@@ -182,6 +182,9 @@ Important ones. Fixed with regression tests:
 - Repository: conversation delete/clear removes blobs after the DB commit and
   never on a failed delete; a save that drops a message removes that blob.
 - Picker: a file with no bytes is reported instead of being silently ignored.
+- Sent bubble: a user turn lists its attachments as icon chips with a localized
+  conversion provenance (described, OCR, transcript, pages); the chip stacks its
+  label instead of overflowing at 320dp and a 2.0 text scale.
 
 **Deferred (Plan 3B / follow-up)**
 
@@ -193,9 +196,9 @@ Important ones. Fixed with regression tests:
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean (298 files) |
+| `dart format --output=none --set-exit-if-changed lib test` | clean (300 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1212/1212 pass |
+| `flutter test --no-pub` | 1215/1215 pass |
 | `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
