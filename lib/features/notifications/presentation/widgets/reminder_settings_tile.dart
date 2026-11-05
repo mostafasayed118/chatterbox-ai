@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/notifications/domain/entities/reminder_settings.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/notification_providers.dart';
 import 'package:chat_ai_app/features/notifications/presentation/providers/reminder_settings_provider.dart';
@@ -70,9 +71,7 @@ class _ReminderSettingsTileState extends ConsumerState<ReminderSettingsTile> {
     final String message = l10n.reminderUpdateFailed;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      showToast(context, message);
     });
   }
 

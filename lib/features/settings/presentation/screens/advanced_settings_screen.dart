@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -281,11 +282,7 @@ class _AdvancedSettingsScreenState
         .save(settings);
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(saved ? l10n.advancedSaved : l10n.advancedSaveFailed),
-      ),
-    );
+    showToast(context, saved ? l10n.advancedSaved : l10n.advancedSaveFailed);
   }
 
   Future<void> _reset() async {
@@ -300,10 +297,9 @@ class _AdvancedSettingsScreenState
       _errors.clear();
       if (settings != null) _apply(settings);
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(saved ? l10n.advancedResetDone : l10n.advancedSaveFailed),
-      ),
+    showToast(
+      context,
+      saved ? l10n.advancedResetDone : l10n.advancedSaveFailed,
     );
   }
 

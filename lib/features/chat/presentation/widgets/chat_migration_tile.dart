@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -36,9 +37,7 @@ class _ChatMigrationTileState extends ConsumerState<ChatMigrationTile> {
     if (!mounted) return;
     setState(() => _retrying = false);
     if (!migrated) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.persistenceFailed)));
+      showToast(context, l10n.persistenceFailed);
     }
   }
 

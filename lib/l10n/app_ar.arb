@@ -139,6 +139,10 @@
   "exportConversation": "تصدير المحادثة",
   "deleteConversationConfirm": "تحذف المحادثة دي؟ مش هينفع ترجع تاني.",
   "conversationUntitled": "محادثة جديدة",
+  "conversationRenamed": "تمت إعادة تسمية المحادثة",
+  "conversationDeleted": "تم حذف المحادثة",
+  "conversationCleared": "تم مسح المحادثة",
+  "messageUpdated": "تم تحديث الرسالة",
 
   "reminderToggle": "تذكير يومي",
   "reminderDescription": "تذكير بسيط يفتحلك الشات مرة كل يوم.",

@@ -6,6 +6,7 @@ import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provi
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -109,9 +110,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showToast(context, message);
   }
 
   Future<void> _save() async {

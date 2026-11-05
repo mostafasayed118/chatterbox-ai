@@ -129,6 +129,7 @@ void main() {
 
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(find.text('hello there'), findsNothing);
+      expect(find.text(enL10n.conversationCleared), findsOneWidget);
     });
 
     testWidgets('the empty state offers prompt chips that fill the composer', (

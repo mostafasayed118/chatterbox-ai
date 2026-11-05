@@ -363,6 +363,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get conversationUntitled => 'محادثة جديدة';
 
   @override
+  String get conversationRenamed => 'تمت إعادة تسمية المحادثة';
+
+  @override
+  String get conversationDeleted => 'تم حذف المحادثة';
+
+  @override
+  String get conversationCleared => 'تم مسح المحادثة';
+
+  @override
+  String get messageUpdated => 'تم تحديث الرسالة';
+
+  @override
   String get reminderToggle => 'تذكير يومي';
 
   @override

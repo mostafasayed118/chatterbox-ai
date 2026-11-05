@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
@@ -115,13 +116,7 @@ class _RecoveryCodeSetupDialogState
   Future<void> _copy() async {
     final bool copied = await ref.read(clipboardServiceProvider).setText(_code);
     if (!mounted || !copied) return;
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).recoveryCodeCopied),
-        ),
-      );
+    showToast(context, AppLocalizations.of(context).recoveryCodeCopied);
   }
 
   Future<void> _save() async {

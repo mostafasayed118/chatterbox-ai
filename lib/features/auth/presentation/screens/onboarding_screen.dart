@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/routing/links.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
@@ -130,9 +131,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!saved) {
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.settingsKeyStorageFailed)));
+      showToast(context, l10n.settingsKeyStorageFailed);
       return;
     }
     await _finish();
@@ -154,9 +153,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!completed) {
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).persistenceFailed)),
-      );
+      showToast(context, AppLocalizations.of(context).persistenceFailed);
       return;
     }
     await Navigator.of(

@@ -8,6 +8,7 @@ import 'package:chat_ai_app/features/chat/domain/ports/speech_to_text_port.dart'
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart'
     show kMaxMessageChars;
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/voice_input_controller.dart';
@@ -50,7 +51,12 @@ Future<void> _confirmClear(BuildContext context, WidgetRef ref) async {
         ),
   );
   if (confirmed != true || !context.mounted) return;
-  ref.read(chatProvider.notifier).clear();
+  final bool cleared = await ref.read(chatProvider.notifier).clear().done;
+  if (!context.mounted) return;
+  showToast(
+    context,
+    cleared ? l10n.conversationCleared : l10n.persistenceFailed,
+  );
 }
 
 /// Text field plus voice, attach, clear, stop and send controls.
@@ -106,9 +112,7 @@ class _ComposerState extends ConsumerState<Composer> {
 
   void _snack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showToast(context, message);
   }
 
   @override
@@ -268,9 +272,7 @@ Future<void> _showAttachSheet(BuildContext context, WidgetRef ref) async {
     }
   } on Object {
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(l10n.attachmentsUnavailable)));
+    showToast(context, l10n.attachmentsUnavailable);
   }
 }
 

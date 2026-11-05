@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
@@ -86,12 +87,19 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     });
   }
 
-  Future<void> _confirmDelete(BuildContext context, String id) async {
+  Future<void> _confirmDelete(String id) async {
     final bool confirmed = await confirmDeleteConversation(context);
     if (!mounted) return;
     if (confirmed) {
-      await ref.read(chatProvider.notifier).deleteConversation(id).done;
-      if (mounted) _refreshPage();
+      final bool deleted =
+          await ref.read(chatProvider.notifier).deleteConversation(id).done;
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      showToast(
+        context,
+        deleted ? l10n.conversationDeleted : l10n.persistenceFailed,
+      );
+      _refreshPage();
     }
   }
 
@@ -105,11 +113,18 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       initialTitle: conversation.title ?? '',
     );
     if (!mounted || title == null) return;
-    await ref
-        .read(chatProvider.notifier)
-        .renameConversation(conversation.id, title)
-        .done;
-    if (mounted) _refreshPage();
+    final bool renamed =
+        await ref
+            .read(chatProvider.notifier)
+            .renameConversation(conversation.id, title)
+            .done;
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
+    showToast(
+      context,
+      renamed ? l10n.conversationRenamed : l10n.persistenceFailed,
+    );
+    _refreshPage();
   }
 
   Future<void> _export(Conversation conversation) async {
@@ -123,9 +138,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
         full = await repository.load(conversation.id) ?? conversation;
       } on Object {
         if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.copyFailed)));
+        showToast(context, l10n.copyFailed);
         return;
       }
     }
@@ -140,17 +153,11 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       copied = await ref.read(clipboardServiceProvider).setText(markdown);
     } on Object {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.copyFailed)));
+      showToast(context, l10n.copyFailed);
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(copied ? l10n.copiedToClipboard : l10n.copyFailed),
-      ),
-    );
+    showToast(context, copied ? l10n.copiedToClipboard : l10n.copyFailed);
   }
 
   void _clearSearch() {
@@ -346,7 +353,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
             conversation.updatedAtMs,
             alwaysUse24HourFormat: alwaysUse24HourFormat,
           ),
-          onDelete: () => _confirmDelete(context, conversation.id),
+          onDelete: () => _confirmDelete(conversation.id),
           onRename: () => _rename(conversation),
           onExport: () => _export(conversation),
           onTap: () {

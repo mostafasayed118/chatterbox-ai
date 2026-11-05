@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/recovery/domain/ports/recovery_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_block.dart';
@@ -44,9 +45,7 @@ class _RecoveryCodeGateState extends ConsumerState<RecoveryCodeGate> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..removeCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showToast(context, message);
   }
 
   Future<void> _copy() async {

@@ -105,6 +105,7 @@ void main() {
 
       expect(submitted, <String>['edited text']);
       expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(enL10n.messageUpdated), findsOneWidget);
     });
 
     testWidgets('cancel closes the dialog without submitting', (

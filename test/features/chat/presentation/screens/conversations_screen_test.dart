@@ -219,6 +219,82 @@ void main() {
     expect(container.read(chatProvider).conversations, hasLength(1));
   });
 
+  testWidgets('deleting a chat confirms with a toast', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpScreen(tester, container);
+
+    await tester.tap(
+      find.byWidgetPredicate((Widget widget) => widget is PopupMenuButton),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(enL10n.deleteConversation));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, enL10n.deleteConversation),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(enL10n.conversationDeleted), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('renaming a chat confirms with a toast', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpScreen(tester, container);
+
+    await tester.tap(
+      find.byWidgetPredicate((Widget widget) => widget is PopupMenuButton),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(enL10n.renameConversation));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Renamed chat',
+    );
+    await tester.pump();
+    await tester.tap(find.text(enL10n.done));
+    await tester.pumpAndSettle();
+
+    expect(find.text(enL10n.conversationRenamed), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
   testWidgets('a search with no matches shows copy and no new-chat action', (
     WidgetTester tester,
   ) async {

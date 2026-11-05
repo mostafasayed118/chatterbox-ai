@@ -139,6 +139,10 @@
   "exportConversation": "Export chat",
   "deleteConversationConfirm": "Delete this chat? This cannot be undone.",
   "conversationUntitled": "New chat",
+  "conversationRenamed": "Chat renamed",
+  "conversationDeleted": "Chat deleted",
+  "conversationCleared": "Chat cleared",
+  "messageUpdated": "Message updated",
 
   "reminderToggle": "Daily reminder",
   "reminderDescription": "Get a nudge to chat once a day.",

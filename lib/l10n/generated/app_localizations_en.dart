@@ -371,6 +371,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get conversationUntitled => 'New chat';
 
   @override
+  String get conversationRenamed => 'Chat renamed';
+
+  @override
+  String get conversationDeleted => 'Chat deleted';
+
+  @override
+  String get conversationCleared => 'Chat cleared';
+
+  @override
+  String get messageUpdated => 'Message updated';
+
+  @override
   String get reminderToggle => 'Daily reminder';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,9 +75,7 @@ class CopyAnswerButton extends ConsumerWidget {
           return;
         }
         if (!copied || !context.mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.copiedToClipboard)));
+        showToast(context, l10n.copiedToClipboard);
       },
       icon: Icon(
         Icons.copy_rounded,

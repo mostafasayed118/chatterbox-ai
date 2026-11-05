@@ -1,5 +1,6 @@
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart'
     show kMaxComposerChars;
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -116,6 +117,9 @@ class EditMessageButton extends ConsumerWidget {
         );
         if (edited == null) return;
         onSubmit(edited);
+        if (context.mounted) {
+          showToast(context, AppLocalizations.of(context).messageUpdated);
+        }
       },
     );
   }

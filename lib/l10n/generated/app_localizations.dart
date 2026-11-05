@@ -752,6 +752,30 @@ abstract class AppLocalizations {
   /// **'New chat'**
   String get conversationUntitled;
 
+  /// No description provided for @conversationRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat renamed'**
+  String get conversationRenamed;
+
+  /// No description provided for @conversationDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat deleted'**
+  String get conversationDeleted;
+
+  /// No description provided for @conversationCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat cleared'**
+  String get conversationCleared;
+
+  /// No description provided for @messageUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Message updated'**
+  String get messageUpdated;
+
   /// No description provided for @reminderToggle.
   ///
   /// In en, this message translates to:
