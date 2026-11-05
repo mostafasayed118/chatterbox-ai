@@ -58,6 +58,69 @@ void main() {
     expect(calls, 0, reason: 'no request may go out without a key');
   });
 
+  test('rejects a non-JSON model list', () async {
+    final engine = RiverEngine(
+      config: _config(),
+      client: MockClient(
+        (http.Request request) async => http.Response('not json', 200),
+      ),
+    );
+    addTearDown(engine.dispose);
+
+    await expectLater(
+      engine.listModels(),
+      throwsA(
+        isA<AiErrorException>().having(
+          (AiErrorException e) => e.error.kind,
+          'kind',
+          AiErrorKind.server,
+        ),
+      ),
+    );
+  });
+
+  test('rejects a model list without a data array', () async {
+    final engine = RiverEngine(
+      config: _config(),
+      client: MockClient(
+        (http.Request request) async => http.Response('{"data":{}}', 200),
+      ),
+    );
+    addTearDown(engine.dispose);
+
+    await expectLater(
+      engine.listModels(),
+      throwsA(
+        isA<AiErrorException>()
+            .having(
+              (AiErrorException e) => e.error.kind,
+              'kind',
+              AiErrorKind.server,
+            )
+            .having(
+              (AiErrorException e) => e.error.message,
+              'message',
+              contains('malformed'),
+            ),
+      ),
+    );
+  });
+
+  test('skips non-map entries in the model list', () async {
+    final engine = RiverEngine(
+      config: _config(),
+      client: MockClient(
+        (http.Request request) async =>
+            http.Response('{"data":[1,"x",{"id":"ok"},{"id":""},{}]}', 200),
+      ),
+    );
+    addTearDown(engine.dispose);
+
+    final models = await engine.listModels();
+
+    expect(models.map((m) => m.id), <String>['ok']);
+  });
+
   test('lists models and removes duplicate ids', () async {
     final engine = RiverEngine(
       config: _config(),

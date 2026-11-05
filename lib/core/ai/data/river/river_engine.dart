@@ -440,7 +440,7 @@ final class RiverEngine implements AiGateway {
         throw AiErrorException(
           mapHttpError(
             status: response.statusCode,
-            body: bounded.body,
+            body: bounded.truncated ? '' : bounded.body,
             headers: response.headers,
           ),
         );

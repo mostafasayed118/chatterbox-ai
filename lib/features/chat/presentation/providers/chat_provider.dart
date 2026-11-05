@@ -391,23 +391,34 @@ class ChatNotifier extends Notifier<ChatState> {
         generation != _generationOf(conversationId) ||
         !_repository.contains(state, conversationId);
 
-    final AiGateway gateway = ref.read(aiGatewayProvider);
+    AiGateway? gateway;
+    try {
+      gateway = ref.read(aiGatewayProvider);
+    } on UnimplementedError {
+      gateway = null;
+    }
     ChatNotice? trimNotice;
     final ChatTurnOutcome? outcome;
-    outcome = await _runGateway(
-      gateway,
-      conversationId: conversationId,
-      sent: sent,
-      requestId: requestId,
-      abandoned: abandoned,
-      attachmentParts: attachmentParts,
-      onTrim: (int dropped) {
-        trimNotice = ChatNotice(
-          ChatNoticeKind.contextTrimmed,
-          droppedCount: dropped,
-        );
-      },
-    );
+    if (gateway == null) {
+      // A scope without appOverrides() has no backend. Fail the turn instead
+      // of leaving the send slot claimed and the UI stuck on "sending".
+      outcome = const ChatTurnFailure(message: '', code: ChatErrorCode.unknown);
+    } else {
+      outcome = await _runGateway(
+        gateway,
+        conversationId: conversationId,
+        sent: sent,
+        requestId: requestId,
+        abandoned: abandoned,
+        attachmentParts: attachmentParts,
+        onTrim: (int dropped) {
+          trimNotice = ChatNotice(
+            ChatNoticeKind.contextTrimmed,
+            droppedCount: dropped,
+          );
+        },
+      );
+    }
     if (outcome == null) return;
 
     switch (outcome) {

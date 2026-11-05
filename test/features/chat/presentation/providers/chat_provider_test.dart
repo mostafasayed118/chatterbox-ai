@@ -6,6 +6,7 @@ import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -522,6 +523,25 @@ void main() {
         AiMessage.text(AiRole.user, 'second'),
       ]);
     });
+    test(
+      'a missing gateway override leaves a visible error, not a stuck send',
+      () async {
+        final container = await buildChatContainer(
+          extraOverrides: <Override>[
+            aiGatewayProvider.overrideWith(
+              (ref) => throw UnimplementedError('no gateway in this scope'),
+            ),
+          ],
+        );
+
+        await container.read(chatProvider.notifier).send('hello');
+
+        final ChatState state = container.read(chatProvider);
+        expect(state.isSending, isFalse);
+        expect(state.messages.last.isError, isTrue);
+        expect(state.messages.last.errorCode, ChatErrorCode.unknown);
+      },
+    );
   });
 
   group('persistence failures are visible', () {

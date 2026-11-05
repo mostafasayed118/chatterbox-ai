@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:chat_ai_app/core/ai/data/river/http_error_mapper.dart';
 import 'package:chat_ai_app/core/ai/data/river/river_engine.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
@@ -230,6 +231,29 @@ void main() {
 
     expect(cancelled, isTrue);
     unawaited(controller.close());
+    engine.dispose();
+  });
+
+  test('a truncated error body is not parsed as the message', () async {
+    final engine = _engine(
+      MockClient.streaming(
+        (http.BaseRequest request, http.ByteStream body) async =>
+            http.StreamedResponse(
+              Stream<List<int>>.value(
+                List<int>.filled(HttpErrorMapper.maxErrorBodyBytes + 1, 0x78),
+              ),
+              400,
+            ),
+      ),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    final failure = events.whereType<AiFailure>().single;
+    expect(failure.error.message, 'The provider returned HTTP 400.');
+    expect(failure.error.message, isNot(contains('xxx')));
     engine.dispose();
   });
 
