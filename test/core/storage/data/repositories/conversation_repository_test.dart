@@ -62,6 +62,23 @@ void main() {
     expect(page.hasMore, isTrue);
   });
 
+  test('rename updates only the title and timestamp', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+
+    await repo.rename('c1', 'Renamed');
+
+    final loaded = await repo.load('c1');
+    expect(loaded!.title, 'Renamed');
+    expect(loaded.updatedAtMs, 300);
+    expect(loaded.messages.map((Message m) => m.text), <String>[
+      'hello',
+      'hi',
+    ], reason: 'a rename must never rewrite the message table');
+  });
+
   test('appendMessage keeps sequence order and the count', () async {
     final db = sql.AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);

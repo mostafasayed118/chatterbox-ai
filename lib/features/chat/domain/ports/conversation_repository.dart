@@ -92,6 +92,9 @@ abstract interface class ConversationRepository {
 
   Future<void> save(Conversation conversation);
 
+  /// Changes only the title and timestamp; the message table is untouched.
+  Future<void> rename(String id, String title);
+
   Future<void> appendMessage(String conversationId, Message message);
 
   Future<void> replaceLastAssistant(String conversationId, Message message);

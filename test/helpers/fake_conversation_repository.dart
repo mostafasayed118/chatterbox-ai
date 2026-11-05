@@ -63,6 +63,9 @@ class FakeConversationRepository implements ConversationRepository {
   }
 
   @override
+  Future<void> rename(String id, String title) async {}
+
+  @override
   Future<void> appendMessage(String conversationId, Message message) async {}
 
   @override

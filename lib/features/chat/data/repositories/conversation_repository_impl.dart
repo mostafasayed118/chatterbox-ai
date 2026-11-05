@@ -215,6 +215,26 @@ final class ConversationRepositoryImpl implements ConversationRepository {
   }
 
   @override
+  Future<void> rename(String id, String title) async {
+    try {
+      final int changed = await (_db.update(_db.conversations)
+        ..where((t) => t.id.equals(id))).write(
+        db.ConversationsCompanion(
+          titleCipher: Value<String>(
+            _cipher.sealString(title, aad: _mapper.titleAad(id)),
+          ),
+          updatedAt: Value<int>(_clock()),
+        ),
+      );
+      if (changed == 0) {
+        throw StateError('Conversation $id does not exist.');
+      }
+    } catch (error) {
+      throw StorageFailure('write_failed', error.toString());
+    }
+  }
+
+  @override
   Future<void> appendMessage(String conversationId, Message message) async {
     try {
       await _db.transaction(() async {
