@@ -20,6 +20,19 @@ void main() {
     expect(contentText(<Object?>['a', 'b']), 'ab');
   });
 
+  test('decodes a stringified parts array', () {
+    expect(
+      contentText(
+        '[{"type":"text","text":"Hello "},{"type":"text","text":"world"}]',
+      ),
+      'Hello world',
+    );
+  });
+
+  test('keeps a plain string that merely looks bracketed', () {
+    expect(contentText('[not json]'), '[not json]');
+  });
+
   test('returns empty for null and non-text values', () {
     expect(contentText(null), '');
     expect(contentText(42), '42');
