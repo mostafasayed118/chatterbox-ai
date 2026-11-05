@@ -58,12 +58,11 @@ void main() {
 
     expect(search.queries, <String>['what is flutter?']);
     final AiRequest request = gateway.lastRequest!;
-    final AiMessage system = request.messages.first;
-    expect(system.role, AiRole.system);
-    expect(system.plainText, contains('Web search results for:'));
-    expect(system.plainText, contains('https://flutter.dev/docs'));
     final AiMessage user = request.messages.last;
-    expect(user.plainText, 'what is flutter?');
+    expect(user.role, AiRole.user);
+    expect(user.plainText, contains('Web search results for:'));
+    expect(user.plainText, contains('https://flutter.dev/docs'));
+    expect(user.plainText, endsWith('what is flutter?'));
   });
 
   test('a disabled globe never searches', () async {
@@ -80,9 +79,7 @@ void main() {
     expect(search.queries, isEmpty);
     expect(
       gateway.lastRequest!.messages.any(
-        (AiMessage message) =>
-            message.role == AiRole.system &&
-            message.plainText.contains('Web search'),
+        (AiMessage message) => message.plainText.contains('Web search'),
       ),
       isFalse,
     );

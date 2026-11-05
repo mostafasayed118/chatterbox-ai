@@ -798,14 +798,12 @@ class ChatNotifier extends Notifier<ChatState> {
     final settings = await ref.read(advancedSettingsProvider.future);
     final systemPrompt = ref.read(systemPromptProvider).trim();
     final String? searchContext = await _webSearchContext(sent);
+    final int lastUserIndex = sent.lastIndexWhere(
+      (Message message) => message.isUser,
+    );
     final messages = <AiMessage>[
       if (systemPrompt.isNotEmpty)
         AiMessage(role: AiRole.system, parts: <AiPart>[TextPart(systemPrompt)]),
-      if (searchContext != null)
-        AiMessage(
-          role: AiRole.system,
-          parts: <AiPart>[TextPart(searchContext)],
-        ),
     ];
     final bool vision = await _modelSupportsVision();
     for (var index = 0; index < sent.length; index++) {
@@ -814,11 +812,17 @@ class ChatNotifier extends Notifier<ChatState> {
       messages.add(
         AiMessage(
           role: message.isUser ? AiRole.user : AiRole.assistant,
-          parts: await _partsFor(
-            message,
-            attachmentParts,
-            loadPersistedImages: vision && index >= sent.length - 4,
-          ),
+          parts: <AiPart>[
+            // A separate system message was ignored by one model; the newest
+            // question carries its results so the answer has to face them.
+            if (searchContext != null && index == lastUserIndex)
+              TextPart('$searchContext\n\n'),
+            ...await _partsFor(
+              message,
+              attachmentParts,
+              loadPersistedImages: vision && index >= sent.length - 4,
+            ),
+          ],
         ),
       );
     }
