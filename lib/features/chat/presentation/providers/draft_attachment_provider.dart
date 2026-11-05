@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
@@ -129,6 +131,29 @@ class DraftAttachmentsNotifier extends Notifier<List<DraftEntry>> {
 
   bool _contains(String id) =>
       state.any((DraftEntry entry) => entry.draft.id == id);
+
+  /// Adds a file that was rejected before its bytes were read.
+  void addRejected({
+    required String id,
+    required String name,
+    required String mime,
+    required InputKind kind,
+  }) {
+    state = <DraftEntry>[
+      ...state,
+      DraftEntry(
+        draft: DraftAttachment(
+          id: id,
+          name: name,
+          mime: mime,
+          kind: kind,
+          bytes: Uint8List(0),
+        ),
+        status: DraftStatus.failed,
+        error: DraftError.tooLarge,
+      ),
+    ];
+  }
 
   void remove(String id) {
     DraftEntry? removed;

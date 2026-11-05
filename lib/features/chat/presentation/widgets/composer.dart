@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
@@ -233,13 +234,25 @@ Future<void> _pickImage(WidgetRef ref) async {
 }
 
 Future<void> _pickFile(WidgetRef ref) async {
-  final FilePickerResult? result = await FilePicker.pickFiles(withData: true);
+  final FilePickerResult? result = await FilePicker.pickFiles(withData: false);
   if (result == null || result.files.isEmpty) return;
   final PlatformFile file = result.files.first;
-  final Uint8List? bytes = file.bytes;
-  if (bytes == null) {
-    throw StateError('The picker did not return the file bytes.');
+  final AdvancedSettings limits = await ref.read(
+    advancedSettingsProvider.future,
+  );
+  if (file.size > limits.maxAttachmentBytes) {
+    // Reject before reading the bytes: a huge file must not be loaded first.
+    ref
+        .read(draftAttachmentsProvider.notifier)
+        .addRejected(
+          id: const Uuid().v4(),
+          name: file.name,
+          mime: _mimeFor(file.name),
+          kind: _kindFor(file.name),
+        );
+    return;
   }
+  final Uint8List bytes = await file.xFile.readAsBytes();
   _addDraft(
     ref,
     name: file.name,

@@ -167,6 +167,36 @@ void main() {
     expect(entries[10].error, DraftError.tooMany);
   });
 
+  test(
+    'a rejected oversized file shows a failed entry without a blob',
+    () async {
+      final store = _FakeBlobStore();
+      final container = await buildChatContainer(
+        extraOverrides: <Override>[
+          settingsRepositoryProvider.overrideWithValue(
+            FakeSettingsRepository(),
+          ),
+          attachmentBlobStoreProvider.overrideWithValue(store),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(draftAttachmentsProvider.notifier)
+          .addRejected(
+            id: 'a1',
+            name: 'huge.bin',
+            mime: 'application/octet-stream',
+            kind: InputKind.file,
+          );
+
+      final entry = container.read(draftAttachmentsProvider).single;
+      expect(entry.status, DraftStatus.failed);
+      expect(entry.error, DraftError.tooLarge);
+      expect(store.writtenId, isNull);
+    },
+  );
+
   test('remove and clear drop the entries', () async {
     final container = await buildChatContainer(
       extraOverrides: <Override>[
