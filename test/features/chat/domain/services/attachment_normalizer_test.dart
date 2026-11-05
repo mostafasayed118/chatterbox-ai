@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart'
 import 'package:chat_ai_app/features/chat/domain/ports/audio_transcription_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/image_transform_port.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/ocr_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/pdf_render_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/video_frame_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/vision_describer_port.dart';
@@ -55,6 +56,19 @@ class _FakeDescriber implements VisionDescriberPort {
   }) async {
     seenModelId = modelId;
     return 'A whiteboard with a diagram.';
+  }
+}
+
+class _FakeOcr implements OcrPort {
+  _FakeOcr(this.text);
+
+  final String text;
+  String? languages;
+
+  @override
+  Future<String> recognize(Uint8List image, {required String languages}) async {
+    this.languages = languages;
+    return text;
   }
 }
 
@@ -435,6 +449,25 @@ void main() {
     expect((outcome as TextAttachment).text, 'A whiteboard with a diagram.');
     expect(outcome.attachment.provenance, AttachmentProvenance.visionModel);
     expect(describer.seenModelId, 'vision-1');
+  });
+
+  test('an image falls back to on-device OCR', () async {
+    final ocr = _FakeOcr('نص عربي');
+    final normalizer = AttachmentNormalizer(images: _FakeTransform(), ocr: ocr);
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'scan.png',
+        mime: 'image/png',
+        kind: InputKind.image,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect(outcome, isA<TextAttachment>());
+    expect((outcome as TextAttachment).text, 'نص عربي');
+    expect(outcome.attachment.provenance, AttachmentProvenance.ocr);
+    expect(ocr.languages, 'ara+eng');
   });
 
   test('a text-only model with no vision fallback is refused', () async {

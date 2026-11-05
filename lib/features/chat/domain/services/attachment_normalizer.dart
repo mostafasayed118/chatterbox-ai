@@ -10,6 +10,7 @@ import '../entities/draft_attachment.dart';
 import '../ports/audio_transcription_port.dart';
 import '../ports/document_text_port.dart';
 import '../ports/image_transform_port.dart';
+import '../ports/ocr_port.dart';
 import '../ports/pdf_render_port.dart';
 import '../ports/video_frame_port.dart';
 import '../ports/vision_describer_port.dart';
@@ -27,12 +28,14 @@ final class AttachmentNormalizer {
     PdfRenderPort? renderer,
     AudioTranscriptionPort? transcriptions,
     VideoFramePort? videos,
+    OcrPort? ocr,
   }) : _documents = documents,
        _images = images,
        _describer = describer,
        _renderer = renderer,
        _transcriptions = transcriptions,
-       _videos = videos;
+       _videos = videos,
+       _ocr = ocr;
 
   /// A PDF text layer shorter than this is treated as a scan.
   static const int minimumPdfTextLength = 40;
@@ -43,6 +46,7 @@ final class AttachmentNormalizer {
   final PdfRenderPort? _renderer;
   final AudioTranscriptionPort? _transcriptions;
   final VideoFramePort? _videos;
+  final OcrPort? _ocr;
 
   Future<NormalizedAttachment> normalize(
     DraftAttachment draft, {
@@ -97,24 +101,40 @@ final class AttachmentNormalizer {
     }
 
     final VisionDescriberPort? describer = _describer;
-    if (describer == null) {
-      throw UnsupportedAttachment(
-        '${draft.name}: the selected model has no vision support and no '
-        'vision fallback model is available.',
+    if (describer != null) {
+      final String description = await describer.describe(
+        prepared,
+        mime: draft.mime,
+        modelId: visionModelId ?? '',
+      );
+      return TextAttachment(
+        _metadata(
+          draft,
+          derivedText: description,
+          provenance: AttachmentProvenance.visionModel,
+        ),
+        description,
       );
     }
-    final String description = await describer.describe(
-      prepared,
-      mime: draft.mime,
-      modelId: visionModelId ?? '',
-    );
-    return TextAttachment(
-      _metadata(
-        draft,
-        derivedText: description,
-        provenance: AttachmentProvenance.visionModel,
-      ),
-      description,
+
+    final OcrPort? ocr = _ocr;
+    if (ocr != null) {
+      final String text = await ocr.recognize(prepared, languages: 'ara+eng');
+      if (text.trim().isNotEmpty) {
+        return TextAttachment(
+          _metadata(
+            draft,
+            derivedText: text,
+            provenance: AttachmentProvenance.ocr,
+          ),
+          text,
+        );
+      }
+    }
+
+    throw UnsupportedAttachment(
+      '${draft.name}: the selected model has no vision support, no vision '
+      'fallback model is available, and OCR found no text.',
     );
   }
 
