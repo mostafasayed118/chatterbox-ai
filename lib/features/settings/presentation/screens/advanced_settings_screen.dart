@@ -36,6 +36,7 @@ class _AdvancedSettingsScreenState
   final TextEditingController _imageMaxDimension = TextEditingController();
   final TextEditingController _transcriptionModel = TextEditingController();
   final TextEditingController _transcriptionLanguage = TextEditingController();
+  final TextEditingController _videoFrames = TextEditingController();
 
   ContextPolicy _policy = ContextPolicy.auto;
   bool _showTrimNotice = true;
@@ -64,6 +65,7 @@ class _AdvancedSettingsScreenState
       _imageMaxDimension,
       _transcriptionModel,
       _transcriptionLanguage,
+      _videoFrames,
     ]) {
       controller.dispose();
     }
@@ -89,6 +91,7 @@ class _AdvancedSettingsScreenState
     _imageMaxDimension.text = '${settings.imageMaxDimension}';
     _transcriptionModel.text = settings.transcriptionModel;
     _transcriptionLanguage.text = settings.transcriptionLanguage;
+    _videoFrames.text = '${settings.videoFrames}';
     _policy = settings.contextPolicy;
     _showTrimNotice = settings.showTrimNotice;
   }
@@ -224,6 +227,7 @@ class _AdvancedSettingsScreenState
     );
     final String transcriptionModel = _transcriptionModel.text.trim();
     final String transcriptionLanguage = _transcriptionLanguage.text.trim();
+    final int? videoFrames = _int(l10n, 'videoFrames', _videoFrames.text, 1, 6);
     final double? temperature = _optionalDouble(
       l10n,
       'temperature',
@@ -261,6 +265,7 @@ class _AdvancedSettingsScreenState
       imageMaxDimension: imageMaxDimension!,
       transcriptionModel: transcriptionModel,
       transcriptionLanguage: transcriptionLanguage,
+      videoFrames: videoFrames!,
     ).validated();
   }
 
@@ -477,6 +482,13 @@ class _AdvancedSettingsScreenState
                 decoration: InputDecoration(
                   labelText: l10n.advancedTranscriptionLanguage,
                 ),
+              ),
+              const SizedBox(height: 12),
+              _numberField(
+                l10n,
+                key: 'videoFrames',
+                controller: _videoFrames,
+                label: l10n.advancedVideoFrames,
               ),
               const Divider(height: 32),
               _section(l10n.advancedDisplaySection),

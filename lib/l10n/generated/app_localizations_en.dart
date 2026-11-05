@@ -697,6 +697,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get advancedTranscriptionLanguage => 'Transcription language code';
 
   @override
+  String get advancedVideoFrames => 'Video frames per attachment';
+
+  @override
   String get attachFile => 'Attach file';
 
   @override

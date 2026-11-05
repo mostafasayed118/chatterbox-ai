@@ -256,6 +256,7 @@
   "advancedImageMaxDimension": "Maximum image dimension (px)",
   "advancedTranscriptionModel": "Transcription model",
   "advancedTranscriptionLanguage": "Transcription language code",
+  "advancedVideoFrames": "Video frames per attachment",
 
   "attachFile": "Attach file",
   "attachPhoto": "Photo",

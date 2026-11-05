@@ -682,6 +682,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get advancedTranscriptionLanguage => 'كود لغة تحويل الصوت';
 
   @override
+  String get advancedVideoFrames => 'عدد فريمات الفيديو لكل مرفق';
+
+  @override
   String get attachFile => 'إرفاق ملف';
 
   @override

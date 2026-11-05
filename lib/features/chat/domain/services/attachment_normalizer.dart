@@ -11,6 +11,7 @@ import '../ports/audio_transcription_port.dart';
 import '../ports/document_text_port.dart';
 import '../ports/image_transform_port.dart';
 import '../ports/pdf_render_port.dart';
+import '../ports/video_frame_port.dart';
 import '../ports/vision_describer_port.dart';
 
 /// Converts a picked file into the part the selected model can consume.
@@ -25,11 +26,13 @@ final class AttachmentNormalizer {
     VisionDescriberPort? describer,
     PdfRenderPort? renderer,
     AudioTranscriptionPort? transcriptions,
+    VideoFramePort? videos,
   }) : _documents = documents,
        _images = images,
        _describer = describer,
        _renderer = renderer,
-       _transcriptions = transcriptions;
+       _transcriptions = transcriptions,
+       _videos = videos;
 
   /// A PDF text layer shorter than this is treated as a scan.
   static const int minimumPdfTextLength = 40;
@@ -39,6 +42,7 @@ final class AttachmentNormalizer {
   final VisionDescriberPort? _describer;
   final PdfRenderPort? _renderer;
   final AudioTranscriptionPort? _transcriptions;
+  final VideoFramePort? _videos;
 
   Future<NormalizedAttachment> normalize(
     DraftAttachment draft, {
@@ -65,9 +69,7 @@ final class AttachmentNormalizer {
       case InputKind.audio:
         return _normalizeAudio(draft);
       case InputKind.video:
-        throw UnsupportedAttachment(
-          '${draft.name}: video is not supported yet.',
-        );
+        return _normalizeVideo(draft, limits, visionModelId: visionModelId);
       case InputKind.text:
       case InputKind.file:
         return _normalizeText(draft, limits);
@@ -179,6 +181,60 @@ final class AttachmentNormalizer {
     }
     final String text = combined.toString();
     if (text.isEmpty) throw const EmptyPdfText();
+    return TextAttachment(
+      _metadata(
+        draft,
+        derivedText: text,
+        provenance: AttachmentProvenance.frames,
+      ),
+      text,
+    );
+  }
+
+  Future<NormalizedAttachment> _normalizeVideo(
+    DraftAttachment draft,
+    AdvancedSettings limits, {
+    String? visionModelId,
+  }) async {
+    final VideoFramePort? videos = _videos;
+    if (videos == null) {
+      throw UnsupportedAttachment(
+        '${draft.name}: video frames are not available on this platform.',
+      );
+    }
+    final List<Uint8List> frames = await videos.extractFrames(
+      draft.bytes,
+      fileName: draft.name,
+      count: limits.videoFrames,
+      maxDimension: limits.imageMaxDimension,
+    );
+    if (frames.isEmpty) {
+      throw UnsupportedAttachment('${draft.name}: no video frame was decoded.');
+    }
+    final StringBuffer combined = StringBuffer();
+    for (var i = 0; i < frames.length; i++) {
+      final NormalizedAttachment frame = await _normalizeImage(
+        DraftAttachment(
+          id: '${draft.id}-f${i + 1}',
+          name: '${draft.name} frame ${i + 1}',
+          mime: 'image/jpeg',
+          kind: InputKind.image,
+          bytes: frames[i],
+        ),
+        limits,
+        supportsVision: false,
+        visionModelId: visionModelId,
+      );
+      if (frame is! TextAttachment) continue;
+      if (combined.isNotEmpty) combined.write('\n\n');
+      combined.write('Frame ${i + 1}:\n${frame.text}');
+    }
+    final String text = combined.toString();
+    if (text.isEmpty) {
+      throw UnsupportedAttachment(
+        '${draft.name}: no frame could be described.',
+      );
+    }
     return TextAttachment(
       _metadata(
         draft,

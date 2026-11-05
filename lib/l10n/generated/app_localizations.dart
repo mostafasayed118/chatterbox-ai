@@ -1352,6 +1352,12 @@ abstract class AppLocalizations {
   /// **'Transcription language code'**
   String get advancedTranscriptionLanguage;
 
+  /// No description provided for @advancedVideoFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Video frames per attachment'**
+  String get advancedVideoFrames;
+
   /// No description provided for @attachFile.
   ///
   /// In en, this message translates to:

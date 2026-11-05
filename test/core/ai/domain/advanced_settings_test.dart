@@ -25,6 +25,7 @@ void main() {
     expect(settings.imageMaxDimension, 2048);
     expect(settings.transcriptionModel, 'whisper-1');
     expect(settings.transcriptionLanguage, 'ar');
+    expect(settings.videoFrames, 3);
   });
 
   test('json round-trips every field', () {
@@ -49,6 +50,7 @@ void main() {
       imageMaxDimension: 512,
       transcriptionModel: 'whisper-large-v3',
       transcriptionLanguage: 'en',
+      videoFrames: 2,
     );
 
     final restored = AdvancedSettings.fromJson(settings.toJson());
@@ -73,6 +75,7 @@ void main() {
     expect(restored.imageMaxDimension, 512);
     expect(restored.transcriptionModel, 'whisper-large-v3');
     expect(restored.transcriptionLanguage, 'en');
+    expect(restored.videoFrames, 2);
   });
 
   test('validated clamps every boundary', () {
@@ -122,6 +125,11 @@ void main() {
       ).validated().requestTimeoutSeconds,
       0,
     );
+  });
+
+  test('video frames clamp to the supported range', () {
+    expect(const AdvancedSettings(videoFrames: 0).validated().videoFrames, 1);
+    expect(const AdvancedSettings(videoFrames: 99).validated().videoFrames, 6);
   });
 
   test('wrong-typed json falls back per field', () {

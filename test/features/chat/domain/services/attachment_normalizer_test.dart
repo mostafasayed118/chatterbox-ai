@@ -8,6 +8,7 @@ import 'package:chat_ai_app/features/chat/domain/ports/audio_transcription_port.
 import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/image_transform_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/pdf_render_port.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/video_frame_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/vision_describer_port.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,26 @@ class _FakeDescriber implements VisionDescriberPort {
   }) async {
     seenModelId = modelId;
     return 'A whiteboard with a diagram.';
+  }
+}
+
+class _FakeVideo implements VideoFramePort {
+  _FakeVideo(this.frames);
+
+  final List<Uint8List> frames;
+  int? count;
+  int? maxDimension;
+
+  @override
+  Future<List<Uint8List>> extractFrames(
+    Uint8List bytes, {
+    required String fileName,
+    required int count,
+    required int maxDimension,
+  }) async {
+    this.count = count;
+    this.maxDimension = maxDimension;
+    return frames;
   }
 }
 
@@ -267,6 +288,50 @@ void main() {
           name: 'scan.pdf',
           mime: 'application/pdf',
           kind: InputKind.pdf,
+          bytes: <int>[1],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<UnsupportedAttachment>()),
+    );
+  });
+
+  test('a video is sampled into described frames', () async {
+    final videos = _FakeVideo(<Uint8List>[
+      Uint8List.fromList(<int>[1]),
+      Uint8List.fromList(<int>[2]),
+    ]);
+    final normalizer = AttachmentNormalizer(
+      videos: videos,
+      describer: _FakeDescriber(),
+    );
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'clip.mp4',
+        mime: 'video/mp4',
+        kind: InputKind.video,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: AdvancedSettings.defaults,
+      visionModelId: 'vision-1',
+    );
+
+    final String text = (outcome as TextAttachment).text;
+    expect(text, contains('Frame 1:'));
+    expect(text, contains('Frame 2:'));
+    expect(outcome.attachment.provenance, AttachmentProvenance.frames);
+    expect(videos.count, 3);
+    expect(videos.maxDimension, 2048);
+  });
+
+  test('video without a frame port is unsupported', () async {
+    const normalizer = AttachmentNormalizer();
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'clip.mp4',
+          mime: 'video/mp4',
+          kind: InputKind.video,
           bytes: <int>[1],
         ),
         limits: AdvancedSettings.defaults,

@@ -23,6 +23,7 @@ final class AdvancedSettings {
     this.imageMaxDimension = 2048,
     this.transcriptionModel = 'whisper-1',
     this.transcriptionLanguage = 'ar',
+    this.videoFrames = 3,
   });
 
   static const AdvancedSettings defaults = AdvancedSettings();
@@ -48,6 +49,7 @@ final class AdvancedSettings {
   final int imageMaxDimension;
   final String transcriptionModel;
   final String transcriptionLanguage;
+  final int videoFrames;
 
   AdvancedSettings copyWith({
     ContextPolicy? contextPolicy,
@@ -70,6 +72,7 @@ final class AdvancedSettings {
     int? imageMaxDimension,
     String? transcriptionModel,
     String? transcriptionLanguage,
+    int? videoFrames,
   }) {
     return AdvancedSettings(
       contextPolicy: contextPolicy ?? this.contextPolicy,
@@ -98,6 +101,7 @@ final class AdvancedSettings {
       transcriptionModel: transcriptionModel ?? this.transcriptionModel,
       transcriptionLanguage:
           transcriptionLanguage ?? this.transcriptionLanguage,
+      videoFrames: videoFrames ?? this.videoFrames,
     );
   }
 
@@ -122,6 +126,7 @@ final class AdvancedSettings {
     'imageMaxDimension': imageMaxDimension,
     'transcriptionModel': transcriptionModel,
     'transcriptionLanguage': transcriptionLanguage,
+    'videoFrames': videoFrames,
   };
 
   factory AdvancedSettings.fromJson(Map<String, Object?> json) {
@@ -178,6 +183,7 @@ final class AdvancedSettings {
           json['transcriptionLanguage'] is String
               ? json['transcriptionLanguage']! as String
               : defaults.transcriptionLanguage,
+      videoFrames: _int(json['videoFrames']) ?? defaults.videoFrames,
     );
   }
 
@@ -220,6 +226,7 @@ final class AdvancedSettings {
               ? defaults.transcriptionModel
               : transcriptionModel.trim(),
       transcriptionLanguage: transcriptionLanguage.trim(),
+      videoFrames: videoFrames.clamp(1, 6),
     );
   }
 

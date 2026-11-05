@@ -75,6 +75,7 @@ void main() {
     expect(_field(tester, 'imageMaxDimension'), '2048');
     expect(_field(tester, 'transcriptionModel'), 'whisper-1');
     expect(_field(tester, 'transcriptionLanguage'), 'ar');
+    expect(_field(tester, 'videoFrames'), '3');
 
     final DropdownButton<ContextPolicy> policy = tester
         .widget<DropdownButton<ContextPolicy>>(

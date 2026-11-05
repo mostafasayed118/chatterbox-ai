@@ -256,6 +256,7 @@
   "advancedImageMaxDimension": "أقصى بُعد للصورة (بكسل)",
   "advancedTranscriptionModel": "موديل تحويل الصوت لنص",
   "advancedTranscriptionLanguage": "كود لغة تحويل الصوت",
+  "advancedVideoFrames": "عدد فريمات الفيديو لكل مرفق",
 
   "attachFile": "إرفاق ملف",
   "attachPhoto": "صورة",
