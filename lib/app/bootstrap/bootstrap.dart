@@ -77,6 +77,7 @@ Future<BootstrapResult> bootstrapApp({
   late ConversationStore chatStore;
   ConversationCipher? conversationCipher;
   late InitialChatSnapshot snapshot;
+  late Map<String, MessageWindow> messageWindows;
   var conversationMigrationFailed = false;
   ConversationRepository? conversationRepository;
   SettingsRepository? settingsRepository;
@@ -87,6 +88,7 @@ Future<BootstrapResult> bootstrapApp({
       // the app closes and disk data is left exactly as it was.
       chatStore = MemoryConversationStore();
       snapshot = const (conversations: <Conversation>[], activeId: null);
+      messageWindows = const <String, MessageWindow>{};
     } else {
       final Uint8List? key = webKey;
       if (key == null) {
@@ -111,6 +113,7 @@ Future<BootstrapResult> bootstrapApp({
       );
       chatStore = hydrated.store;
       snapshot = hydrated.snapshot;
+      messageWindows = const <String, MessageWindow>{};
       conversationMigrationFailed = hydrated.migrationFailed;
     }
   } else {
@@ -192,8 +195,25 @@ Future<BootstrapResult> bootstrapApp({
                   )
               ? savedActiveId
               : (summaries.isEmpty ? null : summaries.first.id);
+      final ConversationSummary? activeSummary =
+          activeId == null
+              ? null
+              : summaries.firstWhere(
+                (ConversationSummary summary) => summary.id == activeId,
+              );
+      final MessagePage? activePage =
+          activeId == null
+              ? null
+              : await repository.loadMessages(activeId, limit: 100);
       final Conversation? activeConversation =
-          activeId == null ? null : await repository.load(activeId);
+          activeSummary == null
+              ? null
+              : Conversation(
+                id: activeSummary.id,
+                title: activeSummary.title.isEmpty ? null : activeSummary.title,
+                updatedAtMs: activeSummary.updatedAtMs,
+                messages: activePage?.items ?? const <Message>[],
+              );
       final List<Conversation> conversations = <Conversation>[
         for (final ConversationSummary summary in summaries)
           if (summary.id == activeId && activeConversation != null)
@@ -213,6 +233,13 @@ Future<BootstrapResult> bootstrapApp({
         initialConversations: conversations,
         initialActiveId: activeId,
       );
+      messageWindows = <String, MessageWindow>{
+        if (activeId != null)
+          activeId: (
+            oldestSeq: activePage?.oldestSeq,
+            hasEarlier: activePage?.hasMore ?? false,
+          ),
+      };
       usedNewStorage = true;
     }
 
@@ -227,6 +254,7 @@ Future<BootstrapResult> bootstrapApp({
       );
       chatStore = hydrated.store;
       snapshot = hydrated.snapshot;
+      messageWindows = const <String, MessageWindow>{};
       conversationMigrationFailed = hydrated.migrationFailed;
     }
   }
@@ -259,6 +287,7 @@ Future<BootstrapResult> bootstrapApp({
     conversationRepository: conversationRepository,
     settingsRepository: settingsRepository,
     initialChatSnapshot: snapshot,
+    initialMessageWindows: messageWindows,
     keyStore: keyStore,
     initialApiKey: initialApiKey.trim(),
     keyStorageFailed: storageFailed,

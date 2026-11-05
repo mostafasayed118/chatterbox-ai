@@ -17,6 +17,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart'
 import 'package:chat_ai_app/features/chat/domain/ports/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
@@ -62,6 +63,15 @@ class ChatNotifier extends Notifier<ChatState> {
   /// placeholder until [open] or [send] hydrates it.
   late final Set<String> _hydratedIds;
 
+  /// Oldest message sequence loaded per thread, when a window is partial.
+  final Map<String, int?> _oldestSeq = <String, int?>{};
+
+  /// Whether older messages remain on disk for a thread.
+  final Map<String, bool> _hasEarlier = <String, bool>{};
+
+  /// Prevents two concurrent earlier-page loads for the same thread.
+  final Set<String> _loadingEarlier = <String>{};
+
   /// Per-thread generation. Bumping one thread must NOT abandon a request that
   /// belongs to a different thread.
   int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
@@ -87,18 +97,23 @@ class ChatNotifier extends Notifier<ChatState> {
       _hydratedIds = <String>{
         for (final conversation in initial.conversations) conversation.id,
       };
-      return initial;
+    } else {
+      initial = _repository.stateFromSnapshot(snapshot);
+      _hydratedIds = ref
+          .read(initialHydratedConversationIdsProvider)
+          .intersection(<String>{
+            for (final conversation in initial.conversations) conversation.id,
+          });
+      if (snapshot.conversations.isEmpty) {
+        // stateFromSnapshot started a fresh thread; it has no stored transcript
+        // to load, so it is already hydrated.
+        _hydratedIds.add(initial.activeId!);
+      }
     }
-    initial = _repository.stateFromSnapshot(snapshot);
-    _hydratedIds = ref
-        .read(initialHydratedConversationIdsProvider)
-        .intersection(<String>{
-          for (final conversation in initial.conversations) conversation.id,
-        });
-    if (snapshot.conversations.isEmpty) {
-      // stateFromSnapshot started a fresh thread; it has no stored transcript
-      // to load, so it is already hydrated.
-      _hydratedIds.add(initial.activeId!);
+    for (final MapEntry<String, MessageWindow> entry
+        in ref.read(initialMessageWindowsProvider).entries) {
+      _oldestSeq[entry.key] = entry.value.oldestSeq;
+      _hasEarlier[entry.key] = entry.value.hasEarlier;
     }
     return initial;
   }
@@ -116,6 +131,8 @@ class ChatNotifier extends Notifier<ChatState> {
     final Conversation? loaded = await repository.load(id);
     if (_disposed || loaded == null) return false;
     _hydratedIds.add(id);
+    _oldestSeq.remove(id);
+    _hasEarlier[id] = false;
     state = _repository.withConversation(state, loaded);
     return true;
   }
@@ -133,7 +150,8 @@ class ChatNotifier extends Notifier<ChatState> {
     final settings = await ref.read(advancedSettingsProvider.future);
     if (trimmed.length > settings.maxInputChars) return;
     final String? activeId = state.activeId;
-    if (activeId != null && !_hydratedIds.contains(activeId)) {
+    if (activeId != null &&
+        (!_hydratedIds.contains(activeId) || _hasEarlier[activeId] == true)) {
       await _hydrate(activeId);
       if (_disposed) return;
     }
@@ -169,6 +187,11 @@ class ChatNotifier extends Notifier<ChatState> {
   /// with no user turn at all: a reply has nothing to answer.
   Future<void> regenerate() async {
     if (_disposed) return;
+    final String? activeId = state.activeId;
+    if (activeId != null && _hasEarlier[activeId] == true) {
+      await _hydrate(activeId);
+      if (_disposed) return;
+    }
     final messages = <Message>[...state.messages];
     if (messages.isEmpty) return;
     if (messages.last.role == MessageRole.assistant) messages.removeLast();
@@ -195,6 +218,11 @@ class ChatNotifier extends Notifier<ChatState> {
     // oversized value can never reach the request path.
     if (trimmed.isEmpty || trimmed.length > settings.maxInputChars) return;
     if (state.isSending) return;
+    final String? activeId = state.activeId;
+    if (activeId != null && _hasEarlier[activeId] == true) {
+      await _hydrate(activeId);
+      if (_disposed) return;
+    }
     final messages = <Message>[...state.messages];
     final int lastUserIndex = messages.lastIndexWhere(
       (Message message) => message.isUser,
@@ -245,6 +273,8 @@ class ChatNotifier extends Notifier<ChatState> {
     if (conversationId == null) return ChatWrite(Future<bool>.value(true));
     _bumpGeneration(conversationId);
     _cancelInFlight(conversationId: conversationId);
+    _oldestSeq.remove(conversationId);
+    _hasEarlier[conversationId] = false;
     state = _repository.apply(
       state,
       conversationId,
@@ -335,6 +365,8 @@ class ChatNotifier extends Notifier<ChatState> {
     // "sending" globally and cannot be double-submitted.
     final Conversation fresh = _repository.freshConversation();
     _hydratedIds.add(fresh.id);
+    _oldestSeq.remove(fresh.id);
+    _hasEarlier[fresh.id] = false;
     state = _repository.withConversation(state, fresh);
     _persist();
     return true;
@@ -348,8 +380,8 @@ class ChatNotifier extends Notifier<ChatState> {
   /// transcripts are not re-encoded.
   Future<void> open(String id) async {
     if (_disposed) return;
-    final bool inMemory = state.conversations.any((c) => c.id == id);
-    if (inMemory && _hydratedIds.contains(id)) {
+    final int index = state.conversations.indexWhere((c) => c.id == id);
+    if (index != -1 && _hydratedIds.contains(id)) {
       _clearStaleStreaming();
       state = state.copyWith(activeId: id);
       unawaited(_persistActiveId(id));
@@ -358,13 +390,72 @@ class ChatNotifier extends Notifier<ChatState> {
     final repository = ref.read(conversationRepositoryOrNullProvider);
     if (repository == null) return;
     final int sequence = ++_openSequence;
-    final Conversation? loaded = await repository.load(id);
-    if (_disposed || sequence != _openSequence || loaded == null) return;
+    if (index == -1) {
+      final Conversation? loaded = await repository.load(id);
+      if (_disposed || sequence != _openSequence || loaded == null) return;
+      _hydratedIds.add(id);
+      _oldestSeq.remove(id);
+      _hasEarlier[id] = false;
+      _clearStaleStreaming();
+      state = _repository.withConversation(state, loaded);
+      state = state.copyWith(activeId: id);
+      unawaited(_persistActiveId(id));
+      return;
+    }
+    final MessagePage page = await repository.loadMessages(id, limit: 100);
+    if (_disposed || sequence != _openSequence) return;
+    final int currentIndex = state.conversations.indexWhere((c) => c.id == id);
+    if (currentIndex == -1) return;
+    final Conversation placeholder = state.conversations[currentIndex];
+    final Conversation loaded = placeholder.copyWith(messages: page.items);
     _hydratedIds.add(id);
+    _oldestSeq[id] = page.oldestSeq;
+    _hasEarlier[id] = page.hasMore;
     _clearStaleStreaming();
     state = _repository.withConversation(state, loaded);
     state = state.copyWith(activeId: id);
     unawaited(_persistActiveId(id));
+  }
+
+  /// Whether older messages remain on disk for the active thread.
+  bool get hasEarlierMessages => _hasEarlier[state.activeId] ?? false;
+
+  /// Prepends the previous message window to the active thread.
+  ///
+  /// Older turns already exist on disk, so this never writes. A no-op while a
+  /// page is loading or when the thread has no earlier messages.
+  Future<void> loadEarlier() async {
+    if (_disposed) return;
+    final String? id = state.activeId;
+    if (id == null || _hasEarlier[id] != true) return;
+    final int? beforeSeq = _oldestSeq[id];
+    if (beforeSeq == null || !_loadingEarlier.add(id)) return;
+    final repository = ref.read(conversationRepositoryOrNullProvider);
+    if (repository == null) {
+      _loadingEarlier.remove(id);
+      return;
+    }
+    try {
+      final MessagePage page = await repository.loadEarlier(
+        id,
+        beforeSeq: beforeSeq,
+        limit: 100,
+      );
+      if (_disposed) return;
+      final int index = state.conversations.indexWhere((c) => c.id == id);
+      if (index == -1) return;
+      final Conversation conversation = state.conversations[index];
+      state = _repository.replaceMessages(state, id, <Message>[
+        ...page.items,
+        ...conversation.messages,
+      ]);
+      _oldestSeq[id] = page.oldestSeq;
+      _hasEarlier[id] = page.hasMore;
+    } on Object {
+      // Keep the current page; scrolling again retries.
+    } finally {
+      _loadingEarlier.remove(id);
+    }
   }
 
   /// Deletes a thread. Deleting the active one activates the newest survivor.
@@ -382,6 +473,9 @@ class ChatNotifier extends Notifier<ChatState> {
     // deleted thread would keep the app locked in "sending" forever.
     final bool ownedSlot = state.sendingConversationId == id;
     _hydratedIds.remove(id);
+    _oldestSeq.remove(id);
+    _hasEarlier.remove(id);
+    _loadingEarlier.remove(id);
     state = _repository.withoutConversation(state, id);
     if (ownedSlot) state = state.copyWith(clearSending: true);
     if (_repository.supportsPartialWrites) {
@@ -421,6 +515,21 @@ class ChatNotifier extends Notifier<ChatState> {
   }
 
   Future<bool> _renamePersisted(String id, String title) async {
+    if (_hasEarlier[id] == true) {
+      // The transcript is a partial window; writing it would delete the older
+      // messages, so change the title in place through the repository.
+      final repository = ref.read(conversationRepositoryOrNullProvider);
+      if (repository != null) {
+        try {
+          await repository.rename(id, title);
+          if (_disposed) return false;
+          state = _repository.renameConversation(state, id, title);
+          return true;
+        } on Object {
+          return false;
+        }
+      }
+    }
     if (!_hydratedIds.contains(id)) {
       final bool hydrated = await _hydrate(id);
       if (!hydrated || _disposed) return false;
@@ -445,6 +554,9 @@ class ChatNotifier extends Notifier<ChatState> {
     _hydratedIds
       ..clear()
       ..add(state.activeId!);
+    _oldestSeq.clear();
+    _hasEarlier.clear();
+    _loadingEarlier.clear();
     final snapshot = (
       conversations: state.conversations,
       activeId: state.activeId,

@@ -146,15 +146,15 @@ Export: when the repository is installed and the state copy has empty messages, 
   `bool ChatNotifier.hasEarlierMessages`.
 - Consumes: `ConversationRepository.loadEarlier(id, beforeSeq: …)`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Store 130 messages in `c1`; hydrate only the newest 100; call `loadEarlier()`; assert 30 older messages were prepended once, `hasEarlierMessages` becomes false, and a second call is a no-op.
-- [ ] **Step 2: Run → FAIL.**
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run → FAIL.**
+- [x] **Step 3: Implement**
 
 Track `oldestSeq` per conversation from the first `loadMessages`; `loadEarlier` prepends with de-duplication by message id. The message list requests it when the reversed scroll nears the top, behind a one-shot guard.
-- [ ] **Step 4: Run the paging test + chat UI tests → PASS.**
-- [ ] **Step 5: Commit** `feat(chat): page older messages into the open thread`
+- [x] **Step 4: Run the paging test + chat UI tests → PASS.**
+- [x] **Step 5: Commit** `feat(chat): page older messages into the open thread`
 
 ## Close-out
 

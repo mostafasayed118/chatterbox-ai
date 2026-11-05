@@ -94,6 +94,29 @@ class ConversationService {
     return ChatState(conversations: saved, activeId: activeId);
   }
 
+  /// Replaces [id]'s messages without touching its title or timestamp.
+  ///
+  /// Used when older pages are prepended: the thread is not "touched" in the
+  /// ordering sense, and no persistence write is needed.
+  ChatState replaceMessages(
+    ChatState state,
+    String id,
+    List<Message> messages,
+  ) {
+    final conversations = <Conversation>[...state.conversations];
+    final int index = conversations.indexWhere((c) => c.id == id);
+    if (index == -1) return state;
+    conversations[index] = conversations[index].copyWith(
+      messages: List<Message>.unmodifiable(messages),
+    );
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: state.sendingConversationId,
+      notice: state.notice,
+    );
+  }
+
   /// Adds or replaces [conversation] and activates it. Never drops an older
   /// thread to make room.
   ChatState withConversation(ChatState state, Conversation conversation) {

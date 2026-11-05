@@ -291,7 +291,10 @@ repository on the Drift path and refreshes after create/rename/delete. Boot
 now carries summaries plus only the active transcript; opening a thread hydrates
 it, persistence writes hydrated threads only, rename hydrates before writing,
 and delete is explicit. Search and export use the repository, so unopened
-threads stay searchable/exportable without being held in memory. Message-level
-paging remains the last slice.
+threads stay searchable/exportable without being held in memory. The active
+thread loads the newest 100 messages; scrolling to the top pages older turns
+in, and sending/regenerating/editing hydrates the full transcript first.
+Renaming a partially loaded thread uses the title-only repository update so
+older messages are never rewritten.
 
 

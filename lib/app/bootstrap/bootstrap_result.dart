@@ -24,6 +24,7 @@ class BootstrapResult {
     required this.preferences,
     required this.conversationStore,
     required this.initialChatSnapshot,
+    this.initialMessageWindows = const <String, MessageWindow>{},
     required this.keyStore,
     required this.initialApiKey,
     required this.keyStorageFailed,
@@ -43,6 +44,7 @@ class BootstrapResult {
   /// The typed settings adapter; when null, boot installs the prefs fallback.
   final SettingsRepository? settingsRepository;
   final InitialChatSnapshot initialChatSnapshot;
+  final Map<String, MessageWindow> initialMessageWindows;
   final KeyStore keyStore;
 
   /// The cipher that encrypted this launch's store, or null when plaintext.
@@ -74,6 +76,7 @@ class BootstrapResult {
     ),
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
+    initialMessageWindowsProvider.overrideWithValue(initialMessageWindows),
     if (conversationRepository != null)
       initialHydratedConversationIdsProvider.overrideWithValue(<String>{
         if (initialChatSnapshot.activeId != null) initialChatSnapshot.activeId!,
