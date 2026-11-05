@@ -13,6 +13,51 @@ ApiConfig _config() =>
     const ApiConfig(baseUrl: 'https://api.test/v1', apiKey: 'test-key');
 
 void main() {
+  test('refuses to list models without a key before any request', () async {
+    var calls = 0;
+    final engine = RiverEngine(
+      config: const ApiConfig(baseUrl: 'https://api.test/v1', apiKey: '   '),
+      client: MockClient((http.Request request) async {
+        calls++;
+        return http.Response('{"data":[]}', 200);
+      }),
+    );
+    addTearDown(engine.dispose);
+
+    await expectLater(
+      engine.listModels(),
+      throwsA(
+        isA<AiErrorException>().having(
+          (AiErrorException e) => e.error.kind,
+          'kind',
+          AiErrorKind.notConfigured,
+        ),
+      ),
+    );
+    expect(calls, 0, reason: 'no request may go out without a key');
+  });
+
+  test('reports a missing key on the stream before any request', () async {
+    var calls = 0;
+    final engine = RiverEngine(
+      config: const ApiConfig(baseUrl: 'https://api.test/v1', apiKey: ''),
+      client: MockClient((http.Request request) async {
+        calls++;
+        return http.Response('data: [DONE]\n\n', 200);
+      }),
+    );
+    addTearDown(engine.dispose);
+
+    final events =
+        await engine
+            .stream(const AiRequest(modelId: 'm', messages: <AiMessage>[]))
+            .toList();
+
+    expect(events.single, isA<AiFailure>());
+    expect((events.single as AiFailure).error.kind, AiErrorKind.notConfigured);
+    expect(calls, 0, reason: 'no request may go out without a key');
+  });
+
   test('lists models and removes duplicate ids', () async {
     final engine = RiverEngine(
       config: _config(),

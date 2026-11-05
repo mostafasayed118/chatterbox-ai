@@ -9,8 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
 
-/// Regression tests for the third review: the global send guard and the
-/// missing body timeout.
+/// Regression tests for the third review: the global send guard.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 

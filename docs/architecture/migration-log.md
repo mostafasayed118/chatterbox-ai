@@ -267,7 +267,9 @@ Important ones. Fixed with regression tests:
 - 91 declared legacy-only tests were deleted with the removed path (the suite
   count drop below is larger because table-driven tests expand), and the 5
   legacy `HttpErrorMapper` cases plus the 2 `aiServiceProvider` cases were
-  removed. No surviving test was changed to accept different behavior.
+  removed. Apart from the intended move of the output budget to
+  AdvancedSettings (the provider test now asserts that default instead of the
+  legacy 1024), no surviving test was changed to accept different behavior.
 
 **Gates**
 
@@ -275,10 +277,14 @@ Important ones. Fixed with regression tests:
 |---|---|
 | `dart format --output=none --set-exit-if-changed lib test` | clean (299 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1075/1075 pass |
+| `flutter test --no-pub` | 1080/1080 pass |
 | `dart run build_runner build` + `git status` | no tracked generated diff |
-| `flutter build apk --debug --no-pub` | success (254,592,082-byte APK) |
+| `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success (`build/web/index.html` written) |
+
+**Post-review:** keyless `listModels`/`complete`/`stream` now fail closed with
+`AiErrorKind.notConfigured` before any request, and focused tests pin the idle
+timeout, the 8 MiB response cap and the 4M-character cap.
 
 **Still deferred:** paginated conversation UI and lazy message paging.
 

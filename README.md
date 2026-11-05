@@ -206,7 +206,7 @@ lib/
 │   ├── ai/
 │   │   ├── domain/               # ai_model, ai_gateway, ai_types, ai_error, context_budget, api_config
 │   │   ├── data/river/           # river_engine, sse_parser, retry_policy, error mapper
-│   │   └── presentation/providers/  # ai_providers, ai_gateway, effective_model, max_tokens, system_prompt
+│   │   └── presentation/providers/  # ai_providers, advanced_settings_provider, effective_model, system_prompt
 │   ├── storage/
 │   │   ├── domain/               # field_cipher, settings_repository
 │   │   └── data/                 # drift database (tables + generated schema), field cipher, settings repo

@@ -233,6 +233,59 @@ void main() {
     engine.dispose();
   });
 
+  test('a stalled body fails with a timeout', () async {
+    final controller = StreamController<List<int>>();
+    final engine = _engine(
+      MockClient.streaming(
+        (http.BaseRequest request, http.ByteStream body) async =>
+            http.StreamedResponse(controller.stream, 200),
+      ),
+      timeout: const Duration(milliseconds: 120),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    ).timeout(const Duration(seconds: 5));
+
+    expect(
+      events.whereType<AiFailure>().single.error.kind,
+      AiErrorKind.timeout,
+    );
+    expect(controller.hasListener, isFalse);
+    await controller.close();
+    engine.dispose();
+  });
+
+  test('a body over the byte cap fails as a server error', () async {
+    final engine = _engine(
+      _streaming(<String>['x' * (RiverEngine.maxResponseBytes + 1)]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    final failure = events.whereType<AiFailure>().single;
+    expect(failure.error.kind, AiErrorKind.server);
+    expect(failure.error.message, contains('too large'));
+    engine.dispose();
+  });
+
+  test('decoded text over the char cap fails as a server error', () async {
+    final engine = _engine(
+      _streaming(<String>['a' * (RiverEngine.maxResponseChars + 1)]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    final failure = events.whereType<AiFailure>().single;
+    expect(failure.error.kind, AiErrorKind.server);
+    expect(failure.error.message, contains('too large'));
+    engine.dispose();
+  });
+
   test('a mid-stream failure keeps the deltas already emitted', () async {
     final controller = StreamController<List<int>>();
     final engine = _engine(

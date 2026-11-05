@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Compile-time switches for the core rewrite.
 ///
-/// Every flag defaults to `false`, so a build without `--dart-define` runs the
-/// pre-rewrite storage path unchanged.
+/// The constructor defaults every flag to `false` for tests that want the
+/// prefs path; [CoreFlags.fromEnvironment] defaults the shipped build to the
+/// new storage path. [useNewInputs] and [useAdvancedSettings] are reserved and
+/// currently have no consumers.
 class CoreFlags {
   const CoreFlags({
     this.useNewStorage = false,

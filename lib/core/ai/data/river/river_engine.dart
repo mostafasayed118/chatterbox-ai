@@ -40,6 +40,7 @@ final class RiverEngine implements AiGateway {
 
   @override
   Future<List<AiModel>> listModels() async {
+    _requireKey();
     final response = await _sendWithRetry(() => _get(_uri('/models')));
 
     final decoded = _decode(response);
@@ -63,6 +64,7 @@ final class RiverEngine implements AiGateway {
 
   @override
   Future<AiReply> complete(AiRequest request) async {
+    _requireKey();
     final response = await _sendWithRetry(
       () => _post(
         _uri('/chat/completions'),
@@ -137,6 +139,7 @@ final class RiverEngine implements AiGateway {
 
     Future<void> start() async {
       try {
+        _requireKey();
         final response = await _openStreamWithRetry(
           request,
           () => closed,
@@ -282,6 +285,20 @@ final class RiverEngine implements AiGateway {
   }
 
   Uri _uri(String path) => Uri.parse('${config.baseUrl}$path');
+
+  /// Fails before any request when the credentials are missing.
+  ///
+  /// The provider would answer 401, but the app can tell the user exactly what
+  /// to fix without spending a round-trip.
+  void _requireKey() {
+    if (config.hasApiKey) return;
+    throw const AiErrorException(
+      AiError(
+        AiErrorKind.notConfigured,
+        message: 'No API key configured. Add your River AI key in Settings.',
+      ),
+    );
+  }
 
   Map<String, String> _headers() => <String, String>{
     'Authorization': 'Bearer ${config.apiKey}',
