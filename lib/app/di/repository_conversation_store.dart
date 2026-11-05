@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
+import 'package:flutter/foundation.dart';
 
 /// Adapts the new repository to the pre-rewrite [ConversationStore] port.
 ///
@@ -30,6 +31,9 @@ final class RepositoryConversationStore implements ConversationStore {
           conversations
               .map((Conversation conversation) => conversation.id)
               .toSet();
+      final previous = <String, Conversation>{
+        for (final conversation in _cache) conversation.id: conversation,
+      };
       final removed = _cache
           .where(
             (Conversation conversation) =>
@@ -39,6 +43,10 @@ final class RepositoryConversationStore implements ConversationStore {
           .toList(growable: false);
 
       for (final conversation in conversations) {
+        final Conversation? old = previous[conversation.id];
+        // A full-list save runs after every turn; writing 150 unchanged rows
+        // would make each token cost a disk pass. Only a real change goes out.
+        if (old != null && _sameConversation(old, conversation)) continue;
         await _repository.save(conversation);
       }
       for (final id in removed) {
@@ -49,6 +57,13 @@ final class RepositoryConversationStore implements ConversationStore {
     } on StorageFailure {
       return false;
     }
+  }
+
+  static bool _sameConversation(Conversation a, Conversation b) {
+    return a.id == b.id &&
+        a.title == b.title &&
+        a.updatedAtMs == b.updatedAtMs &&
+        listEquals(a.messages, b.messages);
   }
 
   @override

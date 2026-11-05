@@ -8,6 +8,8 @@ class FakeConversationRepository implements ConversationRepository {
 
   final int total;
   int pageCalls = 0;
+  final List<Conversation> saved = <Conversation>[];
+  final List<String> deleted = <String>[];
 
   List<ConversationSummary> get _all => <ConversationSummary>[
     for (var i = 0; i < total; i++)
@@ -56,7 +58,9 @@ class FakeConversationRepository implements ConversationRepository {
   }) async => const MessagePage(items: <Message>[], hasMore: false);
 
   @override
-  Future<void> save(Conversation conversation) async {}
+  Future<void> save(Conversation conversation) async {
+    saved.add(conversation);
+  }
 
   @override
   Future<void> appendMessage(String conversationId, Message message) async {}
@@ -68,7 +72,9 @@ class FakeConversationRepository implements ConversationRepository {
   ) async {}
 
   @override
-  Future<void> delete(String id) async {}
+  Future<void> delete(String id) async {
+    deleted.add(id);
+  }
 
   @override
   Future<void> clear() async {}
