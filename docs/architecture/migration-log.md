@@ -299,10 +299,11 @@ older messages are never rewritten.
 
 **Lazy controller close-out (2026-11-05):** plan complete. Gates at the final
 tip: `dart format` clean (**305 files**), `flutter analyze` 0, full suite
-**1103/1103**, `build_runner` no tracked generated diff, debug APK and web
+**1104/1104**, `build_runner` no tracked generated diff, debug APK and web
 builds succeed. The final review caught one critical write boundary: a
 partially loaded window must never be saved as the whole thread. Persistence
 now excludes `_hasEarlier` threads, and a 250-message regression test proves an
-unrelated write leaves the stored transcript intact.
+unrelated write leaves the stored transcript intact. Body-search hits carry
+their timestamp, so they keep their newest-first position too.
 
 
