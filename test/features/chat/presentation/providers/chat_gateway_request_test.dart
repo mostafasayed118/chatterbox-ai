@@ -1,6 +1,5 @@
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
@@ -24,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_ai_service.dart';
 
 class _FakeBlobStore implements AttachmentBlobStore {
@@ -45,29 +45,6 @@ class _FakeBlobStore implements AttachmentBlobStore {
   Future<void> delete(String path) async {}
 }
 
-class _FakeGateway implements AiGateway {
-  _FakeGateway(this.events);
-
-  final List<AiEvent> events;
-  final List<AiRequest> requests = <AiRequest>[];
-
-  @override
-  Future<List<AiModel>> listModels() async => const <AiModel>[];
-
-  @override
-  Future<AiReply> complete(AiRequest request) async =>
-      const AiReply(content: '');
-
-  @override
-  Stream<AiEvent> stream(AiRequest request) {
-    requests.add(request);
-    return Stream<AiEvent>.fromIterable(events);
-  }
-
-  @override
-  void dispose() {}
-}
-
 void main() {
   test('a gateway turn sends the advanced options and one answer', () async {
     final prefs = await mockPreferences();
@@ -82,10 +59,9 @@ void main() {
         seed: 7,
       ).toJson(),
     );
-    final gateway = _FakeGateway(const <AiEvent>[
-      AiDelta(content: 'hello'),
-      AiFinished(),
-    ]);
+    final gateway = FakeAiGateway(
+      streamEvents: const <AiEvent>[AiDelta(content: 'hello'), AiFinished()],
+    );
     final container = await buildChatContainer(
       prefs: prefs,
       extraOverrides: <Override>[
@@ -132,10 +108,9 @@ void main() {
         showTrimNotice: true,
       ).toJson(),
     );
-    final gateway = _FakeGateway(const <AiEvent>[
-      AiDelta(content: 'ok'),
-      AiFinished(),
-    ]);
+    final gateway = FakeAiGateway(
+      streamEvents: const <AiEvent>[AiDelta(content: 'ok'), AiFinished()],
+    );
     final container = await buildChatContainer(
       prefs: prefs,
       extraOverrides: <Override>[
@@ -169,10 +144,9 @@ void main() {
 
   test('attachment parts reach the gateway and persist as metadata', () async {
     final prefs = await mockPreferences();
-    final gateway = _FakeGateway(const <AiEvent>[
-      AiDelta(content: 'ok'),
-      AiFinished(),
-    ]);
+    final gateway = FakeAiGateway(
+      streamEvents: const <AiEvent>[AiDelta(content: 'ok'), AiFinished()],
+    );
     final container = await buildChatContainer(
       prefs: prefs,
       extraOverrides: <Override>[
@@ -228,10 +202,9 @@ void main() {
   test('a persisted image is re-sent from the blob store', () async {
     final prefs = await mockPreferences();
     final store = _FakeBlobStore(Uint8List.fromList(<int>[7, 7, 7]));
-    final gateway = _FakeGateway(const <AiEvent>[
-      AiDelta(content: 'ok'),
-      AiFinished(),
-    ]);
+    final gateway = FakeAiGateway(
+      streamEvents: const <AiEvent>[AiDelta(content: 'ok'), AiFinished()],
+    );
     final container = await buildChatContainer(
       prefs: prefs,
       extraOverrides: <Override>[
@@ -287,11 +260,13 @@ void main() {
 
   test('a filtered gateway answer sets the filter notice', () async {
     final prefs = await mockPreferences();
-    final gateway = _FakeGateway(const <AiEvent>[
-      AiDelta(content: 'partial'),
-      AiNotice(AiNoticeKind.contentFilter),
-      AiFinished(finishReason: 'content_filter'),
-    ]);
+    final gateway = FakeAiGateway(
+      streamEvents: const <AiEvent>[
+        AiDelta(content: 'partial'),
+        AiNotice(AiNoticeKind.contentFilter),
+        AiFinished(finishReason: 'content_filter'),
+      ],
+    );
     final container = await buildChatContainer(
       prefs: prefs,
       extraOverrides: <Override>[
