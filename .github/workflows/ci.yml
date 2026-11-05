@@ -49,11 +49,6 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
-      # The widget-test helper loads the SDK's Roboto for real text metrics;
-      # a fresh action cache does not include bin/cache/artifacts/material_fonts.
-      - name: Precache Material fonts
-        run: flutter precache --universal --force
-
       - name: Install dependencies
         run: flutter pub get
 
