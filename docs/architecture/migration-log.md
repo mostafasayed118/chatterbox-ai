@@ -297,4 +297,9 @@ in, and sending/regenerating/editing hydrates the full transcript first.
 Renaming a partially loaded thread uses the title-only repository update so
 older messages are never rewritten.
 
+**Lazy controller close-out (2026-11-05):** plan complete. Gates at the final
+tip: `dart format` clean (**305 files**), `flutter analyze` 0, full suite
+**1101/1101**, `build_runner` no tracked generated diff, debug APK and web
+builds succeed.
+
 
