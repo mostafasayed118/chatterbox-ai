@@ -306,4 +306,16 @@ now excludes `_hasEarlier` threads, and a 250-message regression test proves an
 unrelated write leaves the stored transcript intact. Body-search hits carry
 their timestamp, so they keep their newest-first position too.
 
+## CI and platform close-out (2026-11-05)
+
+- The widget-test font is committed under `test/assets/fonts` (Roboto,
+  Apache-2.0), so fit tests no longer depend on the runner's Flutter artifact
+  cache; the SDK copy remains a fallback.
+- macOS deployment target is 13.0 because `fc_native_video_thumbnail` requires
+  it. `video_player_avfoundation` is pinned to 2.11.1: 2.12.x's Swift
+  `AVFactory` fails on Xcode 16.4 with `extra argument 'isolation'`.
+- CI builds the debug APK and AAB for `android-arm64` only; the universal
+  debug APK (all ABIs plus Tesseract/NDK natives) exhausts the GitHub runner
+  disk. Local release builds still carry every ABI.
+
 
