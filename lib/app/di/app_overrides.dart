@@ -11,11 +11,13 @@ import 'package:chat_ai_app/features/chat/data/documents/pdfrx_document_adapter.
 import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/data/images/image_transform_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/ocr/ocr.dart';
+import 'package:chat_ai_app/features/chat/data/search/duckduckgo_search_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/video/video_frame.dart';
 import 'package:chat_ai_app/features/chat/data/voice/speech_to_text_adapter.dart';
 import 'package:chat_ai_app/features/chat/domain/services/attachment_normalizer.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/voice_input_controller.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
@@ -82,5 +84,6 @@ List<Override> appOverrides() {
     reminderStoreProvider.overrideWith(
       (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
     ),
+    webSearchPortProvider.overrideWithValue(DuckDuckGoSearchAdapter()),
   ];
 }

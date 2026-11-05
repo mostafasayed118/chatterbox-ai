@@ -10,6 +10,7 @@ import 'package:chat_ai_app/features/chat/presentation/screens/conversations_scr
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_notice_listener.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code_gate.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
@@ -68,7 +69,10 @@ class _MyAppState extends ConsumerState<MyApp> {
             child: PersistenceFailureListener(
               messengerKey: _scaffoldMessengerKey,
               child: ReminderReconciler(
-                child: child ?? const SizedBox.shrink(),
+                child: WebSearchNoticeListener(
+                  messengerKey: _scaffoldMessengerKey,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),

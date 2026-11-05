@@ -776,6 +776,24 @@ abstract class AppLocalizations {
   /// **'Message updated'**
   String get messageUpdated;
 
+  /// No description provided for @webSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get webSearch;
+
+  /// No description provided for @webSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search failed; your message was sent without results.'**
+  String get webSearchFailed;
+
+  /// No description provided for @webSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No search results; your message was sent without them.'**
+  String get webSearchEmpty;
+
   /// No description provided for @reminderToggle.
   ///
   /// In en, this message translates to:

@@ -19,6 +19,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
+import 'package:chat_ai_app/features/chat/domain/services/web_search_context.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_turn_runner.dart';
@@ -26,6 +27,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachmen
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Owns the conversation threads and drives the AI backend.
@@ -751,6 +753,40 @@ class ChatNotifier extends Notifier<ChatState> {
     return AiModel.fromId(modelId).supportsVision;
   }
 
+  /// Fetches results for the newest user turn when the globe is on.
+  ///
+  /// Returns null when search is off, found nothing, or failed. The send
+  /// still proceeds; the root listener explains the empty/failed case.
+  Future<String?> _webSearchContext(List<Message> sent) async {
+    if (!ref.read(webSearchEnabledProvider)) return null;
+    Message? query;
+    for (var index = sent.length - 1; index >= 0; index--) {
+      if (!sent[index].isUser) continue;
+      query = sent[index];
+      break;
+    }
+    if (query == null) return null;
+    final String text = query.text.trim();
+    if (text.isEmpty) return null;
+    // A wall of pasted text is not a search query; the first line is.
+    final String trimmed = text.length > 400 ? text.substring(0, 400) : text;
+    try {
+      final results = await ref
+          .read(webSearchPortProvider)
+          .search(trimmed, limit: 5);
+      if (results.isEmpty) {
+        ref
+            .read(webSearchNoticeProvider.notifier)
+            .report(WebSearchNotice.empty);
+        return null;
+      }
+      return buildWebSearchContext(trimmed, results);
+    } on Object {
+      ref.read(webSearchNoticeProvider.notifier).report(WebSearchNotice.failed);
+      return null;
+    }
+  }
+
   Future<ChatTurnOutcome?> _runGateway(
     AiGateway gateway, {
     required String conversationId,
@@ -762,9 +798,15 @@ class ChatNotifier extends Notifier<ChatState> {
   }) async {
     final settings = await ref.read(advancedSettingsProvider.future);
     final systemPrompt = ref.read(systemPromptProvider).trim();
+    final String? searchContext = await _webSearchContext(sent);
     final messages = <AiMessage>[
       if (systemPrompt.isNotEmpty)
         AiMessage(role: AiRole.system, parts: <AiPart>[TextPart(systemPrompt)]),
+      if (searchContext != null)
+        AiMessage(
+          role: AiRole.system,
+          parts: <AiPart>[TextPart(searchContext)],
+        ),
     ];
     final bool vision = await _modelSupportsVision();
     for (var index = 0; index < sent.length; index++) {

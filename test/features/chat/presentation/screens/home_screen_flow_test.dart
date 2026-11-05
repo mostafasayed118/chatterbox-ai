@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -130,6 +131,25 @@ void main() {
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(find.text('hello there'), findsNothing);
       expect(find.text(enL10n.conversationCleared), findsOneWidget);
+    });
+
+    testWidgets('the web-search globe toggles and persists', (
+      WidgetTester tester,
+    ) async {
+      final prefs = await pumpHomeScreen(
+        tester,
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
+      );
+
+      expect(find.byTooltip(enL10n.webSearch), findsOneWidget);
+
+      await tester.tap(find.byTooltip(enL10n.webSearch));
+      await tester.pump();
+      expect(prefs.getBool(WebSearchEnabledNotifier.storageKey), isTrue);
+
+      await tester.tap(find.byTooltip(enL10n.webSearch));
+      await tester.pump();
+      expect(prefs.getBool(WebSearchEnabledNotifier.storageKey), isFalse);
     });
 
     testWidgets('the empty state offers prompt chips that fill the composer', (

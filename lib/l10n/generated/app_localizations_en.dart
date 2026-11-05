@@ -383,6 +383,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageUpdated => 'Message updated';
 
   @override
+  String get webSearch => 'Web search';
+
+  @override
+  String get webSearchFailed =>
+      'Web search failed; your message was sent without results.';
+
+  @override
+  String get webSearchEmpty =>
+      'No search results; your message was sent without them.';
+
+  @override
   String get reminderToggle => 'Daily reminder';
 
   @override

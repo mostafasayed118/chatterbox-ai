@@ -375,6 +375,16 @@ class AppLocalizationsAr extends AppLocalizations {
   String get messageUpdated => 'تم تحديث الرسالة';
 
   @override
+  String get webSearch => 'بحث الويب';
+
+  @override
+  String get webSearchFailed =>
+      'تعذّر البحث في الويب؛ تم إرسال رسالتك بدون نتائج.';
+
+  @override
+  String get webSearchEmpty => 'مفيش نتائج بحث؛ تم إرسال رسالتك بدونها.';
+
+  @override
   String get reminderToggle => 'تذكير يومي';
 
   @override

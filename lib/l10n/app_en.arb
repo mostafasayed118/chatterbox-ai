@@ -143,6 +143,9 @@
   "conversationDeleted": "Chat deleted",
   "conversationCleared": "Chat cleared",
   "messageUpdated": "Message updated",
+  "webSearch": "Web search",
+  "webSearchFailed": "Web search failed; your message was sent without results.",
+  "webSearchEmpty": "No search results; your message was sent without them.",
 
   "reminderToggle": "Daily reminder",
   "reminderDescription": "Get a nudge to chat once a day.",

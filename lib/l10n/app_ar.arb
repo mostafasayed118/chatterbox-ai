@@ -143,6 +143,9 @@
   "conversationDeleted": "تم حذف المحادثة",
   "conversationCleared": "تم مسح المحادثة",
   "messageUpdated": "تم تحديث الرسالة",
+  "webSearch": "بحث الويب",
+  "webSearchFailed": "تعذّر البحث في الويب؛ تم إرسال رسالتك بدون نتائج.",
+  "webSearchEmpty": "مفيش نتائج بحث؛ تم إرسال رسالتك بدونها.",
 
   "reminderToggle": "تذكير يومي",
   "reminderDescription": "تذكير بسيط يفتحلك الشات مرة كل يوم.",

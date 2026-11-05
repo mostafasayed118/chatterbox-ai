@@ -12,6 +12,7 @@ import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/voice_input_controller.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/attachment_strip.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -444,6 +445,7 @@ class _ComposerActions extends ConsumerWidget {
     // must then say so: a disabled button with a bright send arrow reads as a
     // frozen app.
     final bool backgroundSending = isSending && !isActiveSending;
+    final bool webSearch = ref.watch(webSearchEnabledProvider);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -461,6 +463,25 @@ class _ComposerActions extends ConsumerWidget {
               ),
             ),
           ),
+        Semantics(
+          label: l10n.webSearch,
+          child: IconButton(
+            tooltip: l10n.webSearch,
+            isSelected: webSearch,
+            onPressed: () async {
+              final bool saved = await ref
+                  .read(webSearchEnabledProvider.notifier)
+                  .setEnabled(!webSearch);
+              if (!saved && context.mounted) {
+                showToast(context, l10n.persistenceFailed);
+              }
+            },
+            icon: Icon(
+              webSearch ? Icons.travel_explore : Icons.travel_explore_outlined,
+              color: webSearch ? colors.primary : null,
+            ),
+          ),
+        ),
         Semantics(
           label: l10n.attachFile,
           child: IconButton(
