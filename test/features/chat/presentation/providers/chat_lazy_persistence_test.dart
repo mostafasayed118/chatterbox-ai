@@ -127,4 +127,18 @@ void main() {
       <String>['one question', 'one answer'],
     );
   });
+
+  test('deleting the active thread hydrates the survivor', () async {
+    final (container, _) = await _lazyContainer();
+
+    await container.read(chatProvider.notifier).deleteConversation('c1').done;
+    await pumpEventQueue();
+
+    final state = container.read(chatProvider);
+    expect(state.activeId, 'c2');
+    expect(state.messages.map((Message m) => m.text), <String>[
+      'two question',
+      'two answer',
+    ], reason: 'the newest survivor is a summary placeholder and must load');
+  });
 }

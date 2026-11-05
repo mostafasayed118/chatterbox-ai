@@ -115,15 +115,12 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   Future<void> _export(Conversation conversation) async {
     final l10n = AppLocalizations.of(context);
     Conversation full = conversation;
-    if (conversation.messages.isEmpty) {
-      // A paginated row may be a summary placeholder; load its transcript
-      // before exporting instead of copying an empty file.
+    final repository = ref.read(conversationRepositoryOrNullProvider);
+    if (repository != null) {
+      // The in-memory copy may be a placeholder or only the newest page; a
+      // repository read guarantees the export carries the whole transcript.
       try {
-        full =
-            await ref
-                .read(conversationRepositoryOrNullProvider)
-                ?.load(conversation.id) ??
-            conversation;
+        full = await repository.load(conversation.id) ?? conversation;
       } on Object {
         if (!mounted) return;
         ScaffoldMessenger.of(
