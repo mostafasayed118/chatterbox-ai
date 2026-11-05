@@ -386,6 +386,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webSearch => 'Web search';
 
   @override
+  String get webSearchNeedsKey =>
+      'Add a Brave Search key in Settings to use web search.';
+
+  @override
+  String get webSearchSettingsTitle => 'Web search';
+
+  @override
+  String get webSearchSettingsSubtitle =>
+      'Answers can cite live web results. Create a free Brave Search API key (2,000 requests/month) and paste it here.';
+
+  @override
+  String get webSearchKeyLabel => 'Brave Search API key';
+
+  @override
+  String get webSearchKeyConfigured => 'A search key is configured';
+
+  @override
+  String get webSearchKeyMissing => 'No search key configured';
+
+  @override
+  String get webSearchKeySaved => 'Search key saved';
+
+  @override
+  String get webSearchKeyRemoved => 'Search key removed';
+
+  @override
   String get webSearchFailed =>
       'Web search failed; your message was sent without results.';
 

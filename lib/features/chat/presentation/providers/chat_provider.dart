@@ -758,7 +758,8 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Returns null when search is off, found nothing, or failed. The send
   /// still proceeds; the root listener explains the empty/failed case.
   Future<String?> _webSearchContext(List<Message> sent) async {
-    if (!ref.read(webSearchEnabledProvider)) return null;
+    final port = ref.read(webSearchPortProvider);
+    if (!ref.read(webSearchEnabledProvider) || port == null) return null;
     Message? query;
     for (var index = sent.length - 1; index >= 0; index--) {
       if (!sent[index].isUser) continue;
@@ -771,9 +772,7 @@ class ChatNotifier extends Notifier<ChatState> {
     // A wall of pasted text is not a search query; the first line is.
     final String trimmed = text.length > 400 ? text.substring(0, 400) : text;
     try {
-      final results = await ref
-          .read(webSearchPortProvider)
-          .search(trimmed, limit: 5);
+      final results = await port.search(trimmed, limit: 5);
       if (results.isEmpty) {
         ref
             .read(webSearchNoticeProvider.notifier)

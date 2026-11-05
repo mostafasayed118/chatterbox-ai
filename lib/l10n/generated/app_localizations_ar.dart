@@ -378,6 +378,32 @@ class AppLocalizationsAr extends AppLocalizations {
   String get webSearch => 'بحث الويب';
 
   @override
+  String get webSearchNeedsKey =>
+      'ضيف مفتاح Brave من الإعدادات عشان تستخدم بحث الويب.';
+
+  @override
+  String get webSearchSettingsTitle => 'بحث الويب';
+
+  @override
+  String get webSearchSettingsSubtitle =>
+      'الردود تقدر تستشهد بنتائج حديثة من الويب. اعمل مفتاح Brave Search API مجاني (٢٠٠٠ طلب شهريًا) والصقه هنا.';
+
+  @override
+  String get webSearchKeyLabel => 'مفتاح Brave Search API';
+
+  @override
+  String get webSearchKeyConfigured => 'مفتاح البحث متظبط';
+
+  @override
+  String get webSearchKeyMissing => 'مفيش مفتاح بحث';
+
+  @override
+  String get webSearchKeySaved => 'تم حفظ مفتاح البحث';
+
+  @override
+  String get webSearchKeyRemoved => 'تم حذف مفتاح البحث';
+
+  @override
   String get webSearchFailed =>
       'تعذّر البحث في الويب؛ تم إرسال رسالتك بدون نتائج.';
 

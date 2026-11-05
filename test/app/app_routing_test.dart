@@ -11,6 +11,7 @@ import 'package:chat_ai_app/features/notifications/presentation/providers/notifi
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_settings_tile.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
@@ -161,6 +162,7 @@ void main() {
       screen.extraTiles.map((Widget tile) => tile.runtimeType).toList(),
       <Type>[
         ReminderSettingsTile,
+        WebSearchSettingsTile,
         AdvancedSettingsTile,
         RecoveryCodeTile,
         ChatDataTile,

@@ -446,6 +446,7 @@ class _ComposerActions extends ConsumerWidget {
     // frozen app.
     final bool backgroundSending = isSending && !isActiveSending;
     final bool webSearch = ref.watch(webSearchEnabledProvider);
+    final bool searchConfigured = ref.watch(webSearchConfiguredProvider);
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -467,8 +468,12 @@ class _ComposerActions extends ConsumerWidget {
           label: l10n.webSearch,
           child: IconButton(
             tooltip: l10n.webSearch,
-            isSelected: webSearch,
+            isSelected: searchConfigured && webSearch,
             onPressed: () async {
+              if (!searchConfigured) {
+                showToast(context, l10n.webSearchNeedsKey);
+                return;
+              }
               final bool saved = await ref
                   .read(webSearchEnabledProvider.notifier)
                   .setEnabled(!webSearch);
@@ -477,8 +482,10 @@ class _ComposerActions extends ConsumerWidget {
               }
             },
             icon: Icon(
-              webSearch ? Icons.travel_explore : Icons.travel_explore_outlined,
-              color: webSearch ? colors.primary : null,
+              searchConfigured && webSearch
+                  ? Icons.travel_explore
+                  : Icons.travel_explore_outlined,
+              color: searchConfigured && webSearch ? colors.primary : null,
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/app/di/app_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
+import 'package:chat_ai_app/core/data/keys/secure_key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
@@ -13,6 +14,7 @@ import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,6 +84,9 @@ class BootstrapResult {
         if (initialChatSnapshot.activeId != null) initialChatSnapshot.activeId!,
       }),
     keyStoreProvider.overrideWithValue(keyStore),
+    webSearchKeyStoreProvider.overrideWithValue(
+      const SecureKeyStore(storageKey: 'search.brave_key'),
+    ),
     keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
     initialApiKeyProvider.overrideWithValue(initialApiKey),
     initialKeyStorageFailedProvider.overrideWithValue(keyStorageFailed),

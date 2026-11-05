@@ -15,11 +15,20 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// therefore memory-only: the key lives in this process for the current
 /// session and is never written to localStorage or any other persistent store.
 class SecureKeyStore implements KeyStore {
-  const SecureKeyStore([this._storage = const FlutterSecureStorage()]);
+  const SecureKeyStore({
+    FlutterSecureStorage storage = const FlutterSecureStorage(),
+    this.storageKey = defaultStorageKey,
+  }) : _storage = storage;
 
   final FlutterSecureStorage _storage;
 
-  static const String storageKey = 'ai.api_key';
+  /// The keychain entry this store reads and writes.
+  ///
+  /// A second instance with a different [storageKey] holds the optional Brave
+  /// Search key without touching the model key.
+  final String storageKey;
+
+  static const String defaultStorageKey = 'ai.api_key';
 
   /// Legacy key used by the plaintext SharedPreferences implementation.
   static const String legacyPreferencesKey = 'ai.api_key';

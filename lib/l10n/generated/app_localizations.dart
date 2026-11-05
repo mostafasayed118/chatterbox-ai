@@ -782,6 +782,54 @@ abstract class AppLocalizations {
   /// **'Web search'**
   String get webSearch;
 
+  /// No description provided for @webSearchNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a Brave Search key in Settings to use web search.'**
+  String get webSearchNeedsKey;
+
+  /// No description provided for @webSearchSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get webSearchSettingsTitle;
+
+  /// No description provided for @webSearchSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers can cite live web results. Create a free Brave Search API key (2,000 requests/month) and paste it here.'**
+  String get webSearchSettingsSubtitle;
+
+  /// No description provided for @webSearchKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Brave Search API key'**
+  String get webSearchKeyLabel;
+
+  /// No description provided for @webSearchKeyConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'A search key is configured'**
+  String get webSearchKeyConfigured;
+
+  /// No description provided for @webSearchKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No search key configured'**
+  String get webSearchKeyMissing;
+
+  /// No description provided for @webSearchKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search key saved'**
+  String get webSearchKeySaved;
+
+  /// No description provided for @webSearchKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search key removed'**
+  String get webSearchKeyRemoved;
+
   /// No description provided for @webSearchFailed.
   ///
   /// In en, this message translates to:
