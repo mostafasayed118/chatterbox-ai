@@ -1340,6 +1340,18 @@ abstract class AppLocalizations {
   /// **'Maximum image dimension (px)'**
   String get advancedImageMaxDimension;
 
+  /// No description provided for @advancedTranscriptionModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription model'**
+  String get advancedTranscriptionModel;
+
+  /// No description provided for @advancedTranscriptionLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription language code'**
+  String get advancedTranscriptionLanguage;
+
   /// No description provided for @attachFile.
   ///
   /// In en, this message translates to:

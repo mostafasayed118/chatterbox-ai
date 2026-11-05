@@ -73,6 +73,8 @@ void main() {
     expect(_field(tester, 'textFileMb'), '10');
     expect(_field(tester, 'pdfOcrPages'), '10');
     expect(_field(tester, 'imageMaxDimension'), '2048');
+    expect(_field(tester, 'transcriptionModel'), 'whisper-1');
+    expect(_field(tester, 'transcriptionLanguage'), 'ar');
 
     final DropdownButton<ContextPolicy> policy = tester
         .widget<DropdownButton<ContextPolicy>>(

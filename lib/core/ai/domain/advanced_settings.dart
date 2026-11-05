@@ -21,6 +21,8 @@ final class AdvancedSettings {
     this.textFileBytes = 10 * 1024 * 1024,
     this.pdfOcrPages = 10,
     this.imageMaxDimension = 2048,
+    this.transcriptionModel = 'whisper-1',
+    this.transcriptionLanguage = 'ar',
   });
 
   static const AdvancedSettings defaults = AdvancedSettings();
@@ -44,6 +46,8 @@ final class AdvancedSettings {
   final int textFileBytes;
   final int pdfOcrPages;
   final int imageMaxDimension;
+  final String transcriptionModel;
+  final String transcriptionLanguage;
 
   AdvancedSettings copyWith({
     ContextPolicy? contextPolicy,
@@ -64,6 +68,8 @@ final class AdvancedSettings {
     int? textFileBytes,
     int? pdfOcrPages,
     int? imageMaxDimension,
+    String? transcriptionModel,
+    String? transcriptionLanguage,
   }) {
     return AdvancedSettings(
       contextPolicy: contextPolicy ?? this.contextPolicy,
@@ -89,6 +95,9 @@ final class AdvancedSettings {
       textFileBytes: textFileBytes ?? this.textFileBytes,
       pdfOcrPages: pdfOcrPages ?? this.pdfOcrPages,
       imageMaxDimension: imageMaxDimension ?? this.imageMaxDimension,
+      transcriptionModel: transcriptionModel ?? this.transcriptionModel,
+      transcriptionLanguage:
+          transcriptionLanguage ?? this.transcriptionLanguage,
     );
   }
 
@@ -111,6 +120,8 @@ final class AdvancedSettings {
     'textFileBytes': textFileBytes,
     'pdfOcrPages': pdfOcrPages,
     'imageMaxDimension': imageMaxDimension,
+    'transcriptionModel': transcriptionModel,
+    'transcriptionLanguage': transcriptionLanguage,
   };
 
   factory AdvancedSettings.fromJson(Map<String, Object?> json) {
@@ -159,6 +170,14 @@ final class AdvancedSettings {
       pdfOcrPages: _int(json['pdfOcrPages']) ?? defaults.pdfOcrPages,
       imageMaxDimension:
           _int(json['imageMaxDimension']) ?? defaults.imageMaxDimension,
+      transcriptionModel:
+          json['transcriptionModel'] is String
+              ? json['transcriptionModel']! as String
+              : defaults.transcriptionModel,
+      transcriptionLanguage:
+          json['transcriptionLanguage'] is String
+              ? json['transcriptionLanguage']! as String
+              : defaults.transcriptionLanguage,
     );
   }
 
@@ -196,6 +215,11 @@ final class AdvancedSettings {
       textFileBytes: textFileBytes.clamp(1024 * 1024, 50 * 1024 * 1024),
       pdfOcrPages: pdfOcrPages.clamp(1, 30),
       imageMaxDimension: imageMaxDimension.clamp(512, 4096),
+      transcriptionModel:
+          transcriptionModel.trim().isEmpty
+              ? defaults.transcriptionModel
+              : transcriptionModel.trim(),
+      transcriptionLanguage: transcriptionLanguage.trim(),
     );
   }
 

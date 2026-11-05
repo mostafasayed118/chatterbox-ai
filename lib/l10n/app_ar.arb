@@ -254,6 +254,8 @@
   "advancedTextFileMb": "أقصى حجم لملف نصي (ميجابايت)",
   "advancedPdfOcrPages": "صفحات PDF اللي تتحول لصورة لما النص ناقص",
   "advancedImageMaxDimension": "أقصى بُعد للصورة (بكسل)",
+  "advancedTranscriptionModel": "موديل تحويل الصوت لنص",
+  "advancedTranscriptionLanguage": "كود لغة تحويل الصوت",
 
   "attachFile": "إرفاق ملف",
   "attachPhoto": "صورة",

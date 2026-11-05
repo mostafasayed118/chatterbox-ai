@@ -676,6 +676,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get advancedImageMaxDimension => 'أقصى بُعد للصورة (بكسل)';
 
   @override
+  String get advancedTranscriptionModel => 'موديل تحويل الصوت لنص';
+
+  @override
+  String get advancedTranscriptionLanguage => 'كود لغة تحويل الصوت';
+
+  @override
   String get attachFile => 'إرفاق ملف';
 
   @override

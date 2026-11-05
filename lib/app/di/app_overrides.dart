@@ -9,6 +9,7 @@ import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
+import 'package:chat_ai_app/features/chat/data/audio/openai_audio_transcription_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/documents/pdfrx_document_adapter.dart';
 import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
 import 'package:chat_ai_app/features/chat/data/images/image_transform_adapter.dart';
@@ -56,14 +57,22 @@ List<Override> appOverrides({CoreFlags? flags}) {
         return engine;
       }),
     if (resolved.useNewAiCore)
-      attachmentNormalizerProvider.overrideWith(
-        (ref) => AttachmentNormalizer(
+      attachmentNormalizerProvider.overrideWith((ref) {
+        final AdvancedSettings settings =
+            ref.watch(advancedSettingsProvider).value ??
+            AdvancedSettings.defaults;
+        return AttachmentNormalizer(
           documents: const PdfrxDocumentAdapter(),
           images: const ImageTransformAdapter(),
           renderer: const PdfrxDocumentAdapter(),
           describer: GatewayVisionDescriber(ref.watch(aiGatewayProvider)),
-        ),
-      ),
+          transcriptions: OpenAiAudioTranscriptionAdapter(
+            config: ref.watch(apiConfigProvider),
+            model: settings.transcriptionModel,
+            language: settings.transcriptionLanguage,
+          ),
+        );
+      }),
     if (resolved.useNewAiCore)
       attachmentBlobStoreProvider.overrideWith((ref) {
         final cipher = ref.watch(conversationCipherProvider);

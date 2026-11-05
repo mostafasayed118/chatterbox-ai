@@ -23,6 +23,8 @@ void main() {
     expect(settings.textFileBytes, 10 * 1024 * 1024);
     expect(settings.pdfOcrPages, 10);
     expect(settings.imageMaxDimension, 2048);
+    expect(settings.transcriptionModel, 'whisper-1');
+    expect(settings.transcriptionLanguage, 'ar');
   });
 
   test('json round-trips every field', () {
@@ -45,6 +47,8 @@ void main() {
       textFileBytes: 2097152,
       pdfOcrPages: 30,
       imageMaxDimension: 512,
+      transcriptionModel: 'whisper-large-v3',
+      transcriptionLanguage: 'en',
     );
 
     final restored = AdvancedSettings.fromJson(settings.toJson());
@@ -67,6 +71,8 @@ void main() {
     expect(restored.textFileBytes, 2097152);
     expect(restored.pdfOcrPages, 30);
     expect(restored.imageMaxDimension, 512);
+    expect(restored.transcriptionModel, 'whisper-large-v3');
+    expect(restored.transcriptionLanguage, 'en');
   });
 
   test('validated clamps every boundary', () {

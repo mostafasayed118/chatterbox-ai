@@ -691,6 +691,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get advancedImageMaxDimension => 'Maximum image dimension (px)';
 
   @override
+  String get advancedTranscriptionModel => 'Transcription model';
+
+  @override
+  String get advancedTranscriptionLanguage => 'Transcription language code';
+
+  @override
   String get attachFile => 'Attach file';
 
   @override

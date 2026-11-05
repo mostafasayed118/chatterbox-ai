@@ -7,6 +7,7 @@ import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 
 import '../entities/attachment.dart';
 import '../entities/draft_attachment.dart';
+import '../ports/audio_transcription_port.dart';
 import '../ports/document_text_port.dart';
 import '../ports/image_transform_port.dart';
 import '../ports/pdf_render_port.dart';
@@ -23,10 +24,12 @@ final class AttachmentNormalizer {
     ImageTransformPort? images,
     VisionDescriberPort? describer,
     PdfRenderPort? renderer,
+    AudioTranscriptionPort? transcriptions,
   }) : _documents = documents,
        _images = images,
        _describer = describer,
-       _renderer = renderer;
+       _renderer = renderer,
+       _transcriptions = transcriptions;
 
   /// A PDF text layer shorter than this is treated as a scan.
   static const int minimumPdfTextLength = 40;
@@ -35,6 +38,7 @@ final class AttachmentNormalizer {
   final ImageTransformPort? _images;
   final VisionDescriberPort? _describer;
   final PdfRenderPort? _renderer;
+  final AudioTranscriptionPort? _transcriptions;
 
   Future<NormalizedAttachment> normalize(
     DraftAttachment draft, {
@@ -59,9 +63,10 @@ final class AttachmentNormalizer {
       case InputKind.pdf:
         return _normalizePdf(draft, limits, visionModelId: visionModelId);
       case InputKind.audio:
+        return _normalizeAudio(draft);
       case InputKind.video:
         throw UnsupportedAttachment(
-          '${draft.name}: audio and video are not supported yet.',
+          '${draft.name}: video is not supported yet.',
         );
       case InputKind.text:
       case InputKind.file:
@@ -179,6 +184,33 @@ final class AttachmentNormalizer {
         draft,
         derivedText: text,
         provenance: AttachmentProvenance.frames,
+      ),
+      text,
+    );
+  }
+
+  Future<NormalizedAttachment> _normalizeAudio(DraftAttachment draft) async {
+    final AudioTranscriptionPort? transcriptions = _transcriptions;
+    if (transcriptions == null) {
+      throw UnsupportedAttachment(
+        '${draft.name}: audio transcription is not configured.',
+      );
+    }
+    final String text = await transcriptions.transcribe(
+      draft.bytes,
+      fileName: draft.name,
+      mime: draft.mime,
+    );
+    if (text.trim().isEmpty) {
+      throw UnsupportedAttachment(
+        '${draft.name}: the audio produced no transcript.',
+      );
+    }
+    return TextAttachment(
+      _metadata(
+        draft,
+        derivedText: text,
+        provenance: AttachmentProvenance.transcript,
       ),
       text,
     );

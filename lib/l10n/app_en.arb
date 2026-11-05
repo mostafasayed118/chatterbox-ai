@@ -254,6 +254,8 @@
   "advancedTextFileMb": "Maximum text file size (MB)",
   "advancedPdfOcrPages": "PDF pages rendered when text is missing",
   "advancedImageMaxDimension": "Maximum image dimension (px)",
+  "advancedTranscriptionModel": "Transcription model",
+  "advancedTranscriptionLanguage": "Transcription language code",
 
   "attachFile": "Attach file",
   "attachPhoto": "Photo",

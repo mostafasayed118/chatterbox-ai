@@ -34,6 +34,8 @@ class _AdvancedSettingsScreenState
   final TextEditingController _textFileMb = TextEditingController();
   final TextEditingController _pdfOcrPages = TextEditingController();
   final TextEditingController _imageMaxDimension = TextEditingController();
+  final TextEditingController _transcriptionModel = TextEditingController();
+  final TextEditingController _transcriptionLanguage = TextEditingController();
 
   ContextPolicy _policy = ContextPolicy.auto;
   bool _showTrimNotice = true;
@@ -60,6 +62,8 @@ class _AdvancedSettingsScreenState
       _textFileMb,
       _pdfOcrPages,
       _imageMaxDimension,
+      _transcriptionModel,
+      _transcriptionLanguage,
     ]) {
       controller.dispose();
     }
@@ -83,6 +87,8 @@ class _AdvancedSettingsScreenState
     _textFileMb.text = '${_toMb(settings.textFileBytes)}';
     _pdfOcrPages.text = '${settings.pdfOcrPages}';
     _imageMaxDimension.text = '${settings.imageMaxDimension}';
+    _transcriptionModel.text = settings.transcriptionModel;
+    _transcriptionLanguage.text = settings.transcriptionLanguage;
     _policy = settings.contextPolicy;
     _showTrimNotice = settings.showTrimNotice;
   }
@@ -216,6 +222,8 @@ class _AdvancedSettingsScreenState
       512,
       4096,
     );
+    final String transcriptionModel = _transcriptionModel.text.trim();
+    final String transcriptionLanguage = _transcriptionLanguage.text.trim();
     final double? temperature = _optionalDouble(
       l10n,
       'temperature',
@@ -251,6 +259,8 @@ class _AdvancedSettingsScreenState
       textFileBytes: _toBytes(textFileMb!),
       pdfOcrPages: pdfOcrPages!,
       imageMaxDimension: imageMaxDimension!,
+      transcriptionModel: transcriptionModel,
+      transcriptionLanguage: transcriptionLanguage,
     ).validated();
   }
 
@@ -451,6 +461,22 @@ class _AdvancedSettingsScreenState
                 key: 'imageMaxDimension',
                 controller: _imageMaxDimension,
                 label: l10n.advancedImageMaxDimension,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('advanced-transcriptionModel'),
+                controller: _transcriptionModel,
+                decoration: InputDecoration(
+                  labelText: l10n.advancedTranscriptionModel,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('advanced-transcriptionLanguage'),
+                controller: _transcriptionLanguage,
+                decoration: InputDecoration(
+                  labelText: l10n.advancedTranscriptionLanguage,
+                ),
               ),
               const Divider(height: 32),
               _section(l10n.advancedDisplaySection),

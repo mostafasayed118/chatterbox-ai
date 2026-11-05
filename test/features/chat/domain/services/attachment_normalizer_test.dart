@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/attachment.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/audio_transcription_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/document_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/image_transform_port.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/pdf_render_port.dart';
@@ -72,6 +73,23 @@ class _FakeRenderer implements PdfRenderPort {
     this.maxPages = maxPages;
     this.maxDimension = maxDimension;
     return pages;
+  }
+}
+
+class _FakeTranscription implements AudioTranscriptionPort {
+  _FakeTranscription(this.text);
+
+  final String text;
+  String? seenName;
+
+  @override
+  Future<String> transcribe(
+    Uint8List bytes, {
+    required String fileName,
+    required String mime,
+  }) async {
+    seenName = fileName;
+    return text;
   }
 }
 
@@ -249,6 +267,41 @@ void main() {
           name: 'scan.pdf',
           mime: 'application/pdf',
           kind: InputKind.pdf,
+          bytes: <int>[1],
+        ),
+        limits: AdvancedSettings.defaults,
+      ),
+      throwsA(isA<UnsupportedAttachment>()),
+    );
+  });
+
+  test('an audio file is transcribed with transcript provenance', () async {
+    final transcriptions = _FakeTranscription(' transcribed text ');
+    final normalizer = AttachmentNormalizer(transcriptions: transcriptions);
+    final outcome = await normalizer.normalize(
+      _draft(
+        name: 'note.mp3',
+        mime: 'audio/mpeg',
+        kind: InputKind.audio,
+        bytes: <int>[1, 2, 3],
+      ),
+      limits: AdvancedSettings.defaults,
+    );
+
+    expect(outcome, isA<TextAttachment>());
+    expect((outcome as TextAttachment).text, ' transcribed text ');
+    expect(outcome.attachment.provenance, AttachmentProvenance.transcript);
+    expect(transcriptions.seenName, 'note.mp3');
+  });
+
+  test('audio without a transcription port is unsupported', () async {
+    const normalizer = AttachmentNormalizer();
+    expect(
+      () => normalizer.normalize(
+        _draft(
+          name: 'note.mp3',
+          mime: 'audio/mpeg',
+          kind: InputKind.audio,
           bytes: <int>[1],
         ),
         limits: AdvancedSettings.defaults,
