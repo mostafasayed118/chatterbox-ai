@@ -19,12 +19,16 @@ final class ChatTurnAnswer extends ChatTurnOutcome {
     required this.reasoning,
     required this.truncated,
     this.notice,
+    this.promptTokens,
+    this.completionTokens,
   });
 
   final String text;
   final String reasoning;
   final bool truncated;
   final ChatNotice? notice;
+  final int? promptTokens;
+  final int? completionTokens;
 }
 
 /// A failed turn that should be appended as an error bubble.
@@ -131,6 +135,8 @@ class ChatTurnRunner {
           capture.notice == AiNoticeKind.contentFilter
               ? const ChatNotice(ChatNoticeKind.contentFilter)
               : null,
+      promptTokens: capture.promptTokens,
+      completionTokens: capture.completionTokens,
     );
   }
 

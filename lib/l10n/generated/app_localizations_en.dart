@@ -420,6 +420,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copyCode => 'Copy code';
 
   @override
+  String get usageContext => 'Context';
+
+  @override
+  String get usageReply => 'Reply';
+
+  @override
+  String get usageDetailsTitle => 'Token usage';
+
+  @override
+  String get usageDetailsPrompt => 'Prompt tokens';
+
+  @override
+  String get usageDetailsCompletion => 'Reply tokens';
+
+  @override
+  String get usageDetailsBudget => 'Context budget';
+
+  @override
+  String get usageUnavailable => 'The provider did not report usage.';
+
+  @override
+  String get usageReported => 'Reported by the provider for the last request.';
+
+  @override
   String get webSearch => 'Web search';
 
   @override

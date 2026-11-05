@@ -6,6 +6,7 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/prompt_library_sheet.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/usage_meter_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,6 +72,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: <Widget>[
           Expanded(child: MessageList(onPromptSelected: _usePrompt)),
           const ChatNoticeBanner(),
+          const UsageMeterBar(),
           Composer(controller: _controller, onSend: _send),
         ],
       ),

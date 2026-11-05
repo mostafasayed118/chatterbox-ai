@@ -94,6 +94,8 @@ class GatewayStreamCapture {
   String? finishReason;
   AiError? gatewayError;
   AiNoticeKind? notice;
+  int? promptTokens;
+  int? completionTokens;
 
   bool doneSeen = false;
   bool truncated = false;
@@ -106,8 +108,9 @@ class GatewayStreamCapture {
       case AiDelta(:final String content, :final String reasoning):
         _content.write(content);
         _reasoning.write(reasoning);
-      case AiUsage():
-        break;
+      case AiUsage(:final int? promptTokens, :final int? completionTokens):
+        this.promptTokens = promptTokens ?? this.promptTokens;
+        this.completionTokens = completionTokens ?? this.completionTokens;
       case AiFinished(:final String? finishReason, :final bool truncated):
         doneSeen = true;
         this.truncated = truncated;

@@ -412,6 +412,30 @@ class AppLocalizationsAr extends AppLocalizations {
   String get copyCode => 'نسخ الكود';
 
   @override
+  String get usageContext => 'السياق';
+
+  @override
+  String get usageReply => 'الرد';
+
+  @override
+  String get usageDetailsTitle => 'استخدام التوكنز';
+
+  @override
+  String get usageDetailsPrompt => 'توكنز الطلب';
+
+  @override
+  String get usageDetailsCompletion => 'توكنز الرد';
+
+  @override
+  String get usageDetailsBudget => 'ميزانية السياق';
+
+  @override
+  String get usageUnavailable => 'المزوّد مبيبلّغش عن الاستخدام.';
+
+  @override
+  String get usageReported => 'أرقام المزوّد لآخر طلب.';
+
+  @override
   String get webSearch => 'بحث الويب';
 
   @override

@@ -848,6 +848,54 @@ abstract class AppLocalizations {
   /// **'Copy code'**
   String get copyCode;
 
+  /// No description provided for @usageContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get usageContext;
+
+  /// No description provided for @usageReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get usageReply;
+
+  /// No description provided for @usageDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Token usage'**
+  String get usageDetailsTitle;
+
+  /// No description provided for @usageDetailsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt tokens'**
+  String get usageDetailsPrompt;
+
+  /// No description provided for @usageDetailsCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply tokens'**
+  String get usageDetailsCompletion;
+
+  /// No description provided for @usageDetailsBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Context budget'**
+  String get usageDetailsBudget;
+
+  /// No description provided for @usageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider did not report usage.'**
+  String get usageUnavailable;
+
+  /// No description provided for @usageReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by the provider for the last request.'**
+  String get usageReported;
+
   /// No description provided for @webSearch.
   ///
   /// In en, this message translates to:

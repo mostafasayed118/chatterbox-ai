@@ -27,6 +27,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachmen
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/streaming_answer.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/usage_meter.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -280,6 +281,7 @@ class ChatNotifier extends Notifier<ChatState> {
   /// whether the durable write succeeded.
   ChatWrite clear() {
     if (_disposed) return ChatWrite(Future<bool>.value(false));
+    ref.read(usageMeterProvider.notifier).clear();
     final conversationId = state.activeId;
     if (conversationId == null) return ChatWrite(Future<bool>.value(true));
     ++_openSequence;
@@ -372,6 +374,7 @@ class ChatNotifier extends Notifier<ChatState> {
   /// being thrown away.
   bool newConversation() {
     if (_disposed) return false;
+    ref.read(usageMeterProvider.notifier).clear();
     ++_openSequence;
     _clearStaleStreaming();
     // The sending id is kept so a request in the old thread still reports as
@@ -393,6 +396,7 @@ class ChatNotifier extends Notifier<ChatState> {
   /// transcripts are not re-encoded.
   Future<void> open(String id) async {
     if (_disposed) return;
+    ref.read(usageMeterProvider.notifier).clear();
     final int sequence = ++_openSequence;
     final int index = state.conversations.indexWhere((c) => c.id == id);
     if (index != -1 && _hydratedIds.contains(id)) {
@@ -658,7 +662,15 @@ class ChatNotifier extends Notifier<ChatState> {
         :final String text,
         :final String reasoning,
         :final bool truncated,
+        :final int? promptTokens,
+        :final int? completionTokens,
       ):
+        ref
+            .read(usageMeterProvider.notifier)
+            .report(
+              promptTokens: promptTokens,
+              completionTokens: completionTokens,
+            );
         state = _repository.apply(state, conversationId, <Message>[
           ..._repository.messagesOf(state, conversationId),
           Message(
