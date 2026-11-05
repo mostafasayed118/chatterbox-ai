@@ -1,6 +1,6 @@
 # Phase 5 — Remove the pre-rewrite AI path
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans. Steps use checkbox (`- [x]`) syntax.
 
 **Goal:** Delete the old `AiService` path, its fixed limits and `CoreFlags.useNewAiCore`, leaving the gateway as the only AI path, with no behavior change in streaming, errors, retry, persistence or UI.
 
@@ -36,9 +36,9 @@ Shared types that must survive: `AiReply` (used by `AiGateway.complete` and the 
 - Modify: `test/helpers/chat_container.dart` — add `AiGateway? gateway`; when present, override `aiGatewayProvider` instead of `aiServiceProvider`.
 - Modify: `test/helpers/home_harness.dart` — same optional gateway.
 
-- [ ] Write a self-test for the fake (models, answer, error, stream, counters).
-- [ ] Run → PASS.
-- [ ] Commit `test(ai): add the gateway fake harness`.
+- [x] Write a self-test for the fake (models, answer, error, stream, counters).
+- [x] Run → PASS.
+- [x] Commit `test(ai): add the gateway fake harness`.
 
 ## Stage 2: Migrate tests in batches
 
@@ -54,10 +54,10 @@ Shared types that must survive: `AiReply` (used by `AiGateway.complete` and the 
 - `AiException(AiErrorType.x)` → `AiErrorException(AiError(AiErrorKind.x))`.
 - Any test asserting the old 40-turn/24k window or the 512–4096 dropdown is legacy-only: delete it and name it in the commit.
 
-- [ ] Batch 1; gates; commit `test(chat): migrate providers to the gateway fake`.
-- [ ] Batch 2; gates; commit `test(chat): migrate screens and widgets`.
-- [ ] Batch 3; gates; commit `test(chat): migrate domain tests`.
-- [ ] Batch 4; gates; commit `test(app): migrate settings and shell tests`.
+- [x] Batch 1; gates; commit `test(chat): migrate providers to the gateway fake`.
+- [x] Batch 2; gates; commit `test(chat): migrate screens and widgets`.
+- [x] Batch 3; gates; commit `test(chat): migrate domain tests`.
+- [x] Batch 4; gates; commit `test(app): migrate settings and shell tests`.
 
 ## Stage 3: Model catalog through the gateway
 
@@ -65,8 +65,8 @@ Shared types that must survive: `AiReply` (used by `AiGateway.complete` and the 
 - Modify: `lib/core/ai/presentation/providers/ai_providers.dart` — `aiModelsProvider` calls `ref.watch(aiGatewayProvider).listModels()`.
 - Modify: `test/features/chat/presentation/widgets/model_picker_test.dart` and any catalog tests.
 
-- [ ] Run model-picker tests → PASS.
-- [ ] Commit `refactor(ai): list models through the gateway`.
+- [x] Run model-picker tests → PASS.
+- [x] Commit `refactor(ai): list models through the gateway`.
 
 ## Stage 4: Make the gateway unconditional
 
@@ -77,8 +77,8 @@ Shared types that must survive: `AiReply` (used by `AiGateway.complete` and the 
 - Modify: `lib/features/chat/presentation/providers/chat_provider.dart` — delete `_gatewayOrNull` fallback and the old `_runner.run` branch.
 - Modify: `lib/features/settings/presentation/screens/settings_screen.dart` — remove `_gatewayActive` (always true).
 
-- [ ] Update the two `core_flags` tests.
-- [ ] Gates; commit `refactor(ai): make the gateway the only path`.
+- [x] Update the two `core_flags` tests.
+- [x] Gates; commit `refactor(ai): make the gateway the only path`.
 
 ## Stage 5: Delete the legacy code
 
@@ -91,17 +91,17 @@ Shared types that must survive: `AiReply` (used by `AiGateway.complete` and the 
 - `ChatTurnRunner.run` + `StreamCapture` (keep `ActiveRequest<T>` for the gateway).
 - `FakeAiService` test helper and `aiServiceFactoryProvider`.
 
-- [ ] `rg` for every symbol → zero references.
-- [ ] Full suite; list deleted legacy-only tests in the commit body.
-- [ ] Commit `refactor(ai): remove the pre-rewrite ai service`.
+- [x] `rg` for every symbol → zero references.
+- [x] Full suite; list deleted legacy-only tests in the commit body.
+- [x] Commit `refactor(ai): remove the pre-rewrite ai service`.
 
 ## Stage 6: Docs and close-out
 
-- [ ] README: remove the flag-off/legacy limits paragraph; note the gateway is the only path.
-- [ ] CONTRIBUTING: remove the rollback build command and update counts.
-- [ ] `docs/architecture/migration-log.md`: Phase 5 entry with gates.
-- [ ] Full gates: format, analyze, full test, build_runner, debug APK, web.
-- [ ] Commit `docs: record phase 5`; push on the owner's GO.
+- [x] README: remove the flag-off/legacy limits paragraph; note the gateway is the only path.
+- [x] CONTRIBUTING: remove the rollback build command and update counts.
+- [x] `docs/architecture/migration-log.md`: Phase 5 entry with gates.
+- [x] Full gates: format, analyze, full test, build_runner, debug APK, web.
+- [x] Commit `docs: record phase 5`; push on the owner's GO.
 
 ## Review focus
 

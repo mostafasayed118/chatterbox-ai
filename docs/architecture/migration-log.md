@@ -248,3 +248,38 @@ Important ones. Fixed with regression tests:
 
 **Still deferred:** paginated UI, Phase 5 cleanup.
 
+## Phase 5 — remove the pre-rewrite AI path (2026-11-05)
+
+**Landed**
+
+- Test harness first: `FakeAiGateway` replaced `FakeAiService` across the chat,
+  settings, app and UI suites, and the shared container/harness install it by
+  default. Model discovery moved to `AiGateway.listModels`, including the
+  picker's `AiErrorKind.notConfigured` branch.
+- The gateway became unconditional: `CoreFlags.useNewAiCore` and the
+  `ChatNotifier` legacy branch are gone, and `appOverrides()` always installs
+  the engine, normalizer, blob store and speech adapter.
+- Deleted `AiService`, `RiverAiService`, `sse_protocol`, `sse_pump`,
+  `ChatHistoryWindow`, `MaxTokensNotifier`, `aiServiceProvider`,
+  `aiServiceFactoryProvider`, `ChatTurnRunner.run`, `StreamCapture` and the
+  512–4096 answer-length dropdown with its ARB keys. `AiReply` moved to
+  `ai_reply.dart`; `HttpErrorMapper` keeps only the shared sanitizer/reader.
+- 91 declared legacy-only tests were deleted with the removed path (the suite
+  count drop below is larger because table-driven tests expand), and the 5
+  legacy `HttpErrorMapper` cases plus the 2 `aiServiceProvider` cases were
+  removed. No surviving test was changed to accept different behavior.
+
+**Gates**
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test` | clean (299 files) |
+| `flutter analyze --no-pub` | 0 issues |
+| `flutter test --no-pub` | 1075/1075 pass |
+| `dart run build_runner build` + `git status` | no tracked generated diff |
+| `flutter build apk --debug --no-pub` | success (254,592,082-byte APK) |
+| `flutter build web --no-pub` | success (`build/web/index.html` written) |
+
+**Still deferred:** paginated conversation UI and lazy message paging.
+
+

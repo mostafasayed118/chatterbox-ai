@@ -30,11 +30,11 @@ You can also paste the key into the app's **Settings** screen at runtime — it 
 stored in platform **secure storage** (Android Keystore-backed / iOS Keychain)
 on your own device, never in plaintext preferences.
 
-The rewritten core is on by default. To run the pre-rewrite path for rollback
-(the old `AiService`, prefs storage and fixed limits), build with:
+The AI gateway is the only chat path. The storage rewrite still has a
+compatibility switch for the prefs store:
 
 ```bash
-flutter run --dart-define=USE_NEW_AI_CORE=false --dart-define=USE_NEW_STORAGE=false
+flutter run --dart-define=USE_NEW_STORAGE=false
 ```
 
 ## Test
@@ -123,13 +123,12 @@ rough edge.
 - **Chat colors come from `ChatPalette`.** Chat widgets read
   `Theme.of(context).extension<ChatPalette>()` (or `ColorScheme`) rather than
   hardcoding hex values, so light and dark stay in sync.
-- **Tests share one fake and one harness.** Use the shared `FakeAiService` and
+- **Tests share one fake and one harness.** Use the shared `FakeAiGateway` and
   the `test/helpers/chat_container.dart` builder instead of defining per-file
   fakes or bespoke `ProviderScope` trees.
 - **AI access goes through `lib/core/ai/`.** Never call `http` directly from a
-  screen. The default path sends `AiRequest`s through `AiGateway` and maps
-  failures to `AiErrorKind`; the flag-off path keeps `AiService` and
-  `AiErrorType`. New settings go through `AdvancedSettings` rather than adding a
+  screen. Sends `AiRequest`s through `AiGateway` and maps failures to
+  `AiErrorKind`. New settings go through `AdvancedSettings` rather than adding a
   new hardcoded constant.
 - **No secrets in code.** API keys are runtime input or `--dart-define` values.
   Never commit a key, a `.env` file with real values, or a key in a
