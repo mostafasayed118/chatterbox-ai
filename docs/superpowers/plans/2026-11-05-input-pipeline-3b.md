@@ -8,6 +8,24 @@
 
 **Order:** voice → external audio → video → OCR. Each is an independent task with its own gate; stop after any task without leaving a half-wired feature.
 
+## Status (2026-11-05)
+
+- **Task 1 (voice notes): landed** in `b4fd6d4` — port, controller (5 tests),
+  adapter, composer mic, platform permissions, docs `c45aa03`.
+- **Task 2 (external audio): landed** in `b2602a8` — port, OpenAI-compatible
+  multipart adapter, normalizer wiring, Advanced settings model/language, screen
+  fields, docs `0037b16`.
+- **Task 3 (video): blocked on duration metadata.** `fc_native_video_thumbnail`
+  4.0.0 accepts a file path and a capture time but does not expose the video
+  duration, so frames cannot be placed at 10/50/90%. The dependency was removed
+  rather than ship arbitrary positions. Next implementer needs a
+  `VideoMetadataPort` (e.g. `video_player` duration or ffprobe) plus the frame
+  port; the plan below already describes the frame port.
+- **Task 4 (OCR): pending** the Tesseract dependency and `ara`/`eng`
+  traineddata assets.
+- Gates at `0037b16`: format clean **307 files**, analyze 0, full suite
+  **1227/1227**, debug APK + web green.
+
 ## Global Constraints
 
 - Android-first. Web compiles; a missing platform capability returns a typed unsupported error, never a crash.
