@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
@@ -40,6 +40,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/fake_ai_service.dart';
 import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
@@ -128,6 +129,7 @@ Future<void> _pumpSurface(
   required Widget home,
   ThemeData? theme,
   FakeAiService? fake,
+  FakeAiGateway? gateway,
   bool encrypted = true,
   RecoveryService Function(SharedPreferences prefs)? recoveryService,
   List<Override> overrides = const <Override>[],
@@ -149,6 +151,7 @@ Future<void> _pumpSurface(
       aiServiceProvider.overrideWithValue(
         fake ?? FakeAiService(models: FakeAiService.widgetModels),
       ),
+      if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
       notificationPlatformProvider.overrideWithValue(
         FakeNotificationPlatform(),
       ),
@@ -296,16 +299,18 @@ Future<void> _homeWithKeyError(
   double scale,
   Locale locale,
 ) async {
-  final FakeAiService fake = FakeAiService(
+  final FakeAiGateway gateway = FakeAiGateway(
     models: FakeAiService.widgetModels,
-    error: const AiException(AiErrorType.notConfigured, 'no key'),
+    error: const AiErrorException(
+      AiError(AiErrorKind.notConfigured, message: 'no key'),
+    ),
   );
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
     locale: locale,
-    fake: fake,
+    gateway: gateway,
     home: const HomeScreen(),
   );
   await _sendMessage(tester, 'hello');

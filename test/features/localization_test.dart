@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../helpers/chat_container.dart';
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/fake_ai_service.dart';
 
 /// Proves the Arabic locale is wired end to end: the delegates resolve, the
@@ -239,11 +240,13 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final fake = FakeAiService(
+    final gateway = FakeAiGateway(
       models: FakeAiService.widgetModels,
-      error: const AiException(AiErrorType.server, 'the model exploded'),
+      error: const AiErrorException(
+        AiError(AiErrorKind.server, message: 'the model exploded'),
+      ),
     );
-    final container = await buildChatContainer(fake: fake);
+    final container = await buildChatContainer(gateway: gateway);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
