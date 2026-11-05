@@ -10,6 +10,7 @@ class FakeConversationRepository implements ConversationRepository {
   int pageCalls = 0;
   final List<Conversation> saved = <Conversation>[];
   final List<String> deleted = <String>[];
+  final Map<String, Conversation> stored = <String, Conversation>{};
 
   List<ConversationSummary> get _all => <ConversationSummary>[
     for (var i = 0; i < total; i++)
@@ -38,7 +39,7 @@ class FakeConversationRepository implements ConversationRepository {
   }
 
   @override
-  Future<Conversation?> load(String id) async => null;
+  Future<Conversation?> load(String id) async => stored[id];
 
   @override
   Future<List<Conversation>> loadAll() async => const <Conversation>[];

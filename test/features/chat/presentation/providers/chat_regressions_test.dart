@@ -102,7 +102,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         expect(container.read(chatProvider).isActiveSending, isTrue);
 
-        notifier.open(firstId);
+        await notifier.open(firstId);
         expect(container.read(chatProvider).activeId, firstId);
         // The newly active thread is NOT blocked by a request that belongs to
         // another thread...
@@ -177,7 +177,7 @@ void main() {
         await notifier.send('newer');
 
         // Touch the older thread again: it must jump to the top.
-        notifier.open(firstId);
+        await notifier.open(firstId);
         await notifier.send('touched again');
 
         final state = container.read(chatProvider);

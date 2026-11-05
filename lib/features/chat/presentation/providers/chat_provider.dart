@@ -19,6 +19,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_service.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_turn_runner.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
@@ -53,6 +54,9 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Bumped for every request, so a late stream from an older request can
   /// never update or clear a newer request's bubble.
   int _requestSequence = 0;
+
+  /// Bumped for every open, so an older lazy load cannot override a newer one.
+  int _openSequence = 0;
 
   /// Per-thread generation. Bumping one thread must NOT abandon a request that
   /// belongs to a different thread.
@@ -294,15 +298,27 @@ class ChatNotifier extends Notifier<ChatState> {
     return true;
   }
 
-  /// Activates an existing thread.
+  /// Activates an existing thread, loading it from the repository when it is
+  /// not in memory yet.
   ///
   /// Allowed while a request is in flight: the reply is routed by id, so
   /// switching threads cannot misplace it. Only the active id is written; the
   /// transcripts are not re-encoded.
-  void open(String id) {
+  Future<void> open(String id) async {
     if (_disposed) return;
-    if (!state.conversations.any((c) => c.id == id)) return;
+    if (state.conversations.any((c) => c.id == id)) {
+      _clearStaleStreaming();
+      state = state.copyWith(activeId: id);
+      unawaited(_persistActiveId(id));
+      return;
+    }
+    final repository = ref.read(conversationRepositoryOrNullProvider);
+    if (repository == null) return;
+    final int sequence = ++_openSequence;
+    final Conversation? loaded = await repository.load(id);
+    if (_disposed || sequence != _openSequence || loaded == null) return;
     _clearStaleStreaming();
+    state = _repository.withConversation(state, loaded);
     state = state.copyWith(activeId: id);
     unawaited(_persistActiveId(id));
   }

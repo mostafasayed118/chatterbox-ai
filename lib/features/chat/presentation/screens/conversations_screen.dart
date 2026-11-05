@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.d
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_export.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_search.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversations_page_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/conversation_parts.dart';
@@ -306,7 +307,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           onRename: () => _rename(conversation),
           onExport: () => _export(conversation),
           onTap: () {
-            ref.read(chatProvider.notifier).open(conversation.id);
+            unawaited(ref.read(chatProvider.notifier).open(conversation.id));
             Navigator.of(context).pop();
           },
         );

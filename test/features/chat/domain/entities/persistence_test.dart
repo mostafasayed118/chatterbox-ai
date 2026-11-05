@@ -353,7 +353,7 @@ void main() {
       final secondId = c.read(chatProvider).activeId!;
       await notifier.send('second');
 
-      notifier.open(firstId);
+      await notifier.open(firstId);
       expect(c.read(chatProvider).activeId, firstId);
       expect(c.read(chatProvider).messages.first.text, 'first');
 

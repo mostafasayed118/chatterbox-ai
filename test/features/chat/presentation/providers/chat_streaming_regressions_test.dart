@@ -35,13 +35,13 @@ void main() {
         // Start a streaming request in A, then clear B (a DIFFERENT thread).
         final gate = Completer<AiReply>();
         gateway.replyGate = gate;
-        notifier.open(aId);
+        await notifier.open(aId);
         final pending = notifier.send('a-second');
         await Future<void>.delayed(Duration.zero);
 
-        notifier.open(bId);
+        await notifier.open(bId);
         notifier.clear(); // must only affect B
-        notifier.open(aId);
+        await notifier.open(aId);
 
         gate.complete(const AiReply(content: 'answer for A'));
         await pending;

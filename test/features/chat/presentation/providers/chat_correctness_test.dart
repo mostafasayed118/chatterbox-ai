@@ -170,7 +170,7 @@ void main() {
       final String firstId = container.read(chatProvider).conversations.last.id;
       final int savesBefore = store.saves;
 
-      notifier.open(firstId);
+      await notifier.open(firstId);
       await pumpEventQueue();
 
       expect(store.saves, savesBefore, reason: 'open must not saveAll');

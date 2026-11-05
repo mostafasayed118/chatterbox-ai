@@ -234,7 +234,7 @@ void main() {
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(container.read(streamingAnswerProvider)?.conversationId, firstId);
 
-      container.read(chatProvider.notifier).open(firstId);
+      await container.read(chatProvider.notifier).open(firstId);
       await tester.pump();
       expect(
         find.text('streaming text'),
@@ -304,7 +304,7 @@ void main() {
         );
 
         // Back on the owning thread: stop and spinner come back.
-        container.read(chatProvider.notifier).open(firstId);
+        await container.read(chatProvider.notifier).open(firstId);
         await tester.pump();
 
         expect(tester.widget<IconButton>(sendButton()).onPressed, isNull);

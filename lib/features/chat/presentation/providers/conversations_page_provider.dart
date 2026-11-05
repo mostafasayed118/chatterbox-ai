@@ -5,19 +5,6 @@ import 'package:chat_ai_app/features/chat/presentation/providers/conversation_re
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// The repository when boot installed Drift, or null on the prefs path.
-///
-/// The Chats screen falls back to the in-memory chat state so web and flag-off
-/// builds keep today's behavior; the paginated path activates only where the
-/// repository exists.
-final Provider<ConversationRepository?> conversationRepositoryOrNullProvider =
-    Provider<ConversationRepository?>((ref) {
-      try {
-        return ref.read(conversationRepositoryProvider);
-      } on UnimplementedError {
-        return null;
-      }
-    });
-
 /// The loaded slice of conversation headers, newest first.
 final class ConversationsPageState {
   const ConversationsPageState({

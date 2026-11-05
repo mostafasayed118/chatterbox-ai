@@ -29,7 +29,7 @@ void main() {
       expect(container.read(chatProvider).isSending, isTrue);
 
       // Clear the OTHER thread (A) while B is streaming.
-      notifier.open(aId);
+      await notifier.open(aId);
       notifier.clear();
 
       expect(

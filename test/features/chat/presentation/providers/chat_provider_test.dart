@@ -13,6 +13,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
@@ -25,6 +26,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
+import '../../../../helpers/fake_conversation_repository.dart';
 import '../../../../helpers/fake_settings_repository.dart';
 
 void main() {
@@ -542,6 +544,36 @@ void main() {
         expect(state.messages.last.errorCode, ChatErrorCode.unknown);
       },
     );
+    test('open loads a stored thread that is not in memory', () async {
+      final repository = FakeConversationRepository(0);
+      repository.stored['stored'] = const Conversation(
+        id: 'stored',
+        title: 'Stored',
+        updatedAtMs: 5,
+        messages: <Message>[
+          Message(text: 'stored question', role: MessageRole.user),
+          Message(text: 'stored answer', role: MessageRole.assistant),
+        ],
+      );
+      final container = await buildChatContainer(
+        extraOverrides: <Override>[
+          conversationRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      await container.read(chatProvider.notifier).open('stored');
+
+      final ChatState state = container.read(chatProvider);
+      expect(state.activeId, 'stored');
+      expect(
+        state.conversations.any((Conversation c) => c.id == 'stored'),
+        isTrue,
+      );
+      expect(state.messages.map((Message m) => m.text), <String>[
+        'stored question',
+        'stored answer',
+      ]);
+    });
   });
 
   group('persistence failures are visible', () {
