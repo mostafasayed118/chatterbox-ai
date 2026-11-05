@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
@@ -21,7 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_settings_repository.dart';
 
 void main() {
@@ -29,8 +31,10 @@ void main() {
 
   group('ChatNotifier', () {
     test('appends the user message and the assistant reply', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('hello');
 
@@ -39,15 +43,19 @@ void main() {
       expect(state.messages.first.role, MessageRole.user);
       expect(state.messages.first.text, 'hello');
       expect(state.messages.last.role, MessageRole.assistant);
-      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(state.messages.last.text, FakeAiGateway.defaultReplyContent);
       expect(state.isSending, isFalse);
     });
 
-    test('an AiException becomes an error message', () async {
-      final FakeAiService fake = FakeAiService(
-        error: const AiException(AiErrorType.server, 'boom'),
+    test('an AiError becomes an error message', () async {
+      final FakeAiGateway gateway = FakeAiGateway(
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'boom'),
+        ),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('hello');
 
@@ -61,8 +69,10 @@ void main() {
     });
 
     test('empty or whitespace only text is a no-op', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('');
       await container.read(chatProvider.notifier).send('   \n\t  ');
@@ -70,13 +80,15 @@ void main() {
       final ChatState state = container.read(chatProvider);
       expect(state.messages, isEmpty);
       expect(state.isSending, isFalse);
-      expect(fake.calls, isEmpty);
+      expect(gateway.requests, isEmpty);
     });
 
     test('a second send while sending is ignored', () async {
       final Completer<AiReply> gate = Completer<AiReply>();
-      final FakeAiService fake = FakeAiService(replyGate: gate);
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway(replyGate: gate);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       final ChatNotifier notifier = container.read(chatProvider.notifier);
       final Future<void> first = notifier.send('one');
@@ -88,12 +100,14 @@ void main() {
       final ChatState state = container.read(chatProvider);
       expect(state.messages.where((Message m) => m.isUser), hasLength(1));
       expect(state.messages.first.text, 'one');
-      expect(fake.calls, hasLength(1));
+      expect(gateway.requests, hasLength(1));
     });
 
     test('clear removes every message', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('hello');
       container.read(chatProvider.notifier).clear();
@@ -104,21 +118,25 @@ void main() {
     });
 
     test('retry drops the failed answer and asks the model again', () async {
-      final FakeAiService fake = FakeAiService(
-        error: const AiException(AiErrorType.server, 'boom'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'boom'),
+        ),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('hello');
       expect(container.read(chatProvider).messages.last.isError, isTrue);
 
-      fake.error = null;
+      gateway.error = null;
       await container.read(chatProvider.notifier).retry();
 
       final ChatState state = container.read(chatProvider);
-      expect(fake.calls, hasLength(2));
+      expect(gateway.requests, hasLength(2));
       expect(state.messages.last.role, MessageRole.assistant);
-      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(state.messages.last.text, FakeAiGateway.defaultReplyContent);
       expect(state.messages.last.isError, isFalse);
       expect(state.isSending, isFalse);
       expect(
@@ -129,16 +147,18 @@ void main() {
     });
 
     test('regenerate replaces a successful answer', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       await notifier.send('hello');
-      fake.reply = const AiReply(content: 'a better answer');
+      gateway.reply = const AiReply(content: 'a better answer');
       await notifier.regenerate();
 
       final ChatState state = container.read(chatProvider);
-      expect(fake.calls, hasLength(2));
+      expect(gateway.requests, hasLength(2));
       expect(
         state.messages.where((Message m) => m.isUser),
         hasLength(1),
@@ -151,30 +171,34 @@ void main() {
       );
       expect(state.messages.last.text, 'a better answer');
       expect(state.isSending, isFalse);
-      expect(fake.calls.last.history, <AiTurn>[
-        const AiTurn(role: 'user', content: 'hello'),
+      expect(gateway.requests.last.messages, <AiMessage>[
+        AiMessage.text(AiRole.user, 'hello'),
       ]);
     });
 
     test('regenerate replaces a failed answer', () async {
-      final FakeAiService fake = FakeAiService(
-        error: const AiException(AiErrorType.server, 'boom'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'boom'),
+        ),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       await notifier.send('hello');
       expect(container.read(chatProvider).messages.last.isError, isTrue);
 
-      fake.error = null;
+      gateway.error = null;
       await notifier.regenerate();
 
       final ChatState state = container.read(chatProvider);
-      expect(fake.calls, hasLength(2));
+      expect(gateway.requests, hasLength(2));
       expect(state.messages.where((Message m) => m.isUser), hasLength(1));
       expect(state.messages.last.role, MessageRole.assistant);
       expect(state.messages.last.isError, isFalse);
-      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(state.messages.last.text, FakeAiGateway.defaultReplyContent);
       expect(
         state.messages.map((Message m) => m.text),
         isNot(contains('boom')),
@@ -182,9 +206,9 @@ void main() {
     });
 
     test('edit replaces the user text and sends exactly one request', () async {
-      final FakeAiService fake = FakeAiService();
+      final FakeAiGateway gateway = FakeAiGateway();
       final ProviderContainer container = await buildChatContainer(
-        fake: fake,
+        gateway: gateway,
         extraOverrides: <Override>[
           initialChatSnapshotProvider.overrideWithValue((
             conversations: <Conversation>[
@@ -204,23 +228,23 @@ void main() {
 
       await notifier.editLastUserTurn('edited question');
 
-      expect(fake.calls, hasLength(1));
-      expect(fake.calls.single.history, <AiTurn>[
-        const AiTurn(role: 'user', content: 'edited question'),
+      expect(gateway.requests, hasLength(1));
+      expect(gateway.requests.single.messages, <AiMessage>[
+        AiMessage.text(AiRole.user, 'edited question'),
       ]);
       final ChatState state = container.read(chatProvider);
       expect(state.messages.first.role, MessageRole.user);
       expect(state.messages.first.text, 'edited question');
       expect(state.messages.where((Message m) => m.isUser), hasLength(1));
       expect(state.messages.last.role, MessageRole.assistant);
-      expect(state.messages.last.text, FakeAiService.defaultReplyContent);
+      expect(state.messages.last.text, FakeAiGateway.defaultReplyContent);
       expect(state.isSending, isFalse);
     });
 
     test(
       'edit replaces the last user turn and drops the turns after it',
       () async {
-        final FakeAiService fake = FakeAiService();
+        final FakeAiGateway gateway = FakeAiGateway();
         const Conversation seeded = Conversation(
           id: 'thread',
           title: 'first question',
@@ -233,7 +257,7 @@ void main() {
           ],
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: fake,
+          gateway: gateway,
           extraOverrides: <Override>[
             initialChatSnapshotProvider.overrideWithValue((
               conversations: <Conversation>[seeded],
@@ -246,18 +270,18 @@ void main() {
             .read(chatProvider.notifier)
             .editLastUserTurn('  edited second question  ');
 
-        expect(fake.calls, hasLength(1), reason: 'exactly one re-send');
-        expect(fake.calls.single.history, <AiTurn>[
-          const AiTurn(role: 'user', content: 'first question'),
-          const AiTurn(role: 'assistant', content: 'first answer'),
-          const AiTurn(role: 'user', content: 'edited second question'),
+        expect(gateway.requests, hasLength(1), reason: 'exactly one re-send');
+        expect(gateway.requests.single.messages, <AiMessage>[
+          AiMessage.text(AiRole.user, 'first question'),
+          AiMessage.text(AiRole.assistant, 'first answer'),
+          AiMessage.text(AiRole.user, 'edited second question'),
         ]);
         final ChatState state = container.read(chatProvider);
         expect(state.messages.map((Message m) => m.text), <String>[
           'first question',
           'first answer',
           'edited second question',
-          FakeAiService.defaultReplyContent,
+          FakeAiGateway.defaultReplyContent,
         ]);
         expect(
           state.messages.where((Message m) => m.role == MessageRole.assistant),
@@ -275,7 +299,7 @@ void main() {
       () async {
         final SharedPreferences prefs = await mockPreferences();
         await prefs.setString(SystemPromptNotifier.storageKey, 'Be brief.');
-        final FakeAiService fake = FakeAiService();
+        final FakeAiGateway gateway = FakeAiGateway();
         const Conversation seeded = Conversation(
           id: 'thread',
           title: 'first question',
@@ -286,7 +310,7 @@ void main() {
           ],
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: fake,
+          gateway: gateway,
           prefs: prefs,
           extraOverrides: <Override>[
             initialChatSnapshotProvider.overrideWithValue((
@@ -300,15 +324,15 @@ void main() {
             .read(chatProvider.notifier)
             .editLastUserTurn('rewritten question');
 
-        expect(fake.calls, hasLength(1));
-        expect(fake.calls.single.history, <AiTurn>[
-          const AiTurn(role: 'system', content: 'Be brief.'),
-          const AiTurn(role: 'user', content: 'rewritten question'),
+        expect(gateway.requests, hasLength(1));
+        expect(gateway.requests.single.messages, <AiMessage>[
+          AiMessage.text(AiRole.system, 'Be brief.'),
+          AiMessage.text(AiRole.user, 'rewritten question'),
         ]);
         final ChatState state = container.read(chatProvider);
         expect(state.messages.map((Message m) => m.text), <String>[
           'rewritten question',
-          FakeAiService.defaultReplyContent,
+          FakeAiGateway.defaultReplyContent,
         ]);
         expect(
           state.active!.title,
@@ -321,15 +345,21 @@ void main() {
 
     test('an edit while a request is in flight is refused', () async {
       final Completer<AiReply> gate = Completer<AiReply>();
-      final FakeAiService fake = FakeAiService(replyGate: gate);
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway(replyGate: gate);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       final Future<void> first = notifier.send('one');
       await pumpEventQueue();
       await notifier.editLastUserTurn('changed');
 
-      expect(fake.calls, hasLength(1), reason: 'the edit must not re-send');
+      expect(
+        gateway.requests,
+        hasLength(1),
+        reason: 'the edit must not re-send',
+      );
 
       gate.complete(const AiReply(content: 'the answer'));
       await first;
@@ -343,9 +373,9 @@ void main() {
     });
 
     test('an edit over the configured input cap is refused', () async {
-      final FakeAiService fake = FakeAiService();
+      final FakeAiGateway gateway = FakeAiGateway();
       final ProviderContainer container = await buildChatContainer(
-        fake: fake,
+        gateway: gateway,
         extraOverrides: <Override>[
           settingsRepositoryProvider.overrideWithValue(
             FakeSettingsRepository(<String, Object?>{
@@ -370,7 +400,11 @@ void main() {
 
       await container.read(chatProvider.notifier).editLastUserTurn('x' * 8001);
 
-      expect(fake.calls, isEmpty, reason: 'the capped text must not be sent');
+      expect(
+        gateway.requests,
+        isEmpty,
+        reason: 'the capped text must not be sent',
+      );
       final ChatState state = container.read(chatProvider);
       expect(state.messages.single.text, 'first question');
       expect(state.isSending, isFalse);
@@ -378,8 +412,10 @@ void main() {
 
     test('regenerate and edit are ignored while a request is active', () async {
       final Completer<AiReply> gate = Completer<AiReply>();
-      final FakeAiService fake = FakeAiService(replyGate: gate);
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway(replyGate: gate);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       final Future<void> first = notifier.send('one');
@@ -388,7 +424,7 @@ void main() {
       await notifier.editLastUserTurn('changed');
 
       expect(
-        fake.calls,
+        gateway.requests,
         hasLength(1),
         reason: 'one in-flight request only must reach the provider',
       );
@@ -405,7 +441,7 @@ void main() {
     test(
       'an empty answer with reasoning is reported as a budget problem',
       () async {
-        final FakeAiService fake = FakeAiService(
+        final FakeAiGateway gateway = FakeAiGateway(
           reply: const AiReply(
             content: '',
             reasoning: 'thinking hard',
@@ -413,7 +449,7 @@ void main() {
           ),
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: fake,
+          gateway: gateway,
         );
 
         await container.read(chatProvider.notifier).send('hello');
@@ -427,14 +463,16 @@ void main() {
     );
 
     test('an empty answer with a clean stop is not a budget failure', () async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         reply: const AiReply(
           content: '',
           reasoning: 'thinking hard',
           finishReason: 'stop',
         ),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('hello');
 
@@ -444,38 +482,44 @@ void main() {
     });
 
     test('the history keeps the prior turns in order', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('first');
       await container.read(chatProvider.notifier).send('second');
 
-      expect(fake.calls, hasLength(2));
-      expect(fake.calls.first.modelId, AiModel.defaultId);
-      expect(fake.calls.first.maxTokens, 1024);
-      expect(fake.calls.last.history, <AiTurn>[
-        const AiTurn(role: 'user', content: 'first'),
-        const AiTurn(
-          role: 'assistant',
-          content: FakeAiService.defaultReplyContent,
-        ),
-        const AiTurn(role: 'user', content: 'second'),
+      expect(gateway.requests, hasLength(2));
+      expect(gateway.requests.first.modelId, AiModel.defaultId);
+      expect(
+        gateway.requests.first.options.maxTokens,
+        const AdvancedSettings().maxTokens,
+      );
+      expect(gateway.requests.last.messages, <AiMessage>[
+        AiMessage.text(AiRole.user, 'first'),
+        AiMessage.text(AiRole.assistant, FakeAiGateway.defaultReplyContent),
+        AiMessage.text(AiRole.user, 'second'),
       ]);
     });
 
     test('error messages are not sent back to the model', () async {
-      final FakeAiService fake = FakeAiService(
-        error: const AiException(AiErrorType.server, 'boom'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'boom'),
+        ),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       await container.read(chatProvider.notifier).send('first');
-      fake.error = null;
+      gateway.error = null;
       await container.read(chatProvider.notifier).send('second');
 
-      expect(fake.calls.last.history, <AiTurn>[
-        const AiTurn(role: 'user', content: 'first'),
-        const AiTurn(role: 'user', content: 'second'),
+      expect(gateway.requests.last.messages, <AiMessage>[
+        AiMessage.text(AiRole.user, 'first'),
+        AiMessage.text(AiRole.user, 'second'),
       ]);
     });
   });
@@ -483,6 +527,7 @@ void main() {
   group('persistence failures are visible', () {
     Future<ProviderContainer> failingContainer(ConversationStore store) {
       return buildChatContainer(
+        gateway: FakeAiGateway(),
         extraOverrides: <Override>[
           conversationStoreProvider.overrideWithValue(store),
         ],
@@ -576,16 +621,15 @@ void main() {
 
   group('provider disposal', () {
     test('invalidating mid-stream clears the in-flight bubble', () async {
-      final StreamController<AiStreamEvent> source =
-          StreamController<AiStreamEvent>();
+      final StreamController<AiEvent> source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final FakeAiService fake = FakeAiService(streamController: source);
-      final container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway(streamController: source);
+      final container = await buildChatContainer(gateway: gateway);
       final notifier = container.read(chatProvider.notifier);
 
       final Future<void> pending = notifier.send('hi');
       await pumpEventQueue();
-      source.add(const AiStreamEvent(contentDelta: 'partial'));
+      source.add(const AiDelta(content: 'partial'));
       await pumpEventQueue();
       expect(container.read(streamingAnswerProvider)?.text, 'partial');
 
@@ -601,7 +645,7 @@ void main() {
       // A stale notifier must not touch state or ask the provider again.
       await notifier.send('after dispose');
       notifier.clear();
-      expect(fake.calls, hasLength(1));
+      expect(gateway.requests, hasLength(1));
       await pending;
     });
   });
