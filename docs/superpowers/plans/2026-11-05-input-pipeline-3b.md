@@ -20,8 +20,10 @@
   10/50/90% frames, with temp-file cleanup; the normalizer describes each frame
   and records `frames` provenance. `videoFrames` (1–6, default 3) is an
   Advanced setting. Web returns an unsupported error.
-- **Task 4 (OCR): pending** the Tesseract dependency and `ara`/`eng`
-  traineddata assets.
+- **Task 4 (OCR): landed in this wave** — `OcrPort` + Tesseract4Android adapter
+  with bundled `ara`/`eng` traineddata; used only after vision and the vision
+  fallback are unavailable; provenance `ocr`, empty result → typed unsupported.
+  Web keeps the port null.
 - Gates at `0037b16`: format clean **307 files**, analyze 0, full suite
   **1227/1227**, debug APK + web green.
 

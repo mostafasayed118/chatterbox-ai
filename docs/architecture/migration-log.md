@@ -230,16 +230,21 @@ Important ones. Fixed with regression tests:
   the normalizer as described frames with `frames` provenance. `videoFrames`
   (1–6, default 3) lives in Advanced settings; web keeps the port null and
   reports unsupported.
+- OCR: `OcrPort` + Tesseract4Android adapter with bundled `ara`/`eng`
+  traineddata (copied to app documents on first use), used only when the model
+  has no vision path and no vision fallback is available. Provenance is `ocr`;
+  an empty result falls through to the typed unsupported error. Web keeps the
+  port null.
 
 **Gates**
 
 | Command | Result |
 |---|---|
-| `dart format --output=none --set-exit-if-changed lib test` | clean (311 files) |
+| `dart format --output=none --set-exit-if-changed lib test` | clean (315 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1230/1230 pass |
+| `flutter test --no-pub` | 1231/1231 pass |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
 
-**Still deferred:** Arabic Tesseract OCR, paginated UI, Phase 5 cleanup.
+**Still deferred:** paginated UI, Phase 5 cleanup.
 
