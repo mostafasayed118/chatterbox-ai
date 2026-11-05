@@ -286,6 +286,9 @@ Important ones. Fixed with regression tests:
 `AiErrorKind.notConfigured` before any request, and focused tests pin the idle
 timeout, the 8 MiB response cap and the 4M-character cap.
 
-**Still deferred:** paginated conversation UI and lazy message paging.
+**Next:** the Chats list loads 30 summaries at a time from the encrypted
+repository on the Drift path and refreshes after create/rename/delete. The
+controller still loads the full list at boot, so message-level paging and
+repository-backed search remain the next slice.
 
 

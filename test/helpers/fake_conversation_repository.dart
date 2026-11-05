@@ -1,0 +1,93 @@
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
+
+/// A repository that serves [total] summaries in pages.
+class FakeConversationRepository implements ConversationRepository {
+  FakeConversationRepository(this.total);
+
+  final int total;
+  int pageCalls = 0;
+
+  List<ConversationSummary> get _all => <ConversationSummary>[
+    for (var i = 0; i < total; i++)
+      ConversationSummary(
+        id: 'c$i',
+        title: 'Thread $i',
+        updatedAtMs: total - i,
+        messageCount: 2,
+      ),
+  ];
+
+  @override
+  Future<ConversationPage> loadPage({int limit = 30, int offset = 0}) async {
+    pageCalls++;
+    final items = _all;
+    final end = (offset + limit).clamp(0, items.length);
+    final slice =
+        offset >= items.length
+            ? const <ConversationSummary>[]
+            : items.sublist(offset, end);
+    return ConversationPage(
+      items: slice,
+      total: items.length,
+      hasMore: end < items.length,
+    );
+  }
+
+  @override
+  Future<Conversation?> load(String id) async => null;
+
+  @override
+  Future<List<Conversation>> loadAll() async => const <Conversation>[];
+
+  @override
+  Future<MessagePage> loadMessages(
+    String id, {
+    int limit = 100,
+    int offset = 0,
+  }) async => const MessagePage(items: <Message>[], hasMore: false);
+
+  @override
+  Future<MessagePage> loadEarlier(
+    String id, {
+    required int beforeSeq,
+    int limit = 100,
+  }) async => const MessagePage(items: <Message>[], hasMore: false);
+
+  @override
+  Future<void> save(Conversation conversation) async {}
+
+  @override
+  Future<void> appendMessage(String conversationId, Message message) async {}
+
+  @override
+  Future<void> replaceLastAssistant(
+    String conversationId,
+    Message message,
+  ) async {}
+
+  @override
+  Future<void> delete(String id) async {}
+
+  @override
+  Future<void> clear() async {}
+
+  @override
+  Future<String?> loadActiveId() async => null;
+
+  @override
+  Future<void> saveActiveId(String? id) async {}
+
+  @override
+  Future<List<ConversationSummary>> searchTitles(
+    String query, {
+    int limit = 50,
+  }) async => const <ConversationSummary>[];
+
+  @override
+  Future<List<SearchHit>> searchMessages(
+    String query, {
+    int limit = 50,
+  }) async => const <SearchHit>[];
+}
