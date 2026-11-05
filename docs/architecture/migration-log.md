@@ -181,7 +181,10 @@ Important ones. Fixed with regression tests:
 - Sending: draft chips clear when the send starts, not after the answer.
 - Repository: conversation delete/clear removes blobs after the DB commit and
   never on a failed delete; a save that drops a message removes that blob.
-- Picker: a file with no bytes is reported instead of being silently ignored.
+- Picker: a file with no bytes is reported instead of being silently ignored;
+  `file_picker` now returns a path/XFile and the size is checked against
+  `maxAttachmentBytes` before any bytes are read, so an oversized file is shown
+  as a failed chip instead of being loaded into memory.
 - Sent bubble: a user turn lists its attachments as icon chips with a localized
   conversion provenance (described, OCR, transcript, pages); the chip stacks its
   label instead of overflowing at 320dp and a 2.0 text scale.
@@ -198,7 +201,7 @@ Important ones. Fixed with regression tests:
 |---|---|
 | `dart format --output=none --set-exit-if-changed lib test` | clean (300 files) |
 | `flutter analyze --no-pub` | 0 issues |
-| `flutter test --no-pub` | 1215/1215 pass |
+| `flutter test --no-pub` | 1216/1216 pass |
 | `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
