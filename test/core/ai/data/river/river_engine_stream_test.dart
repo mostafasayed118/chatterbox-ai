@@ -77,6 +77,45 @@ void main() {
     engine.dispose();
   });
 
+  test('keeps a delta that arrives with the finish reason', () async {
+    final engine = _engine(
+      _streaming(<String>[
+        'data: {"choices":[{"delta":{"content":"end"},"finish_reason":"stop"}]}\n\n',
+        'data: [DONE]\n\n',
+      ]),
+    );
+
+    final events = await _collect(
+      engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+    );
+
+    expect(events.whereType<AiDelta>().single.content, 'end');
+    expect(events.whereType<AiFinished>().single.finishReason, 'stop');
+    engine.dispose();
+  });
+
+  test(
+    'an error frame becomes a typed failure after the earlier deltas',
+    () async {
+      final engine = _engine(
+        _streaming(<String>[
+          'data: {"choices":[{"delta":{"content":"part"}}]}\n\n',
+          'data: {"error":{"code":"content_filter","message":"upstream died"}}\n\n',
+        ]),
+      );
+
+      final events = await _collect(
+        engine.stream(const AiRequest(modelId: 'm', messages: <AiMessage>[])),
+      );
+
+      expect(events.whereType<AiDelta>().single.content, 'part');
+      final failure = events.whereType<AiFailure>().single;
+      expect(failure.error.kind, AiErrorKind.contentFilter);
+      expect(failure.error.message, 'upstream died');
+      engine.dispose();
+    },
+  );
+
   test('emits reasoning deltas', () async {
     final engine = _engine(
       _streaming(<String>[
