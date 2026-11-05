@@ -436,6 +436,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get usageReported => 'أرقام المزوّد لآخر طلب.';
 
   @override
+  String get searchInChat => 'ابحث في المحادثة';
+
+  @override
+  String get searchInChatHint => 'ابحث في الرسائل';
+
+  @override
+  String get searchNoMatches => 'مفيش نتائج في الرسائل المحمّلة.';
+
+  @override
+  String get searchMatches => 'نتيجة';
+
+  @override
+  String get searchLoadedOnly => 'بيتم البحث في الجزء المحمّل من المحادثة بس.';
+
+  @override
   String get webSearch => 'بحث الويب';
 
   @override

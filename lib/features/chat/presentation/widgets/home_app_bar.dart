@@ -8,10 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Title, new-chat/navigation actions and the model/status row.
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, this.onPrompts});
+  const HomeAppBar({super.key, this.onPrompts, this.onSearch});
 
   /// Opens the saved-prompt library; omitted in tests that only render the bar.
   final VoidCallback? onPrompts;
+
+  /// Opens search over the loaded transcript.
+  final VoidCallback? onSearch;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 46);
@@ -36,6 +39,12 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
         ).textTheme.titleLarge!.copyWith(color: colors.onSurface),
       ),
       actions: <Widget>[
+        if (onSearch != null)
+          IconButton(
+            tooltip: l10n.searchInChat,
+            onPressed: onSearch,
+            icon: const Icon(Icons.search),
+          ),
         if (onPrompts != null)
           IconButton(
             tooltip: l10n.promptLibrary,

@@ -2,6 +2,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.d
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banner.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_search_sheet.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
@@ -67,6 +68,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: HomeAppBar(
         onPrompts:
             () => showPromptLibrarySheet(context, controller: _controller),
+        onSearch:
+            () => showChatSearchSheet(context, ref.read(chatProvider).messages),
       ),
       body: Column(
         children: <Widget>[

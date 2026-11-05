@@ -444,6 +444,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageReported => 'Reported by the provider for the last request.';
 
   @override
+  String get searchInChat => 'Search this chat';
+
+  @override
+  String get searchInChatHint => 'Search messages';
+
+  @override
+  String get searchNoMatches => 'No matches in the loaded messages.';
+
+  @override
+  String get searchMatches => 'matches';
+
+  @override
+  String get searchLoadedOnly =>
+      'Only the loaded part of the chat is searched.';
+
+  @override
   String get webSearch => 'Web search';
 
   @override

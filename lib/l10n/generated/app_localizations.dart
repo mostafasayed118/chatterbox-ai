@@ -896,6 +896,36 @@ abstract class AppLocalizations {
   /// **'Reported by the provider for the last request.'**
   String get usageReported;
 
+  /// No description provided for @searchInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this chat'**
+  String get searchInChat;
+
+  /// No description provided for @searchInChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchInChatHint;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches in the loaded messages.'**
+  String get searchNoMatches;
+
+  /// No description provided for @searchMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'matches'**
+  String get searchMatches;
+
+  /// No description provided for @searchLoadedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the loaded part of the chat is searched.'**
+  String get searchLoadedOnly;
+
   /// No description provided for @webSearch.
   ///
   /// In en, this message translates to:
