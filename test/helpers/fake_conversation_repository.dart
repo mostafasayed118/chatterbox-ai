@@ -93,11 +93,33 @@ class FakeConversationRepository implements ConversationRepository {
   Future<List<ConversationSummary>> searchTitles(
     String query, {
     int limit = 50,
-  }) async => const <ConversationSummary>[];
+  }) async {
+    final needle = query.toLowerCase();
+    return _all
+        .where(
+          (ConversationSummary s) => s.title.toLowerCase().contains(needle),
+        )
+        .take(limit)
+        .toList(growable: false);
+  }
 
   @override
-  Future<List<SearchHit>> searchMessages(
-    String query, {
-    int limit = 50,
-  }) async => const <SearchHit>[];
+  Future<List<SearchHit>> searchMessages(String query, {int limit = 50}) async {
+    final needle = query.toLowerCase();
+    final hits = <SearchHit>[];
+    for (final conversation in stored.values) {
+      for (final message in conversation.messages) {
+        if (!message.text.toLowerCase().contains(needle)) continue;
+        hits.add(
+          SearchHit(
+            conversationId: conversation.id,
+            title: conversation.title ?? '',
+            snippet: message.text,
+          ),
+        );
+        if (hits.length >= limit) return hits;
+      }
+    }
+    return hits;
+  }
 }

@@ -1,10 +1,10 @@
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The repository when boot installed Drift, or null on the prefs path.
 /// The loaded slice of conversation headers, newest first.
 final class ConversationsPageState {
   const ConversationsPageState({
@@ -119,3 +119,58 @@ ConversationSummary _summaryOf(Conversation conversation) {
     messageCount: conversation.messages.length,
   );
 }
+
+/// Title and body search through the encrypted repository.
+///
+/// Used when the Drift repository is installed, where non-active threads are
+/// summary placeholders and their bodies are not in memory. The in-memory
+/// [ConversationSearchIndex] remains the prefs/web fallback.
+final conversationSearchResultsProvider =
+    FutureProvider.family<List<Conversation>, String>((ref, query) async {
+      final repository = ref.watch(conversationRepositoryOrNullProvider);
+      final needle = query.trim();
+      if (repository == null || needle.isEmpty) {
+        return const <Conversation>[];
+      }
+
+      final byId = <String, Conversation>{
+        for (final conversation in ref.watch(
+          chatProvider.select((state) => state.conversations),
+        ))
+          conversation.id: conversation,
+      };
+      final titles = await repository.searchTitles(needle, limit: 50);
+      final hits = await repository.searchMessages(needle, limit: 50);
+
+      final seen = <String>{};
+      final results = <Conversation>[];
+      for (final summary in titles) {
+        if (!seen.add(summary.id)) continue;
+        results.add(
+          byId[summary.id] ??
+              Conversation(
+                id: summary.id,
+                title: summary.title.isEmpty ? null : summary.title,
+                updatedAtMs: summary.updatedAtMs,
+                messages: const <Message>[],
+              ),
+        );
+      }
+      for (final hit in hits) {
+        if (!seen.add(hit.conversationId)) continue;
+        results.add(
+          byId[hit.conversationId] ??
+              Conversation(
+                id: hit.conversationId,
+                title: hit.title.isEmpty ? null : hit.title,
+                updatedAtMs: 0,
+                messages: const <Message>[],
+              ),
+        );
+      }
+      results.sort(
+        (Conversation a, Conversation b) =>
+            b.updatedAtMs.compareTo(a.updatedAtMs),
+      );
+      return results;
+    });

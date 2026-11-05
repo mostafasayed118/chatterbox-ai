@@ -94,12 +94,12 @@ class ConversationService {
     return ChatState(conversations: saved, activeId: activeId);
   }
 
-  /// Adds [conversation] at the front and activates it. Never drops an older
+  /// Adds or replaces [conversation] and activates it. Never drops an older
   /// thread to make room.
   ChatState withConversation(ChatState state, Conversation conversation) {
     final conversations = sorted(<Conversation>[
       conversation,
-      ...state.conversations,
+      ...state.conversations.where((c) => c.id != conversation.id),
     ]);
     return ChatState(
       conversations: conversations,
@@ -247,6 +247,17 @@ class ConversationService {
   /// when the durable write failed.
   Future<bool> persistAsync(ChatSnapshot Function() read) =>
       _writer.persistAsync(read);
+
+  /// Writes only the hydrated conversations, leaving placeholders untouched.
+  Future<bool> persistHydrated(ChatSnapshot Function() read) =>
+      _writer.persistHydrated(read);
+
+  /// Deletes one persisted thread while flushing the pending hydrated writes.
+  Future<bool> deletePersisted(String id, ChatSnapshot Function() read) =>
+      _writer.deletePersisted(id, read);
+
+  /// Whether the store can write a subset without treating omissions as deletes.
+  bool get supportsPartialWrites => _store is PartialConversationStore;
 
   /// Registers the writer's one-shot failure notification.
   void setWriteFailureListener(void Function()? listener) {

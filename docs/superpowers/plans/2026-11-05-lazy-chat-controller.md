@@ -81,15 +81,15 @@ Insert one matching conversation older than `_searchWindow` (create `window + 1`
   `Future<void> ChatNotifier.open(String id)`, and placeholders with empty messages.
 - Consumes: `ConversationRepository.loadMessages(id)` and `loadPage`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Seed a repository with 3 threads of 2 messages; build a container whose snapshot contains the summaries only. Assert: `state.conversations` has 3 ids, every `messages` is empty, the active id is set, and `await open('c2')` loads exactly its 2 messages while the other two stay empty.
-- [ ] **Step 2: Run → FAIL (snapshot still carries messages / open is sync).**
-- [ ] **Step 3: Implement the summary snapshot and lazy open**
+- [x] **Step 2: Run → FAIL (snapshot still carries messages / open is sync).**
+- [x] **Step 3: Implement the summary snapshot and lazy open**
 
 Boot reads `loadPage` + `loadActiveId` and builds placeholders. `open` awaits `loadMessages` when the id is not hydrated, replaces that placeholder, and is a no-op when already hydrated. Keep `newConversation` and `send` hydration-aware: sending on a placeholder hydrates first. Callers may fire-and-forget `open`.
-- [ ] **Step 4: Run the new test + existing chat provider/persistence tests → PASS.**
-- [ ] **Step 5: Commit** `feat(chat): load a conversation's messages when it opens`
+- [x] **Step 4: Run the new test + existing chat provider/persistence tests → PASS.**
+- [x] **Step 5: Commit** `feat(chat): load a conversation's messages when it opens`
 
 ### Task 4: Persist only hydrated threads
 
@@ -104,15 +104,15 @@ Boot reads `loadPage` + `loadActiveId` and builds placeholders. `open` awaits `l
   `conversations` are the hydrated ones only; the bridge already diffs ids.
 - Consumes: `_hydratedIds` from Task 3.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Seed two stored threads with messages; boot summaries-only; open `c1` and send a turn; assert the repository's `c2` still has both original messages and `c1` gained the answer. Also rename `c2` via the title-only repository call and assert its messages survive.
-- [ ] **Step 2: Run → FAIL (persistence writes the placeholder and empties `c2`).**
-- [ ] **Step 3: Filter the snapshot**
+- [x] **Step 2: Run → FAIL (persistence writes the placeholder and empties `c2`).**
+- [x] **Step 3: Filter the snapshot**
 
 Before `persistAsync`/`saveActiveId`, keep only conversations in `_hydratedIds`; the repository bridge's id diff must not treat an omitted placeholder as a delete. Delete/clear keep passing the affected ids explicitly.
-- [ ] **Step 4: Run the lazy persistence test + full suite → PASS.**
-- [ ] **Step 5: Commit** `fix(chat): never overwrite an unloaded thread`
+- [x] **Step 4: Run the lazy persistence test + full suite → PASS.**
+- [x] **Step 5: Commit** `fix(chat): never overwrite an unloaded thread`
 
 ### Task 5: Repository-backed export and search
 
@@ -124,15 +124,15 @@ Before `persistAsync`/`saveActiveId`, keep only conversations in `_hydratedIds`;
 **Interfaces:**
 - Consumes: `ConversationRepository.load(id)`, `searchTitles`, `searchMessages`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 (a) Export a conversation not hydrated in state → the clipboard receives its stored messages. (b) Search a body term present only in an old stored thread → its title appears.
-- [ ] **Step 2: Run → FAIL (export uses the empty placeholder; search misses it).**
-- [ ] **Step 3: Implement**
+- [x] **Step 2: Run → FAIL (export uses the empty placeholder; search misses it).**
+- [x] **Step 3: Implement**
 
 Export: when the repository is installed and the state copy has empty messages, `await load(id)` before building the Markdown. Search: debounce into a small `AsyncNotifier` that merges `searchTitles` + `searchMessages`; keep `ConversationSearchIndex` as the prefs/web fallback. Do not change the 200 ms debounce or the empty-state copy.
-- [ ] **Step 4: Run the new tests + conversation search/rename/export tests → PASS.**
-- [ ] **Step 5: Commit** `feat(chat): export and search threads from the repository`
+- [x] **Step 4: Run the new tests + conversation search/rename/export tests → PASS.**
+- [x] **Step 5: Commit** `feat(chat): export and search threads from the repository`
 
 ### Task 6: Page older messages into the open thread
 

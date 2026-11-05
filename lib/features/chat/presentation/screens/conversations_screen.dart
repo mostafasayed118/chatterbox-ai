@@ -114,8 +114,26 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
 
   Future<void> _export(Conversation conversation) async {
     final l10n = AppLocalizations.of(context);
+    Conversation full = conversation;
+    if (conversation.messages.isEmpty) {
+      // A paginated row may be a summary placeholder; load its transcript
+      // before exporting instead of copying an empty file.
+      try {
+        full =
+            await ref
+                .read(conversationRepositoryOrNullProvider)
+                ?.load(conversation.id) ??
+            conversation;
+      } on Object {
+        if (!mounted) return;
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l10n.copyFailed)));
+        return;
+      }
+    }
     final String markdown = conversationToMarkdown(
-      conversation,
+      full,
       fallbackTitle: l10n.conversationUntitled,
     );
     // A throwing platform implementation must not surface as an unhandled
@@ -168,12 +186,12 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
     final alwaysUse24HourFormat = MediaQuery.alwaysUse24HourFormatOf(context);
     final filtered = _searchIndex.filter(conversations, _debouncedQuery);
     final hasQuery = _query.trim().isNotEmpty;
-    // Search still runs over the in-memory transcripts so title/body matching
-    // is unchanged; the default list is the paginated repository view.
+    // The Drift path searches the encrypted repository because unopened
+    // threads are summary placeholders; prefs/web keep the in-memory index.
     final searching = _debouncedQuery.trim().isNotEmpty;
     final repository = ref.watch(conversationRepositoryOrNullProvider);
     final Widget listBody;
-    if (searching) {
+    if (searching && repository == null) {
       listBody =
           filtered.isEmpty
               ? _ConversationsEmptyState(
@@ -186,6 +204,34 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
                 locale: locale,
                 alwaysUse24HourFormat: alwaysUse24HourFormat,
               );
+    } else if (searching) {
+      final results = ref.watch(
+        conversationSearchResultsProvider(_debouncedQuery),
+      );
+      listBody = results.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error:
+            (Object error, StackTrace stackTrace) => _PageError(
+              onRetry:
+                  () => ref.invalidate(
+                    conversationSearchResultsProvider(_debouncedQuery),
+                  ),
+            ),
+        data: (List<Conversation> rows) {
+          if (rows.isEmpty) {
+            return _ConversationsEmptyState(
+              hasQuery: true,
+              onNewChat: _startNewChat,
+            );
+          }
+          return _conversationList(
+            rows,
+            isActive: activeId,
+            locale: locale,
+            alwaysUse24HourFormat: alwaysUse24HourFormat,
+          );
+        },
+      );
     } else if (repository == null) {
       // Web and prefs builds have no paginated repository; keep the list
       // synchronous so opening Chats never waits on an async provider.

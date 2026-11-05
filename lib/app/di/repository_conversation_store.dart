@@ -9,7 +9,8 @@ import 'package:flutter/foundation.dart';
 /// with that list, so this bridge is a write-through cache over the paginated
 /// repository. It is the Phase 2 safety net; the Phase 4 controller uses the
 /// repository directly.
-final class RepositoryConversationStore implements ConversationStore {
+final class RepositoryConversationStore
+    implements ConversationStore, PartialConversationStore {
   RepositoryConversationStore(
     this._repository, {
     required List<Conversation> initialConversations,
@@ -64,6 +65,46 @@ final class RepositoryConversationStore implements ConversationStore {
         a.title == b.title &&
         a.updatedAtMs == b.updatedAtMs &&
         listEquals(a.messages, b.messages);
+  }
+
+  @override
+  Future<bool> saveHydrated(List<Conversation> conversations) async {
+    try {
+      final previous = <String, Conversation>{
+        for (final conversation in _cache) conversation.id: conversation,
+      };
+      for (final conversation in conversations) {
+        final Conversation? old = previous[conversation.id];
+        if (old != null && _sameConversation(old, conversation)) continue;
+        await _repository.save(conversation);
+        _upsertCache(conversation);
+      }
+      return true;
+    } on StorageFailure {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> deletePersisted(String id) async {
+    try {
+      await _repository.delete(id);
+      _cache.removeWhere((Conversation conversation) => conversation.id == id);
+      return true;
+    } on StorageFailure {
+      return false;
+    }
+  }
+
+  void _upsertCache(Conversation conversation) {
+    final int index = _cache.indexWhere(
+      (Conversation cached) => cached.id == conversation.id,
+    );
+    if (index == -1) {
+      _cache.add(conversation);
+    } else {
+      _cache[index] = conversation;
+    }
   }
 
   @override

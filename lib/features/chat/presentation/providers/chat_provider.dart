@@ -58,6 +58,10 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Bumped for every open, so an older lazy load cannot override a newer one.
   int _openSequence = 0;
 
+  /// Ids whose transcripts are in memory. Everything else is a summary
+  /// placeholder until [open] or [send] hydrates it.
+  late final Set<String> _hydratedIds;
+
   /// Per-thread generation. Bumping one thread must NOT abandon a request that
   /// belongs to a different thread.
   int _generationOf(String conversationId) => _generations[conversationId] ?? 0;
@@ -77,9 +81,43 @@ class ChatNotifier extends Notifier<ChatState> {
     _streamingAnswers = ref.read(streamingAnswerProvider.notifier);
     ref.onDispose(_disposeActiveStream);
     final snapshot = ref.read(initialChatSnapshotProvider);
-    return snapshot == null
-        ? _repository.loadInitialState()
-        : _repository.stateFromSnapshot(snapshot);
+    final ChatState initial;
+    if (snapshot == null) {
+      initial = _repository.loadInitialState();
+      _hydratedIds = <String>{
+        for (final conversation in initial.conversations) conversation.id,
+      };
+      return initial;
+    }
+    initial = _repository.stateFromSnapshot(snapshot);
+    _hydratedIds = ref
+        .read(initialHydratedConversationIdsProvider)
+        .intersection(<String>{
+          for (final conversation in initial.conversations) conversation.id,
+        });
+    if (snapshot.conversations.isEmpty) {
+      // stateFromSnapshot started a fresh thread; it has no stored transcript
+      // to load, so it is already hydrated.
+      _hydratedIds.add(initial.activeId!);
+    }
+    return initial;
+  }
+
+  /// Conversations whose transcripts are in memory.
+  List<Conversation> _hydratedConversations() => <Conversation>[
+    for (final conversation in state.conversations)
+      if (_hydratedIds.contains(conversation.id)) conversation,
+  ];
+
+  /// Loads [id]'s transcript and replaces its summary placeholder.
+  Future<bool> _hydrate(String id) async {
+    final repository = ref.read(conversationRepositoryOrNullProvider);
+    if (repository == null) return false;
+    final Conversation? loaded = await repository.load(id);
+    if (_disposed || loaded == null) return false;
+    _hydratedIds.add(id);
+    state = _repository.withConversation(state, loaded);
+    return true;
   }
 
   /// Sends [text] to the model and appends the outcome.
@@ -94,6 +132,11 @@ class ChatNotifier extends Notifier<ChatState> {
     if (trimmed.isEmpty) return;
     final settings = await ref.read(advancedSettingsProvider.future);
     if (trimmed.length > settings.maxInputChars) return;
+    final String? activeId = state.activeId;
+    if (activeId != null && !_hydratedIds.contains(activeId)) {
+      await _hydrate(activeId);
+      if (_disposed) return;
+    }
     await _beginTurn(
       <Message>[
         ...state.messages,
@@ -290,10 +333,9 @@ class ChatNotifier extends Notifier<ChatState> {
     _clearStaleStreaming();
     // The sending id is kept so a request in the old thread still reports as
     // "sending" globally and cannot be double-submitted.
-    state = _repository.withConversation(
-      state,
-      _repository.freshConversation(),
-    );
+    final Conversation fresh = _repository.freshConversation();
+    _hydratedIds.add(fresh.id);
+    state = _repository.withConversation(state, fresh);
     _persist();
     return true;
   }
@@ -306,7 +348,8 @@ class ChatNotifier extends Notifier<ChatState> {
   /// transcripts are not re-encoded.
   Future<void> open(String id) async {
     if (_disposed) return;
-    if (state.conversations.any((c) => c.id == id)) {
+    final bool inMemory = state.conversations.any((c) => c.id == id);
+    if (inMemory && _hydratedIds.contains(id)) {
       _clearStaleStreaming();
       state = state.copyWith(activeId: id);
       unawaited(_persistActiveId(id));
@@ -317,6 +360,7 @@ class ChatNotifier extends Notifier<ChatState> {
     final int sequence = ++_openSequence;
     final Conversation? loaded = await repository.load(id);
     if (_disposed || sequence != _openSequence || loaded == null) return;
+    _hydratedIds.add(id);
     _clearStaleStreaming();
     state = _repository.withConversation(state, loaded);
     state = state.copyWith(activeId: id);
@@ -337,8 +381,27 @@ class ChatNotifier extends Notifier<ChatState> {
     // Deleting the thread that owns the request releases the slot; otherwise a
     // deleted thread would keep the app locked in "sending" forever.
     final bool ownedSlot = state.sendingConversationId == id;
+    _hydratedIds.remove(id);
     state = _repository.withoutConversation(state, id);
     if (ownedSlot) state = state.copyWith(clearSending: true);
+    if (_repository.supportsPartialWrites) {
+      final fallback = (
+        conversations: _hydratedConversations(),
+        activeId: state.activeId,
+      );
+      return ChatWrite(
+        _repository.deletePersisted(
+          id,
+          () =>
+              _disposed
+                  ? fallback
+                  : (
+                    conversations: _hydratedConversations(),
+                    activeId: state.activeId,
+                  ),
+        ),
+      );
+    }
     return ChatWrite(_persistAsync());
   }
 
@@ -354,12 +417,18 @@ class ChatNotifier extends Notifier<ChatState> {
     if (trimmed.isEmpty || !_repository.contains(state, id)) {
       return ChatWrite(Future<bool>.value(false));
     }
-    final previous = state;
-    state = _repository.renameConversation(state, id, trimmed);
-    if (identical(state, previous)) {
-      return ChatWrite(Future<bool>.value(true));
+    return ChatWrite(_renamePersisted(id, trimmed));
+  }
+
+  Future<bool> _renamePersisted(String id, String title) async {
+    if (!_hydratedIds.contains(id)) {
+      final bool hydrated = await _hydrate(id);
+      if (!hydrated || _disposed) return false;
     }
-    return ChatWrite(_persistAsync());
+    final previous = state;
+    state = _repository.renameConversation(state, id, title);
+    if (identical(state, previous)) return true;
+    return _persistAsync();
   }
 
   /// Removes every saved thread and starts over.
@@ -373,6 +442,9 @@ class ChatNotifier extends Notifier<ChatState> {
     _generations.clear();
     ref.read(streamingAnswerProvider.notifier).clear();
     state = _repository.restarted();
+    _hydratedIds
+      ..clear()
+      ..add(state.activeId!);
     final snapshot = (
       conversations: state.conversations,
       activeId: state.activeId,
@@ -629,10 +701,11 @@ class ChatNotifier extends Notifier<ChatState> {
   /// Writes the current state and reports whether the write succeeded.
   Future<bool> _persistAsync() {
     if (_disposed) return Future<bool>.value(true);
+    final bool partial = _repository.supportsPartialWrites;
     // Captured now so a queued follow-up after disposal cannot read a dead
     // notifier. While alive, the writer re-reads the live state as before.
     final fallback = (
-      conversations: state.conversations,
+      conversations: partial ? _hydratedConversations() : state.conversations,
       activeId: state.activeId,
     );
     return _persistSnapshot(fallback);
@@ -643,6 +716,17 @@ class ChatNotifier extends Notifier<ChatState> {
   ) {
     // The writer's listener reports a failed coalesced write exactly once;
     // reading a generation here would collapse two fast failures into one.
+    if (_repository.supportsPartialWrites) {
+      return _repository.persistHydrated(
+        () =>
+            _disposed
+                ? fallback
+                : (
+                  conversations: _hydratedConversations(),
+                  activeId: state.activeId,
+                ),
+      );
+    }
     return _repository.persistAsync(
       () =>
           _disposed

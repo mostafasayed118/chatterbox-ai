@@ -24,6 +24,7 @@ import 'package:chat_ai_app/features/chat/data/datasources/memory_conversation_s
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
@@ -169,8 +170,42 @@ Future<BootstrapResult> bootstrapApp({
         cipher: fieldCipher,
         blobs: createAttachmentBlobStore(fieldCipher),
       );
-      final conversations = await repository.loadAll();
-      final activeId = await repository.loadActiveId();
+      // Boot carries headers only; the active thread is the one transcript
+      // loaded eagerly. Opening another thread hydrates it on demand.
+      final List<ConversationSummary> summaries = <ConversationSummary>[];
+      var offset = 0;
+      while (true) {
+        final ConversationPage page = await repository.loadPage(
+          limit: 500,
+          offset: offset,
+        );
+        summaries.addAll(page.items);
+        if (!page.hasMore) break;
+        offset += page.items.length;
+      }
+      final String? savedActiveId = await repository.loadActiveId();
+      final String? activeId =
+          savedActiveId != null &&
+                  summaries.any(
+                    (ConversationSummary summary) =>
+                        summary.id == savedActiveId,
+                  )
+              ? savedActiveId
+              : (summaries.isEmpty ? null : summaries.first.id);
+      final Conversation? activeConversation =
+          activeId == null ? null : await repository.load(activeId);
+      final List<Conversation> conversations = <Conversation>[
+        for (final ConversationSummary summary in summaries)
+          if (summary.id == activeId && activeConversation != null)
+            activeConversation
+          else
+            Conversation(
+              id: summary.id,
+              title: summary.title.isEmpty ? null : summary.title,
+              updatedAtMs: summary.updatedAtMs,
+              messages: const <Message>[],
+            ),
+      ];
       conversationRepository = repository;
       snapshot = (conversations: conversations, activeId: activeId);
       chatStore = RepositoryConversationStore(

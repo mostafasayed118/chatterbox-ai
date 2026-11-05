@@ -74,6 +74,10 @@ class BootstrapResult {
     ),
     conversationCipherProvider.overrideWithValue(conversationCipher),
     initialChatSnapshotProvider.overrideWithValue(initialChatSnapshot),
+    if (conversationRepository != null)
+      initialHydratedConversationIdsProvider.overrideWithValue(<String>{
+        if (initialChatSnapshot.activeId != null) initialChatSnapshot.activeId!,
+      }),
     keyStoreProvider.overrideWithValue(keyStore),
     keyPreferencesProvider.overrideWithValue(KeyPreferences(preferences)),
     initialApiKeyProvider.overrideWithValue(initialApiKey),

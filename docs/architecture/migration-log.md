@@ -287,8 +287,11 @@ Important ones. Fixed with regression tests:
 timeout, the 8 MiB response cap and the 4M-character cap.
 
 **Next:** the Chats list loads 30 summaries at a time from the encrypted
-repository on the Drift path and refreshes after create/rename/delete. The
-controller still loads the full list at boot, so message-level paging and
-repository-backed search remain the next slice.
+repository on the Drift path and refreshes after create/rename/delete. Boot
+now carries summaries plus only the active transcript; opening a thread hydrates
+it, persistence writes hydrated threads only, rename hydrates before writing,
+and delete is explicit. Search and export use the repository, so unopened
+threads stay searchable/exportable without being held in memory. Message-level
+paging remains the last slice.
 
 

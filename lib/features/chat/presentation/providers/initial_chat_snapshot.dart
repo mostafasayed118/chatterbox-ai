@@ -11,3 +11,16 @@ typedef InitialChatSnapshot = HydratedConversations;
 final initialChatSnapshotProvider = Provider<InitialChatSnapshot?>(
   (ref) => null,
 );
+
+/// Ids whose transcripts are already in the boot snapshot.
+///
+/// Defaults to every snapshot thread, so prefs/web and tests keep the full
+/// behavior. Boot on the Drift path overrides it with just the active thread;
+/// the rest are summary placeholders until opened.
+final initialHydratedConversationIdsProvider = Provider<Set<String>>((ref) {
+  final snapshot = ref.watch(initialChatSnapshotProvider);
+  if (snapshot == null) return const <String>{};
+  return <String>{
+    for (final conversation in snapshot.conversations) conversation.id,
+  };
+});

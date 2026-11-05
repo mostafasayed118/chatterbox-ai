@@ -67,6 +67,20 @@ abstract interface class ConversationStore {
   Future<bool> migrateToEncrypted();
 }
 
+/// A store that can write the loaded threads without replacing the rest.
+///
+/// The lazy chat controller keeps only summaries for unopened threads; a full
+/// [ConversationStore.saveAll] would treat those omissions as deletes. This
+/// side interface writes exactly the hydrated conversations and deletes only
+/// ids the caller names.
+abstract interface class PartialConversationStore {
+  /// Writes [conversations] and leaves every omitted thread untouched.
+  Future<bool> saveHydrated(List<Conversation> conversations);
+
+  /// Deletes one persisted thread.
+  Future<bool> deletePersisted(String id);
+}
+
 /// A decoded chat history, ready to seed the first state before the frame runs.
 typedef HydratedConversations =
     ({List<Conversation> conversations, String? activeId});
