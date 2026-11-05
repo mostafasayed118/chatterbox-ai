@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
@@ -19,12 +20,16 @@ void main() {
   testWidgets('renders markdown instead of showing the raw markers', (
     tester,
   ) async {
-    final fake = FakeAiService(
+    final gateway = FakeAiGateway(
       reply: const AiReply(
         content: '## Heading\n\nSome **bold** text and a list:\n\n- one\n- two',
       ),
     );
-    await pumpHomeScreen(tester, fake);
+    await pumpHomeScreen(
+      tester,
+      FakeAiService(models: FakeAiService.widgetModels),
+      gateway: gateway,
+    );
     await sendMessage(tester, 'give me markdown');
     await settle(tester);
 
@@ -37,10 +42,14 @@ void main() {
   });
 
   testWidgets('a fenced code block gets its own decoration', (tester) async {
-    final fake = FakeAiService(
+    final gateway = FakeAiGateway(
       reply: const AiReply(content: 'Try this:\n\n```dart\nfinal x = 1;\n```'),
     );
-    await pumpHomeScreen(tester, fake);
+    await pumpHomeScreen(
+      tester,
+      FakeAiService(models: FakeAiService.widgetModels),
+      gateway: gateway,
+    );
     await sendMessage(tester, 'show code');
     await settle(tester);
 
@@ -78,11 +87,10 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final fake = FakeAiService(
-      models: FakeAiService.widgetModels,
+    final gateway = FakeAiGateway(
       reply: const AiReply(content: 'جرب ده:\n\n```dart\nfinal x = 1;\n```'),
     );
-    final container = await buildChatContainer(fake: fake);
+    final container = await buildChatContainer(gateway: gateway);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -116,8 +124,12 @@ void main() {
   });
 
   testWidgets('user messages stay plain text', (tester) async {
-    final fake = FakeAiService();
-    await pumpHomeScreen(tester, fake);
+    final FakeAiGateway gateway = FakeAiGateway();
+    await pumpHomeScreen(
+      tester,
+      FakeAiService(models: FakeAiService.widgetModels),
+      gateway: gateway,
+    );
     await sendMessage(tester, '**not bold**');
     await settle(tester);
 

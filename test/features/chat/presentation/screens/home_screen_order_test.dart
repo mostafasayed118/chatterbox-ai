@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 
@@ -8,10 +9,14 @@ void main() {
     testWidgets('renders the newest message below the older ones', (
       tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
+      );
 
       await sendMessage(tester, 'first');
       await settle(tester);

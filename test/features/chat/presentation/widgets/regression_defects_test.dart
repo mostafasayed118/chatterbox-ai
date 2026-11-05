@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_ai_service.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
@@ -22,17 +24,21 @@ void main() {
       'submitting while a request is in flight keeps the typed text',
       (WidgetTester tester) async {
         final Completer<AiReply> gate = Completer<AiReply>();
-        final FakeAiService fake = FakeAiService(
+        final FakeAiGateway gateway = FakeAiGateway(
           models: FakeAiService.widgetModels,
           replyGate: gate,
         );
-        await pumpHomeScreen(tester, fake);
+        await pumpHomeScreen(
+          tester,
+          FakeAiService(models: FakeAiService.widgetModels),
+          gateway: gateway,
+        );
 
         await tester.enterText(find.byType(TextField), 'first');
         await tester.pump();
         await tester.tap(find.byIcon(Icons.send));
         await tester.pump();
-        expect(fake.calls, hasLength(1));
+        expect(gateway.requests, hasLength(1));
 
         // The user types a second message and submits it from the keyboard
         // while the first request is still in flight.
@@ -48,7 +54,7 @@ void main() {
         );
         expect(field.controller?.text, 'second');
         // And it must not have produced a second request.
-        expect(fake.calls, hasLength(1));
+        expect(gateway.requests, hasLength(1));
 
         gate.complete(const AiReply(content: 'done'));
         await tester.pump();
@@ -60,11 +66,17 @@ void main() {
     testWidgets('a stale error bubble does not offer a Retry button', (
       WidgetTester tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.server, 'boom'),
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'boom'),
+        ),
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
+      );
 
       await sendMessage(tester, 'first');
       await settle(tester);
@@ -73,7 +85,7 @@ void main() {
 
       // A later turn succeeds, so the error bubble is no longer the last
       // message and must not be able to delete the newer answer.
-      fake.error = null;
+      gateway.error = null;
       await sendMessage(tester, 'second');
       await settle(tester);
 
@@ -82,8 +94,10 @@ void main() {
     });
 
     test('retry removes only the last assistant turn', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
 
       final ChatNotifier notifier = container.read(chatProvider.notifier);
       await notifier.send('first');
@@ -97,18 +111,24 @@ void main() {
       expect(state.messages.first.role, MessageRole.user);
       expect(state.messages.first.text, 'first');
       expect(state.messages.last.role, MessageRole.assistant);
-      expect(fake.calls, hasLength(2));
+      expect(gateway.requests, hasLength(2));
     });
   });
 
   group('feedback: error actions', () {
     testWidgets('a missing key offers Settings beside Retry, without side '
         'effects', (WidgetTester tester) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.notConfigured, 'no key'),
+        error: const AiErrorException(
+          AiError(AiErrorKind.notConfigured, message: 'no key'),
+        ),
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
+      );
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -136,17 +156,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(enL10n.errorNotConfigured), findsOneWidget);
       expect(find.text(enL10n.retry), findsOneWidget);
-      expect(fake.calls, hasLength(1));
+      expect(gateway.requests, hasLength(1));
     });
 
     testWidgets('a rejected key also offers Settings', (
       WidgetTester tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.unauthorized, 'rejected'),
+        error: const AiErrorException(
+          AiError(AiErrorKind.unauthorized, message: 'rejected'),
+        ),
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
+      );
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -158,11 +184,17 @@ void main() {
     testWidgets('a network failure keeps only Retry', (
       WidgetTester tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.network, 'offline'),
+        error: const AiErrorException(
+          AiError(AiErrorKind.network, message: 'offline'),
+        ),
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(
+        tester,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
+      );
 
       await sendMessage(tester, 'hello');
       await settle(tester);
@@ -179,13 +211,16 @@ void main() {
     testWidgets('the error actions hold at 320dp and a 2.0 text scale', (
       WidgetTester tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.unauthorized, 'rejected'),
+        error: const AiErrorException(
+          AiError(AiErrorKind.unauthorized, message: 'rejected'),
+        ),
       );
       await pumpHomeScreen(
         tester,
-        fake,
+        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: gateway,
         size: const Size(320, 640),
         textScaler: 2,
       );
