@@ -116,7 +116,9 @@ jobs:
         run: flutter pub get
 
       - name: Build debug App Bundle
-        run: flutter build appbundle --debug --no-pub
+        # One ABI keeps the runner disk below its limit; the artifact path and
+        # Gradle/Play packaging pipeline are still exercised.
+        run: flutter build appbundle --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug AAB
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

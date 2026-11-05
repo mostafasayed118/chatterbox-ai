@@ -36,6 +36,12 @@ dependencies:
   fc_native_video_thumbnail: ^4.0.0
   video_player: ^2.14.1
   flutter_tesseract_ocr: ^0.4.31
+
+# 2.12.x migrated AVFactory to Swift and fails on Xcode 16.4 with
+# "extra argument 'isolation'"; 2.11.1 is the ObjC implementation that builds.
+dependency_overrides:
+  video_player_avfoundation: 2.11.1
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
