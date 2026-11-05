@@ -115,6 +115,7 @@ class FakeConversationRepository implements ConversationRepository {
             conversationId: conversation.id,
             title: conversation.title ?? '',
             snippet: message.text,
+            updatedAtMs: conversation.updatedAtMs,
           ),
         );
         if (hits.length >= limit) return hits;

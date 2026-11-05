@@ -163,7 +163,7 @@ final conversationSearchResultsProvider =
               Conversation(
                 id: hit.conversationId,
                 title: hit.title.isEmpty ? null : hit.title,
-                updatedAtMs: 0,
+                updatedAtMs: hit.updatedAtMs,
                 messages: const <Message>[],
               ),
         );

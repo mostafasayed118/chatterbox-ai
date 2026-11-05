@@ -50,11 +50,13 @@ final class SearchHit {
     required this.conversationId,
     required this.title,
     required this.snippet,
+    this.updatedAtMs = 0,
   });
 
   final String conversationId;
   final String title;
   final String snippet;
+  final int updatedAtMs;
 }
 
 /// A typed storage failure surfaced to the UI.

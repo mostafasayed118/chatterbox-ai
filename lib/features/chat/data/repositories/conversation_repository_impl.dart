@@ -432,6 +432,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
             conversationId: conversation.id,
             title: _mapper.decryptTitle(conversation),
             snippet: _snippet(text, index, needle.length),
+            updatedAtMs: conversation.updatedAt,
           ),
         );
         if (hits.length >= limit) return hits;

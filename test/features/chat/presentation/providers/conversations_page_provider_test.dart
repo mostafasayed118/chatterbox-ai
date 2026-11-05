@@ -1,3 +1,5 @@
+import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_repository_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversations_page_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -40,6 +42,40 @@ void main() {
       expect(page.items, hasLength(1));
       expect(page.hasMore, isFalse);
       expect(page.total, 1);
+    },
+  );
+
+  test(
+    'body-only hits stay newest-first without an in-memory summary',
+    () async {
+      final repository = FakeConversationRepository(0);
+      repository.stored['old'] = const Conversation(
+        id: 'old',
+        title: 'Old',
+        updatedAtMs: 1,
+        messages: <Message>[
+          Message(text: 'needle old', role: MessageRole.user),
+        ],
+      );
+      repository.stored['new'] = const Conversation(
+        id: 'new',
+        title: 'New',
+        updatedAtMs: 9,
+        messages: <Message>[
+          Message(text: 'needle new', role: MessageRole.user),
+        ],
+      );
+      final container = await buildChatContainer(
+        extraOverrides: <Override>[
+          conversationRepositoryProvider.overrideWithValue(repository),
+        ],
+      );
+
+      final results = await container.read(
+        conversationSearchResultsProvider('needle').future,
+      );
+
+      expect(results.map((Conversation c) => c.id), <String>['new', 'old']);
     },
   );
 }
