@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_ai_service.dart';
+import 'fake_ai_gateway.dart';
 import 'l10n.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
@@ -23,6 +24,7 @@ Future<SharedPreferences> pumpHomeScreen(
   FakeAiService fake, {
   Size size = const Size(1000, 1200),
   double textScaler = 1,
+  FakeAiGateway? gateway,
   List<Override> extraOverrides = const <Override>[],
 }) async {
   // The default 800x600 test surface is shorter than any phone, and the
@@ -42,6 +44,7 @@ Future<SharedPreferences> pumpHomeScreen(
           PrefsConversationStore(prefs),
         ),
         aiServiceProvider.overrideWithValue(fake),
+        if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
         ...extraOverrides,
       ],
       child: MaterialApp(

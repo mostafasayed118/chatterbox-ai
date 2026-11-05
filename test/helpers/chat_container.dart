@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_ai_service.dart';
+import 'fake_ai_gateway.dart';
 
 /// Fresh empty mock preferences.
 Future<SharedPreferences> mockPreferences() async {
@@ -27,6 +28,7 @@ Future<SharedPreferences> mockPreferences() async {
 /// for test-specific providers. The container is disposed automatically.
 Future<ProviderContainer> buildChatContainer({
   FakeAiService? fake,
+  FakeAiGateway? gateway,
   SharedPreferences? prefs,
   KeyStore? keyStore,
   List<Override> extraOverrides = const <Override>[],
@@ -40,6 +42,7 @@ Future<ProviderContainer> buildChatContainer({
       ),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       aiServiceProvider.overrideWithValue(fake ?? FakeAiService()),
+      if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
       reminderStoreProvider.overrideWith(
         (ref) => PrefsReminderStore(ref.watch(sharedPreferencesProvider)),
       ),
