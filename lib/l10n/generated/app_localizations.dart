@@ -776,6 +776,72 @@ abstract class AppLocalizations {
   /// **'Message updated'**
   String get messageUpdated;
 
+  /// No description provided for @promptLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt library'**
+  String get promptLibrary;
+
+  /// No description provided for @promptLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved prompts yet. Type a prompt in the composer and save it here.'**
+  String get promptLibraryEmpty;
+
+  /// No description provided for @promptSaveCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current text'**
+  String get promptSaveCurrent;
+
+  /// No description provided for @promptTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt title'**
+  String get promptTitleLabel;
+
+  /// No description provided for @promptBodyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt text'**
+  String get promptBodyLabel;
+
+  /// No description provided for @promptSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt saved'**
+  String get promptSaved;
+
+  /// No description provided for @promptDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt deleted'**
+  String get promptDeleted;
+
+  /// No description provided for @promptUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use prompt'**
+  String get promptUse;
+
+  /// No description provided for @promptEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit prompt'**
+  String get promptEdit;
+
+  /// No description provided for @promptDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete prompt'**
+  String get promptDelete;
+
+  /// No description provided for @promptNeedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something in the composer first.'**
+  String get promptNeedText;
+
   /// No description provided for @webSearch.
   ///
   /// In en, this message translates to:

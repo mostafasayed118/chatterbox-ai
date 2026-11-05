@@ -383,6 +383,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageUpdated => 'Message updated';
 
   @override
+  String get promptLibrary => 'Prompt library';
+
+  @override
+  String get promptLibraryEmpty =>
+      'No saved prompts yet. Type a prompt in the composer and save it here.';
+
+  @override
+  String get promptSaveCurrent => 'Save current text';
+
+  @override
+  String get promptTitleLabel => 'Prompt title';
+
+  @override
+  String get promptBodyLabel => 'Prompt text';
+
+  @override
+  String get promptSaved => 'Prompt saved';
+
+  @override
+  String get promptDeleted => 'Prompt deleted';
+
+  @override
+  String get promptUse => 'Use prompt';
+
+  @override
+  String get promptEdit => 'Edit prompt';
+
+  @override
+  String get promptDelete => 'Delete prompt';
+
+  @override
+  String get promptNeedText => 'Type something in the composer first.';
+
+  @override
   String get webSearch => 'Web search';
 
   @override

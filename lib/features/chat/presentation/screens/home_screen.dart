@@ -5,6 +5,7 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banne
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/prompt_library_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -62,7 +63,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // No watch here: the app bar, transcript and composer each subscribe to
     // exactly the slice of chat state they render.
     return Scaffold(
-      appBar: const HomeAppBar(),
+      appBar: HomeAppBar(
+        onPrompts:
+            () => showPromptLibrarySheet(context, controller: _controller),
+      ),
       body: Column(
         children: <Widget>[
           Expanded(child: MessageList(onPromptSelected: _usePrompt)),

@@ -375,6 +375,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get messageUpdated => 'تم تحديث الرسالة';
 
   @override
+  String get promptLibrary => 'مكتبة البرومبتات';
+
+  @override
+  String get promptLibraryEmpty =>
+      'مفيش برومبتات محفوظة لسه. اكتب برومبت في المحرر واحفظه هنا.';
+
+  @override
+  String get promptSaveCurrent => 'احفظ النص الحالي';
+
+  @override
+  String get promptTitleLabel => 'عنوان البرومبت';
+
+  @override
+  String get promptBodyLabel => 'نص البرومبت';
+
+  @override
+  String get promptSaved => 'تم حفظ البرومبت';
+
+  @override
+  String get promptDeleted => 'تم حذف البرومبت';
+
+  @override
+  String get promptUse => 'استخدم البرومبت';
+
+  @override
+  String get promptEdit => 'تعديل البرومبت';
+
+  @override
+  String get promptDelete => 'حذف البرومبت';
+
+  @override
+  String get promptNeedText => 'اكتب حاجة في المحرر الأول.';
+
+  @override
   String get webSearch => 'بحث الويب';
 
   @override
