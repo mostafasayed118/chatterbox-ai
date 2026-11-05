@@ -842,6 +842,12 @@ abstract class AppLocalizations {
   /// **'Type something in the composer first.'**
   String get promptNeedText;
 
+  /// No description provided for @copyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get copyCode;
+
   /// No description provided for @webSearch.
   ///
   /// In en, this message translates to:

@@ -417,6 +417,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptNeedText => 'Type something in the composer first.';
 
   @override
+  String get copyCode => 'Copy code';
+
+  @override
   String get webSearch => 'Web search';
 
   @override

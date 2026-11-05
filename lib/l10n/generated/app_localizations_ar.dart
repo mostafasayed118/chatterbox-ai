@@ -409,6 +409,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get promptNeedText => 'اكتب حاجة في المحرر الأول.';
 
   @override
+  String get copyCode => 'نسخ الكود';
+
+  @override
   String get webSearch => 'بحث الويب';
 
   @override

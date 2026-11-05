@@ -154,6 +154,7 @@
   "promptEdit": "تعديل البرومبت",
   "promptDelete": "حذف البرومبت",
   "promptNeedText": "اكتب حاجة في المحرر الأول.",
+  "copyCode": "نسخ الكود",
   "webSearch": "بحث الويب",
   "webSearchNeedsKey": "ضيف مفتاح Exa من الإعدادات عشان تستخدم بحث الويب.",
   "webSearchSettingsTitle": "بحث الويب",

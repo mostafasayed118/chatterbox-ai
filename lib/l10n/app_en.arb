@@ -154,6 +154,7 @@
   "promptEdit": "Edit prompt",
   "promptDelete": "Delete prompt",
   "promptNeedText": "Type something in the composer first.",
+  "copyCode": "Copy code",
   "webSearch": "Web search",
   "webSearchNeedsKey": "Add an Exa API key in Settings to use web search.",
   "webSearchSettingsTitle": "Web search",
