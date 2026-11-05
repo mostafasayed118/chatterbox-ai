@@ -191,8 +191,8 @@ Important ones. Fixed with regression tests:
 
 **Deferred (Plan 3B / follow-up)**
 
-- Tesseract OCR (`ara` + `eng`), in-app voice notes, external audio
-  transcription, video frames/audio.
+- External audio transcription, video frames/audio.
+- Tesseract Arabic OCR (`ara` + `eng`).
 - Paginated attachment loading.
 
 **Gates**
@@ -205,4 +205,31 @@ Important ones. Fixed with regression tests:
 | `dart run build_runner build` + `git diff --exit-code` | only the expected desktop plugin registrants, committed |
 | `flutter build apk --debug --no-pub` | success |
 | `flutter build web --no-pub` | success |
+
+## Plan 3B — voice notes (2026-11-05)
+
+**Landed**
+
+- `SpeechToTextPort` + `VoiceInputController`: on-device dictation appends
+  partial results to the composer, keeps the pre-dictation text, stops on a
+  final result, and is idempotent.
+- `SpeechToTextAdapter` (Android/iOS) installed behind
+  `CoreFlags.useNewAiCore && !kIsWeb`; web keeps the provider null and shows a
+  clear "unavailable" message instead of a dead button.
+- Composer microphone toggles listening state; `RECORD_AUDIO` plus the Android
+  11 `RecognitionService` query are declared, and iOS carries both usage strings.
+- The mic only requests permission when tapped.
+
+**Gates**
+
+| Command | Result |
+|---|---|
+| `dart format --output=none --set-exit-if-changed lib test` | clean (304 files) |
+| `flutter analyze --no-pub` | 0 issues |
+| `flutter test --no-pub` | 1221/1221 pass |
+| `flutter build apk --debug --no-pub` | success |
+| `flutter build web --no-pub` | success |
+
+**Still deferred:** external audio transcription, video frames/audio, Arabic
+Tesseract OCR, paginated UI, Phase 5 cleanup.
 
