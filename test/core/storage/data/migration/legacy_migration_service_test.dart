@@ -97,6 +97,27 @@ void main() {
     );
   });
 
+  test('a string-encoded id index migrates instead of aborting boot', () async {
+    final cipher = ConversationCipher(_key());
+    final conversation = _conv('c1', title: 'One');
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      // Older builds wrote these as JSON strings, not StringLists.
+      'chat.conversation_ids': jsonEncode(<String>['c1']),
+      'chat.deleted_conversation_ids': jsonEncode(<String>['c0']),
+      'chat.conversation.c1': cipher.encrypt(jsonEncode(conversation.toJson())),
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final result = await _service(prefs, db).run();
+
+    expect(result.status, MigrationStatus.success);
+    expect(await _conversationCount(db), 1);
+    expect(prefs.containsKey('chat.conversation_ids'), isFalse);
+    expect(prefs.containsKey('chat.conversation.c1'), isFalse);
+  });
+
   test('a tombstoned thread is not imported', () async {
     final cipher = ConversationCipher(_key());
     final conversation = _conv('c1');

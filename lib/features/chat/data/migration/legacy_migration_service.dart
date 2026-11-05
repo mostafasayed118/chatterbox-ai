@@ -187,8 +187,7 @@ final class LegacyMigrationService implements MigrationService {
     final records = <String, _LegacyRecord>{};
     final errors = <String>[];
     final deleted = <String>{
-      ...(_prefs.getStringList(ConversationStore.deletedConversationIdsKey) ??
-          const <String>[]),
+      ..._readStringList(ConversationStore.deletedConversationIdsKey),
     };
 
     void add(Conversation conversation, String raw) {
@@ -223,7 +222,7 @@ final class LegacyMigrationService implements MigrationService {
     }
 
     final ids = <String>{
-      ...(_prefs.getStringList(_idsKey) ?? const <String>[]),
+      ..._readStringList(_idsKey),
       for (final key in _prefs.getKeys())
         if (key.startsWith(_idPrefix) && key != _idsKey)
           key.substring(_idPrefix.length),
@@ -260,6 +259,31 @@ final class LegacyMigrationService implements MigrationService {
       return jsonDecode(plain);
     } on FormatException {
       return null;
+    }
+  }
+
+  /// Reads a legacy id list even when an older build stored it as a JSON string.
+  ///
+  /// `SharedPreferences.getStringList` throws a TypeError on a String value;
+  /// that used to abort the whole migration at boot.
+  List<String> _readStringList(String key) {
+    try {
+      return _prefs.getStringList(key) ?? const <String>[];
+    } on Object {
+      try {
+        final raw = _prefs.getString(key);
+        if (raw == null || raw.trim().isEmpty) return const <String>[];
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          return <String>[
+            for (final value in decoded)
+              if (value is String) value,
+          ];
+        }
+        return <String>[raw];
+      } on Object {
+        return const <String>[];
+      }
     }
   }
 
