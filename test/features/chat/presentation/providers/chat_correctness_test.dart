@@ -22,7 +22,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
 import '../../../../helpers/fake_ai_gateway.dart';
-import '../../../../helpers/fake_ai_service.dart';
 
 Future<(ProviderContainer, CountingConversationStore, SharedPreferences)>
 _containerWith(FakeAiGateway gateway) async {
@@ -189,12 +188,10 @@ void main() {
           SelectedModelNotifier.storageKey,
           'retired-model',
         );
-        final FakeAiService fake = FakeAiService(
+        final FakeAiGateway gateway = FakeAiGateway(
           models: const <AiModel>[AiModel(id: 'served', displayName: 'Served')],
         );
-        final FakeAiGateway gateway = FakeAiGateway();
         final ProviderContainer container = await buildChatContainer(
-          fake: fake,
           gateway: gateway,
           prefs: prefs,
         );
@@ -216,7 +213,7 @@ void main() {
           'retired-model',
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: FakeAiService(
+          gateway: FakeAiGateway(
             models: const <AiModel>[
               AiModel(id: 'other', displayName: 'Other'),
               AiModel(id: AiModel.defaultId, displayName: 'Default'),

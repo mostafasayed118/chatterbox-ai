@@ -1,7 +1,7 @@
 import 'package:chat_ai_app/core/routing/routes.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +76,8 @@ class _ModelPickerError extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final Object failure = error;
     final missingKey =
-        failure is AiException && failure.type == AiErrorType.notConfigured;
+        failure is AiErrorException &&
+        failure.error.kind == AiErrorKind.notConfigured;
     if (missingKey) {
       return Tooltip(
         message: '${l10n.apiKeyMissingTitle}. ${l10n.apiKeyMissingBody}',

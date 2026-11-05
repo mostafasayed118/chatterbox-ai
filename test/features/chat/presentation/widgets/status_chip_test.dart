@@ -9,11 +9,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 
-Future<void> _pumpChip(WidgetTester tester, FakeAiService fake) async {
-  final ProviderContainer container = await buildChatContainer(fake: fake);
+Future<void> _pumpChip(WidgetTester tester, FakeAiGateway gateway) async {
+  final ProviderContainer container = await buildChatContainer(
+    gateway: gateway,
+  );
 
   await tester.pumpWidget(
     UncontrolledProviderScope(
@@ -67,14 +69,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('an empty model list reads offline', (tester) async {
-    await _pumpChip(tester, FakeAiService(models: const <AiModel>[]));
+    await _pumpChip(tester, FakeAiGateway(models: const <AiModel>[]));
 
     expect(find.text(enL10n.offline), findsOneWidget);
     expect(find.text(enL10n.online), findsNothing);
   });
 
   testWidgets('served models read online', (tester) async {
-    await _pumpChip(tester, FakeAiService(models: FakeAiService.widgetModels));
+    await _pumpChip(tester, FakeAiGateway(models: FakeAiGateway.widgetModels));
 
     expect(find.text(enL10n.online), findsOneWidget);
     expect(find.text(enL10n.offline), findsNothing);
@@ -98,7 +100,7 @@ void main() {
     // An empty model list is the offline state, which carries the longest
     // label ("Unavailable" / "غير متاح").
     final ProviderContainer container = await buildChatContainer(
-      fake: FakeAiService(models: const <AiModel>[]),
+      gateway: FakeAiGateway(models: const <AiModel>[]),
     );
 
     for (final Locale locale in const <Locale>[Locale('en'), Locale('ar')]) {

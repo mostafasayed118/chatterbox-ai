@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
@@ -29,7 +29,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
 
@@ -44,7 +44,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester,
     SharedPreferences prefs, {
-    AiService? service,
+    AiGateway? gateway,
   }) {
     return tester.pumpWidget(
       ProviderScope(
@@ -54,7 +54,7 @@ void main() {
             PrefsConversationStore(prefs),
           ),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-          if (service != null) aiServiceProvider.overrideWithValue(service),
+          if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
           notificationPlatformProvider.overrideWithValue(
             FakeNotificationPlatform(),
           ),
@@ -89,7 +89,7 @@ void main() {
     await pumpApp(
       tester,
       prefs,
-      service: FakeAiService(models: FakeAiService.widgetModels),
+      gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
     );
     await tester.pump();
 
@@ -144,7 +144,7 @@ void main() {
     await pumpApp(
       tester,
       prefs,
-      service: FakeAiService(models: FakeAiService.widgetModels),
+      gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
     );
     await tester.pump();
 
@@ -182,7 +182,7 @@ void main() {
       await pumpApp(
         tester,
         prefs,
-        service: FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
       await tester.pump();
 
@@ -203,7 +203,7 @@ void main() {
       await pumpApp(
         tester,
         prefs,
-        service: FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
       await tester.pump();
 

@@ -272,10 +272,10 @@ final aiGatewayProvider = Provider<AiGateway>(
 
 /// Models the current credentials can access.
 ///
-/// Refetches whenever the key or base URL changes.
+/// Refetches whenever the gateway is rebuilt (key or base URL change).
 final aiModelsProvider = FutureProvider<List<AiModel>>((ref) async {
-  final service = ref.watch(aiServiceProvider);
-  return service.listModels();
+  final gateway = ref.watch(aiGatewayProvider);
+  return gateway.listModels();
 });
 
 /// The model the user picked, persisted across launches.

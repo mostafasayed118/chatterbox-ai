@@ -18,7 +18,6 @@ import 'package:shared_preferences_platform_interface/shared_preferences_platfor
 
 import '../helpers/chat_container.dart';
 import '../helpers/fake_ai_gateway.dart';
-import '../helpers/fake_ai_service.dart';
 
 /// Proves the Arabic locale is wired end to end: the delegates resolve, the
 /// copy is Arabic, and the layout flips to RTL.
@@ -241,7 +240,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     final gateway = FakeAiGateway(
-      models: FakeAiService.widgetModels,
+      models: FakeAiGateway.widgetModels,
       error: const AiErrorException(
         AiError(AiErrorKind.server, message: 'the model exploded'),
       ),
