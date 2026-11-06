@@ -118,3 +118,64 @@
 | breakpoints | 600 / 840 / 1200 | Material 3 window size classes |
 
 **خارج النطاق الآن (Wave تالية):** split-view (master/detail) على التابلت، navigation rail، دعم desktop/web layout كامل. الخطة الحالية تجعل التطبيق **متجاوبًا وأمنًا** على كل المقاسات، لكنها لا تعيد تصميمه كـ desktop app.
+
+---
+
+## 5) حالة التنفيذ — R0..R5
+
+### الـ commits
+
+| الموجة | الـ commit | المحتوى |
+|---|---|---|
+| R0 | `9ed87b2` | `app_layout.dart`: breakpoints + content caps + `ContentWidth` + `WindowClass` (5 اختبارات) |
+| R1 | `11e2214` | سقف الشات 840، composer تابع، فقاعة 320/520 (7 اختبارات) |
+| R2 | `1e91035` | list 760 · settings/advanced 720 · onboarding/boot error 480 (4 اختبارات) |
+| R3 | `0fc01da` | كل الـ sheets سقف 640 + `useSafeArea` + `viewInsets` + 0.95 لشاشة < 480 + scroll surface موحّد (4 اختبارات) |
+| R4 | `ac1fc2a` | `adaptive_layout_test.dart` (320–1280 × scale 1/2 × AR/EN) + landscape sweep لكل سطح |
+
+### البوابات عند `ac1fc2a`
+
+- `flutter analyze --no-pub`: **No issues found**.
+- `flutter test --no-pub`: **1198 اختبار ناجح** (كان 1187 قبل R4؛ +11 صافية).
+- لم يُحذف أي اختبار. الاختبارات القديمة لمصفوفة 360/640 كما هي، وأُضيفت
+  خلية landscape واحدة بدل مضاعفة كل الخلايا.
+
+### التحقق على الجهاز (R5)
+
+الجهاز: emulator `A16_API36` — شاشة 1080×2400 @420dpi = **411×914dp**.
+الهاتف الحقيقي `13372704AR007777` كان مفصولًا، فالتجربة على الإيموليتور فقط.
+
+| الحالة | المقاس | ما تم التحقق منه |
+|---|---|---|
+| هاتف طولي | 411×914dp | onboarding كامل (consent ثم Later)، الرئيسية، الـ composer ظاهر، لا قص |
+| هاتف عرضي | 2400×1080 (rotation 1) | الرئيسية، شريط التطبيق بصفّين، الـ composer في الأسفل، الـ empty state قابل للتمرير |
+| تابلت طولي | 800×1280dp | الرئيسية بعمود كامل (أصغر من سقف 840) |
+| تابلت عرضي | **1280×800dp** | الشات عند **840** متمركز، Settings عند **720**، Chats عند **760**، prompt library sheet عند **640** — كلها متمركزة ولا عنصر مقطوع |
+
+- تم ضبط المقاسات بـ `wm size 2560x1600` + `wm density 320` ثم استُرجعت
+  بـ `wm size reset` + `wm density reset` + `wm user-rotation free`.
+- على 780×360 (هاتف عرضي) يبقى نص الـ empty state تحت خط الطيّة داخل
+  `SingleChildScrollView` — سلوك مقصود، وليس overflow (مغطى باختبار
+  `every surface survives a landscape phone`).
+
+### التسليم
+
+`dist/` (مستبعد من git) أُعيد بناؤه من `ac1fc2a`:
+
+| الملف | الحجم | SHA-256 |
+|---|---|---|
+| `ChatterBox-AI-1.0.0-arm64-v8a-release.apk` | 51,259,659 B (~48.9 MB) | `9ACBC00F7076BCD46EE3675694984E08ABBEB81943BDEDCF5CC1FE0E0DA322B1` |
+| `ChatterBox-AI-1.0.0-universal-release.apk` | 128,245,910 B (~122.3 MB) | `AB1A913EEBEDB41B0DDE508BCC8F68AE4C156588E944C9A65557E77804B284F5` |
+
+- التوقيع: release keystore، شهادة SHA-256
+  `3fb3c6bc…b5e99552` (تم التحقق بـ `apksigner verify --print-certs`).
+- `android/key.properties` حُذف بعد البناء.
+- `TESTER-GUIDE.md` حُدِّث بالحجم والهاش وأُضيف بند اختبار الشاشات الكبيرة/العرضي.
+
+### ما لم يُختبر بعد
+
+- الهاتف الحقيقي (كان مفصولًا) — يلزم إعادة تجربة سريعة عند توصيله.
+- ترجمة الصوت: مزود الـ transcription يرجع gRPC `UNIMPLEMENTED`.
+- paging لمحادثة أطول من 100 رسالة.
+- بحث الويب الحيّ بعد إعادة إدخال مفتاح Exa (المفتاح ضاع مع إعادة تثبيت النسخة).
+
