@@ -199,6 +199,15 @@ Future<void> _sendMessage(WidgetTester tester, String text) async {
   await tester.pump();
 }
 
+/// Pumps one surface at one viewport cell.
+typedef _SurfacePump =
+    Future<void> Function(
+      WidgetTester tester,
+      Size size,
+      double scale,
+      Locale locale,
+    );
+
 /// Runs [pump] for every size/scale/locale cell and fails with the cell in the
 /// message, so a break names the surface, the viewport and the locale it broke
 /// on.
@@ -685,6 +694,41 @@ void main() {
 
   testWidgets('recovery gate has no overflow', (tester) async {
     await _runMatrix(tester, 'recovery gate', _recoveryGate);
+  });
+
+  testWidgets('every surface survives a landscape phone', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const Size landscape = Size(780, 360);
+    final Map<String, _SurfacePump> surfaces = <String, _SurfacePump>{
+      'home empty': _homeEmpty,
+      'home with a user message': _homeWithUserMessage,
+      'home not-configured error': _homeWithKeyError,
+      'chats empty': _chatsEmpty,
+      'chats with two rows': _chatsWithTwoRows,
+      'settings': _settings,
+      'onboarding consent': _onboardingConsent,
+      'onboarding key step': _onboardingKeyStep,
+      'recovery gate': _recoveryGate,
+    };
+
+    for (final MapEntry<String, _SurfacePump> entry in surfaces.entries) {
+      for (final double scale in _scales) {
+        for (final Locale locale in _locales) {
+          await entry.value(tester, landscape, scale, locale);
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                '${entry.key} overflows in landscape at text scale $scale '
+                '(${locale.languageCode})',
+          );
+        }
+      }
+    }
   });
 
   testWidgets('dark smoke: the entry screens render at 360x640 x1.0', (

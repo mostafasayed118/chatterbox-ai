@@ -22,6 +22,7 @@ Future<SharedPreferences> pumpHomeScreen(
   WidgetTester tester, {
   Size size = const Size(1000, 1200),
   double textScaler = 1,
+  Locale? locale,
   FakeAiGateway? gateway,
   List<Override> extraOverrides = const <Override>[],
 }) async {
@@ -47,6 +48,7 @@ Future<SharedPreferences> pumpHomeScreen(
       child: MaterialApp(
         theme: lightModeTheme,
         darkTheme: darkModeTheme,
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder:
