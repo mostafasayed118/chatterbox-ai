@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/app/listeners/persistence_failure_listener.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
@@ -329,5 +330,25 @@ void main() {
           'starting a thread would throw away the search the user is '
           'refining',
     );
+  });
+
+  testWidgets('caps the list at 760dp and centers it on a tablet', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final ProviderContainer container = await buildChatContainer();
+    await pumpScreen(tester, container);
+
+    final Rect column = tester.getRect(
+      find
+          .ancestor(of: find.byType(TextField), matching: find.byType(Column))
+          .first,
+    );
+    expect(column.width, AppContentWidth.list);
+    expect(column.left, (1024 - AppContentWidth.list) / 2);
   });
 }

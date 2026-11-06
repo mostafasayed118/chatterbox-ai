@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -312,204 +313,213 @@ class _AdvancedSettingsScreenState
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.advancedSettingsTitle)),
-      body: settings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error:
-            (Object error, StackTrace stackTrace) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  l10n.advancedLoadFailed,
-                  textAlign: TextAlign.center,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ContentWidth(
+          maxWidth: AppContentWidth.settings,
+          child: settings.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error:
+                (Object error, StackTrace stackTrace) => Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.advancedLoadFailed,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-        data: (AdvancedSettings value) {
-          if (!_loaded) {
-            _loaded = true;
-            _apply(value);
-          }
-          return ListView(
-            padding: EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              16 + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: <Widget>[
-              _section(l10n.advancedContextSection),
-              _policyRow(l10n),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'context',
-                controller: _contextBudget,
-                label: l10n.advancedContextBudget,
-                helper: l10n.advancedContextPolicyHelp,
-              ),
-              const Divider(height: 32),
-              _section(l10n.advancedGenerationSection),
-              _numberField(
-                l10n,
-                key: 'maxTokens',
-                controller: _maxTokens,
-                label: l10n.advancedMaxTokens,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'temperature',
-                controller: _temperature,
-                label: l10n.advancedTemperature,
-                helper: l10n.advancedTemperatureHelp,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'topP',
-                controller: _topP,
-                label: l10n.advancedTopP,
-                helper: l10n.advancedTopPHelp,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'seed',
-                controller: _seed,
-                label: l10n.advancedSeed,
-                helper: l10n.advancedSeedHelp,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'stop',
-                controller: _stop,
-                label: l10n.advancedStop,
-                helper: l10n.advancedStopHelp,
-                lines: 3,
-              ),
-              const Divider(height: 32),
-              _section(l10n.advancedNetworkSection),
-              _numberField(
-                l10n,
-                key: 'timeout',
-                controller: _timeout,
-                label: l10n.advancedTimeout,
-                helper: l10n.advancedTimeoutHelp,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'retries',
-                controller: _retries,
-                label: l10n.advancedRetries,
-                helper: l10n.advancedRetriesHelp,
-              ),
-              const Divider(height: 32),
-              _section(l10n.advancedInputSection),
-              _numberField(
-                l10n,
-                key: 'maxInput',
-                controller: _maxInput,
-                label: l10n.advancedMaxInput,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'systemPromptMax',
-                controller: _systemPromptMax,
-                label: l10n.advancedSystemPromptMax,
-              ),
-              const Divider(height: 32),
-              _section(l10n.advancedAttachmentsSection),
-              _numberField(
-                l10n,
-                key: 'attachmentsPerMessage',
-                controller: _attachmentsPerMessage,
-                label: l10n.advancedAttachmentsPerMessage,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'maxAttachmentMb',
-                controller: _maxAttachmentMb,
-                label: l10n.advancedMaxAttachmentMb,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'totalAttachmentMb',
-                controller: _totalAttachmentMb,
-                label: l10n.advancedTotalAttachmentMb,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'textFileMb',
-                controller: _textFileMb,
-                label: l10n.advancedTextFileMb,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'pdfOcrPages',
-                controller: _pdfOcrPages,
-                label: l10n.advancedPdfOcrPages,
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'imageMaxDimension',
-                controller: _imageMaxDimension,
-                label: l10n.advancedImageMaxDimension,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('advanced-transcriptionModel'),
-                controller: _transcriptionModel,
-                decoration: InputDecoration(
-                  labelText: l10n.advancedTranscriptionModel,
+            data: (AdvancedSettings value) {
+              if (!_loaded) {
+                _loaded = true;
+                _apply(value);
+              }
+              return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  16 + MediaQuery.paddingOf(context).bottom,
                 ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                key: const Key('advanced-transcriptionLanguage'),
-                controller: _transcriptionLanguage,
-                decoration: InputDecoration(
-                  labelText: l10n.advancedTranscriptionLanguage,
-                ),
-              ),
-              const SizedBox(height: 12),
-              _numberField(
-                l10n,
-                key: 'videoFrames',
-                controller: _videoFrames,
-                label: l10n.advancedVideoFrames,
-              ),
-              const Divider(height: 32),
-              _section(l10n.advancedDisplaySection),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.advancedShowTrimNotice),
-                value: _showTrimNotice,
-                onChanged:
-                    (bool value) => setState(() => _showTrimNotice = value),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                key: const Key('advanced-save'),
-                onPressed: _saving ? null : () => unawaited(_save()),
-                child: Text(_saving ? l10n.advancedSaving : l10n.advancedSave),
-              ),
-              const SizedBox(height: 8),
-              TextButton(
-                key: const Key('advanced-reset'),
-                onPressed: _saving ? null : () => unawaited(_reset()),
-                child: Text(l10n.advancedReset),
-              ),
-            ],
-          );
-        },
+                children: <Widget>[
+                  _section(l10n.advancedContextSection),
+                  _policyRow(l10n),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'context',
+                    controller: _contextBudget,
+                    label: l10n.advancedContextBudget,
+                    helper: l10n.advancedContextPolicyHelp,
+                  ),
+                  const Divider(height: 32),
+                  _section(l10n.advancedGenerationSection),
+                  _numberField(
+                    l10n,
+                    key: 'maxTokens',
+                    controller: _maxTokens,
+                    label: l10n.advancedMaxTokens,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'temperature',
+                    controller: _temperature,
+                    label: l10n.advancedTemperature,
+                    helper: l10n.advancedTemperatureHelp,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'topP',
+                    controller: _topP,
+                    label: l10n.advancedTopP,
+                    helper: l10n.advancedTopPHelp,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'seed',
+                    controller: _seed,
+                    label: l10n.advancedSeed,
+                    helper: l10n.advancedSeedHelp,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'stop',
+                    controller: _stop,
+                    label: l10n.advancedStop,
+                    helper: l10n.advancedStopHelp,
+                    lines: 3,
+                  ),
+                  const Divider(height: 32),
+                  _section(l10n.advancedNetworkSection),
+                  _numberField(
+                    l10n,
+                    key: 'timeout',
+                    controller: _timeout,
+                    label: l10n.advancedTimeout,
+                    helper: l10n.advancedTimeoutHelp,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'retries',
+                    controller: _retries,
+                    label: l10n.advancedRetries,
+                    helper: l10n.advancedRetriesHelp,
+                  ),
+                  const Divider(height: 32),
+                  _section(l10n.advancedInputSection),
+                  _numberField(
+                    l10n,
+                    key: 'maxInput',
+                    controller: _maxInput,
+                    label: l10n.advancedMaxInput,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'systemPromptMax',
+                    controller: _systemPromptMax,
+                    label: l10n.advancedSystemPromptMax,
+                  ),
+                  const Divider(height: 32),
+                  _section(l10n.advancedAttachmentsSection),
+                  _numberField(
+                    l10n,
+                    key: 'attachmentsPerMessage',
+                    controller: _attachmentsPerMessage,
+                    label: l10n.advancedAttachmentsPerMessage,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'maxAttachmentMb',
+                    controller: _maxAttachmentMb,
+                    label: l10n.advancedMaxAttachmentMb,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'totalAttachmentMb',
+                    controller: _totalAttachmentMb,
+                    label: l10n.advancedTotalAttachmentMb,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'textFileMb',
+                    controller: _textFileMb,
+                    label: l10n.advancedTextFileMb,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'pdfOcrPages',
+                    controller: _pdfOcrPages,
+                    label: l10n.advancedPdfOcrPages,
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'imageMaxDimension',
+                    controller: _imageMaxDimension,
+                    label: l10n.advancedImageMaxDimension,
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('advanced-transcriptionModel'),
+                    controller: _transcriptionModel,
+                    decoration: InputDecoration(
+                      labelText: l10n.advancedTranscriptionModel,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const Key('advanced-transcriptionLanguage'),
+                    controller: _transcriptionLanguage,
+                    decoration: InputDecoration(
+                      labelText: l10n.advancedTranscriptionLanguage,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _numberField(
+                    l10n,
+                    key: 'videoFrames',
+                    controller: _videoFrames,
+                    label: l10n.advancedVideoFrames,
+                  ),
+                  const Divider(height: 32),
+                  _section(l10n.advancedDisplaySection),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.advancedShowTrimNotice),
+                    value: _showTrimNotice,
+                    onChanged:
+                        (bool value) => setState(() => _showTrimNotice = value),
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    key: const Key('advanced-save'),
+                    onPressed: _saving ? null : () => unawaited(_save()),
+                    child: Text(
+                      _saving ? l10n.advancedSaving : l10n.advancedSave,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    key: const Key('advanced-reset'),
+                    onPressed: _saving ? null : () => unawaited(_reset()),
+                    child: Text(l10n.advancedReset),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:chat_ai_app/core/presentation/clipboard/clipboard_service.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -299,16 +300,19 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       ),
       body: SafeArea(
         top: false,
-        child: Column(
-          children: <Widget>[
-            ConversationSearchField(
-              controller: _searchController,
-              hasQuery: hasQuery,
-              onChanged: _onQueryChanged,
-              onClear: _clearSearch,
-            ),
-            Expanded(child: listBody),
-          ],
+        child: ContentWidth(
+          maxWidth: AppContentWidth.list,
+          child: Column(
+            children: <Widget>[
+              ConversationSearchField(
+                controller: _searchController,
+                hasQuery: hasQuery,
+                onChanged: _onQueryChanged,
+                onClear: _clearSearch,
+              ),
+              Expanded(child: listBody),
+            ],
+          ),
         ),
       ),
     );

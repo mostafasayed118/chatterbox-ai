@@ -1,6 +1,7 @@
 import 'package:chat_ai_app/core/ai/domain/advanced_settings.dart';
 import 'package:chat_ai_app/core/ai/domain/context_budget.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/storage/presentation/providers/settings_repository_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/advanced_settings_screen.dart';
 import 'package:chat_ai_app/features/settings/presentation/widgets/advanced_settings_tile.dart';
@@ -13,9 +14,10 @@ import '../../../../helpers/fake_settings_repository.dart';
 
 Future<void> _pumpScreen(
   WidgetTester tester,
-  FakeSettingsRepository repository,
-) async {
-  tester.view.physicalSize = const Size(1000, 2400);
+  FakeSettingsRepository repository, {
+  Size size = const Size(1000, 2400),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -86,6 +88,20 @@ void main() {
       tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
       isTrue,
     );
+  });
+
+  testWidgets('caps the form at 720dp and centers it on a tablet', (
+    WidgetTester tester,
+  ) async {
+    await _pumpScreen(
+      tester,
+      FakeSettingsRepository(),
+      size: const Size(1024, 1400),
+    );
+
+    final Rect list = tester.getRect(find.byType(ListView));
+    expect(list.width, AppContentWidth.settings);
+    expect(list.left, (1024 - AppContentWidth.settings) / 2);
   });
 
   testWidgets('save persists every edited value', (WidgetTester tester) async {

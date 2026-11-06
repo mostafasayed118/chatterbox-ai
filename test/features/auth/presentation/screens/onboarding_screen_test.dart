@@ -3,6 +3,7 @@ import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
@@ -94,6 +95,18 @@ void main() {
       expect(find.text(enL10n.onboardingTitle), findsOneWidget);
       expect(find.text(enL10n.onboardingSubtitle), findsOneWidget);
       expect(find.text(enL10n.continueButton), findsOneWidget);
+    });
+
+    testWidgets('caps the form at 480dp and centers it on a tablet', (
+      tester,
+    ) async {
+      await pumpOnboarding(tester, size: const Size(1024, 1400));
+
+      final Rect cta = tester.getRect(
+        find.widgetWithText(ElevatedButton, enL10n.continueButton),
+      );
+      expect(cta.width, AppContentWidth.form);
+      expect(cta.left, (1024 - AppContentWidth.form) / 2);
     });
 
     testWidgets('the later path stores the flag and opens the chat screen', (

@@ -8,6 +8,7 @@ import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_st
 import 'package:chat_ai_app/core/domain/ports/key_store.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
@@ -727,6 +728,16 @@ void main() {
       );
 
       await scrollThroughSettings(tester);
+    });
+
+    testWidgets('caps the form at 720dp and centers it on a tablet', (
+      tester,
+    ) async {
+      await pumpSettings(tester, size: const Size(1024, 1400));
+
+      final Rect list = tester.getRect(find.byType(ListView));
+      expect(list.width, AppContentWidth.settings);
+      expect(list.left, (1024 - AppContentWidth.settings) / 2);
     });
 
     testWidgets('lays out at 360x640 and textScaler 2.0 without overflow', (
