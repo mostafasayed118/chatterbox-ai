@@ -4,6 +4,7 @@ import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/answer_parts.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/code_block.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_actions.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/message_direction.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/retry_button.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -92,6 +93,12 @@ class MessageBubble extends StatelessWidget {
     }
 
     final String reasoning = (message.reasoning ?? '').trim();
+    // The bubble's placement follows the UI language; its content follows the
+    // message, so a short English answer is not flushed to the RTL edge.
+    final TextDirection contentDirection = messageTextDirection(
+      message.text,
+      Directionality.of(context),
+    );
 
     return Semantics(
       label:
@@ -101,71 +108,77 @@ class MessageBubble extends StatelessWidget {
       child: AnswerBubbleFrame(
         outgoing: isUser,
         background: background,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            if (!isUser && reasoning.isNotEmpty) ...[
-              ReasoningPanel(text: reasoning),
-              const SizedBox(height: 6),
-            ],
-            if (isUser || message.isError)
-              _MessageText(
-                message: message,
-                foreground: foreground,
-                isUser: isUser,
-              )
-            else
-              _AnswerBody(message: message, foreground: foreground),
-            if (!isUser && !message.isError && message.truncated)
-              _TruncatedNotice(color: palette.onAssistantBubbleMuted),
-            if (!isUser && message.text.trim().isNotEmpty)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: <Widget>[
-                  CopyAnswerButton(text: message.text, foreground: foreground),
-                  if (isLastAssistant && !message.isError)
-                    RegenerateButton(
-                      foreground: foreground,
-                      onPressed: onRegenerate,
-                    ),
-                ],
-              ),
-            if (message.isError && isLastAssistant)
-              // Settings is where a missing or rejected key gets fixed, so
-              // those failures offer it beside Retry. Any other failure keeps
-              // the single retry action.
-              Wrap(
-                spacing: 4,
-                // The two actions stack at 320dp x 2.0; without a run gap the
-                // second row touches the first.
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: <Widget>[
-                  RetryButton(foreground: foreground),
-                  if (message.errorCode == ChatErrorCode.notConfigured ||
-                      message.errorCode == ChatErrorCode.unauthorized)
-                    OpenSettingsButton(foreground: foreground),
-                ],
-              ),
-            // Editing is only offered when it can actually run: while a
-            // request holds the slot the control would be a disabled decoration
-            // that widens an outgoing bubble.
-            if (isUser && message.attachments.isNotEmpty)
-              _MessageAttachments(
-                attachments: message.attachments,
-                foreground: foreground,
-              ),
-            if (isUser && isLastUser && onEdit != null)
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: EditMessageButton(
-                  text: message.text,
+        child: Directionality(
+          textDirection: contentDirection,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (!isUser && reasoning.isNotEmpty) ...[
+                ReasoningPanel(text: reasoning),
+                const SizedBox(height: 6),
+              ],
+              if (isUser || message.isError)
+                _MessageText(
+                  message: message,
                   foreground: foreground,
-                  onSubmit: onEdit!,
+                  isUser: isUser,
+                )
+              else
+                _AnswerBody(message: message, foreground: foreground),
+              if (!isUser && !message.isError && message.truncated)
+                _TruncatedNotice(color: palette.onAssistantBubbleMuted),
+              if (!isUser && message.text.trim().isNotEmpty)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: <Widget>[
+                    CopyAnswerButton(
+                      text: message.text,
+                      foreground: foreground,
+                    ),
+                    if (isLastAssistant && !message.isError)
+                      RegenerateButton(
+                        foreground: foreground,
+                        onPressed: onRegenerate,
+                      ),
+                  ],
                 ),
-              ),
-          ],
+              if (message.isError && isLastAssistant)
+                // Settings is where a missing or rejected key gets fixed, so
+                // those failures offer it beside Retry. Any other failure keeps
+                // the single retry action.
+                Wrap(
+                  spacing: 4,
+                  // The two actions stack at 320dp x 2.0; without a run gap the
+                  // second row touches the first.
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    RetryButton(foreground: foreground),
+                    if (message.errorCode == ChatErrorCode.notConfigured ||
+                        message.errorCode == ChatErrorCode.unauthorized)
+                      OpenSettingsButton(foreground: foreground),
+                  ],
+                ),
+              // Editing is only offered when it can actually run: while a
+              // request holds the slot the control would be a disabled decoration
+              // that widens an outgoing bubble.
+              if (isUser && message.attachments.isNotEmpty)
+                _MessageAttachments(
+                  attachments: message.attachments,
+                  foreground: foreground,
+                ),
+              if (isUser && isLastUser && onEdit != null)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: EditMessageButton(
+                    text: message.text,
+                    foreground: foreground,
+                    onSubmit: onEdit!,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -186,28 +199,32 @@ class _MessageText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Text(
-      // App-generated failures are tagged with a code because the chat layer
-      // has no BuildContext; provider text is passed through as-is.
-      switch (message.errorCode) {
-        ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
-        ChatErrorCode.notConfigured => l10n.errorNotConfigured,
-        ChatErrorCode.network => l10n.errorNetwork,
-        ChatErrorCode.unauthorized => l10n.errorUnauthorized,
-        ChatErrorCode.rateLimited => l10n.errorRateLimited,
-        ChatErrorCode.outOfCredits => l10n.errorOutOfCredits,
-        ChatErrorCode.timeout => l10n.errorTimeout,
-        ChatErrorCode.contextLength => l10n.errorContextLength,
-        ChatErrorCode.contentFilter => l10n.errorContentFilter,
-        ChatErrorCode.invalidRequest => l10n.errorInvalidRequest,
-        ChatErrorCode.server => l10n.errorServer,
-        ChatErrorCode.unknown => l10n.errorUnknown,
-        null => message.text,
-      },
-      style: TextStyle(
-        fontSize: FontSize.small,
-        fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
-        color: foreground,
+    // App-generated failures are tagged with a code because the chat layer has
+    // no BuildContext; provider text is passed through as-is.
+    final String text = switch (message.errorCode) {
+      ChatErrorCode.reasoningBudget => l10n.errorReasoningBudget,
+      ChatErrorCode.notConfigured => l10n.errorNotConfigured,
+      ChatErrorCode.network => l10n.errorNetwork,
+      ChatErrorCode.unauthorized => l10n.errorUnauthorized,
+      ChatErrorCode.rateLimited => l10n.errorRateLimited,
+      ChatErrorCode.outOfCredits => l10n.errorOutOfCredits,
+      ChatErrorCode.timeout => l10n.errorTimeout,
+      ChatErrorCode.contextLength => l10n.errorContextLength,
+      ChatErrorCode.contentFilter => l10n.errorContentFilter,
+      ChatErrorCode.invalidRequest => l10n.errorInvalidRequest,
+      ChatErrorCode.server => l10n.errorServer,
+      ChatErrorCode.unknown => l10n.errorUnknown,
+      null => message.text,
+    };
+    return Directionality(
+      textDirection: messageTextDirection(text, Directionality.of(context)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: FontSize.small,
+          fontWeight: isUser ? FontWeight.w600 : FontWeight.w400,
+          color: foreground,
+        ),
       ),
     );
   }
@@ -223,31 +240,37 @@ class _AnswerBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final palette = Theme.of(context).extension<ChatPalette>()!;
-    return MarkdownBody(
-      data: message.text,
-      selectable: true,
-      // Fenced blocks are forced LTR: an RTL layout would otherwise reorder
-      // operators and punctuation.
-      builders: <String, MarkdownElementBuilder>{
-        'pre': LtrCodeBlockBuilder(foreground: foreground),
-      },
-      // None of the provider's content is trusted enough to fetch an arbitrary
-      // URL or read a local file from a markdown image.
-      imageBuilder: (uri, title, alt) {
-        final String label = (alt ?? '').trim();
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(
-            label.isEmpty ? l10n.imageNotShown : label,
-            style: TextStyle(
-              fontSize: FontSize.tiny,
-              fontStyle: FontStyle.italic,
-              color: palette.onAssistantBubbleMuted,
+    return Directionality(
+      textDirection: messageTextDirection(
+        message.text,
+        Directionality.of(context),
+      ),
+      child: MarkdownBody(
+        data: message.text,
+        selectable: true,
+        // Fenced blocks are forced LTR: an RTL layout would otherwise reorder
+        // operators and punctuation.
+        builders: <String, MarkdownElementBuilder>{
+          'pre': LtrCodeBlockBuilder(foreground: foreground),
+        },
+        // None of the provider's content is trusted enough to fetch an
+        // arbitrary URL or read a local file from a markdown image.
+        imageBuilder: (uri, title, alt) {
+          final String label = (alt ?? '').trim();
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              label.isEmpty ? l10n.imageNotShown : label,
+              style: TextStyle(
+                fontSize: FontSize.tiny,
+                fontStyle: FontStyle.italic,
+                color: palette.onAssistantBubbleMuted,
+              ),
             ),
-          ),
-        );
-      },
-      styleSheet: markdownStyleFor(Theme.of(context), foreground),
+          );
+        },
+        styleSheet: markdownStyleFor(Theme.of(context), foreground),
+      ),
     );
   }
 }
