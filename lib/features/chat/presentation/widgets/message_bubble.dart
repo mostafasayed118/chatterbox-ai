@@ -40,6 +40,13 @@ MarkdownStyleSheet markdownStyleFor(ThemeData theme, Color foreground) {
             ),
           ),
         ),
+        // The package only wraps a table in a horizontal scroll view when the
+        // columns are intrinsic or fixed. With the default flex columns a wide
+        // table squeezes every cell into the bubble width and turns into a
+        // screen-tall block; intrinsic columns keep the rows readable and let
+        // the table scroll sideways instead.
+        tableColumnWidth: const IntrinsicColumnWidth(),
+        tablePadding: const EdgeInsets.symmetric(vertical: 4),
       );
     },
   );

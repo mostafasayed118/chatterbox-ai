@@ -109,8 +109,13 @@ class _WebSearchSettingsTileState extends ConsumerState<WebSearchSettingsTile> {
           onSubmitted: (_) => _save(),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
+        // Same reason as the API-key section: at 320dp with the largest text
+        // scale the two labels are wider than the tile, so they wrap onto a
+        // second line instead of overflowing.
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 4,
           children: <Widget>[
             TextButton(
               onPressed: configured && !_saving ? _remove : null,
@@ -119,7 +124,6 @@ class _WebSearchSettingsTileState extends ConsumerState<WebSearchSettingsTile> {
               ),
               child: Text(l10n.settingsClearKey),
             ),
-            const SizedBox(width: 8),
             FilledButton(
               onPressed: _saving ? null : _save,
               child: Text(l10n.settingsSave),
