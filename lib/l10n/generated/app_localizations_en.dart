@@ -460,6 +460,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only the loaded part of the chat is searched.';
 
   @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get chatInstructions => 'Chat instructions';
+
+  @override
+  String get chatInstructionsHint =>
+      'Tell the model how to answer in this chat…';
+
+  @override
+  String get chatInstructionsHelp =>
+      'These apply only to this chat, after your global instructions.';
+
+  @override
+  String get chatInstructionsSaved => 'Chat instructions saved';
+
+  @override
+  String get chatInstructionsCleared => 'Chat instructions cleared';
+
+  @override
+  String get chatInstructionsClear => 'Clear instructions';
+
+  @override
   String get webSearch => 'Web search';
 
   @override

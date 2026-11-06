@@ -484,6 +484,64 @@ void main() {
       expect(state.messages.last.errorCode, ChatErrorCode.unknown);
     });
 
+    test('per-chat instructions follow the global prompt', () async {
+      final FakeAiGateway gateway = FakeAiGateway();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
+      await container.read(systemPromptProvider.notifier).save('Be concise.');
+      await container
+          .read(chatProvider.notifier)
+          .setConversationInstructions('Answer in Arabic.')
+          .done;
+
+      await container.read(chatProvider.notifier).send('hello');
+
+      expect(
+        gateway.requests.single.messages.first,
+        AiMessage.text(AiRole.system, 'Be concise.\n\nAnswer in Arabic.'),
+      );
+    });
+
+    test('instructions persist and stay scoped to their thread', () async {
+      final prefs = await mockPreferences();
+      final FakeAiGateway gateway = FakeAiGateway();
+      final container = await buildChatContainer(
+        gateway: gateway,
+        prefs: prefs,
+      );
+      final firstId = container.read(chatProvider).activeId;
+      await container
+          .read(chatProvider.notifier)
+          .setConversationInstructions('  Only this chat.  ')
+          .done;
+
+      final rebuilt = await buildChatContainer(gateway: gateway, prefs: prefs);
+      expect(rebuilt.read(chatProvider).activeId, firstId);
+      expect(
+        rebuilt.read(chatProvider).active!.systemPrompt,
+        'Only this chat.',
+      );
+
+      rebuilt.read(chatProvider.notifier).newConversation();
+      expect(rebuilt.read(chatProvider).active!.systemPrompt, isNull);
+
+      await rebuilt
+          .read(chatProvider.notifier)
+          .setConversationInstructions('')
+          .done;
+      expect(rebuilt.read(chatProvider).active!.systemPrompt, isNull);
+      final rebuiltAgain = await buildChatContainer(
+        gateway: gateway,
+        prefs: prefs,
+      );
+      final first = rebuiltAgain
+          .read(chatProvider)
+          .conversations
+          .firstWhere((Conversation c) => c.id == firstId);
+      expect(first.systemPrompt, 'Only this chat.');
+    });
+
     test('the history keeps the prior turns in order', () async {
       final FakeAiGateway gateway = FakeAiGateway();
       final ProviderContainer container = await buildChatContainer(

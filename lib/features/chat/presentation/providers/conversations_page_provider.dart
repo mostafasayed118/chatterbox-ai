@@ -117,6 +117,7 @@ ConversationSummary _summaryOf(Conversation conversation) {
     title: conversation.title ?? '',
     updatedAtMs: conversation.updatedAtMs,
     messageCount: conversation.messages.length,
+    systemPrompt: conversation.systemPrompt,
   );
 }
 

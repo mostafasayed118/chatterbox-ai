@@ -926,6 +926,48 @@ abstract class AppLocalizations {
   /// **'Only the loaded part of the chat is searched.'**
   String get searchLoadedOnly;
 
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActions;
+
+  /// No description provided for @chatInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions'**
+  String get chatInstructions;
+
+  /// No description provided for @chatInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the model how to answer in this chat…'**
+  String get chatInstructionsHint;
+
+  /// No description provided for @chatInstructionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These apply only to this chat, after your global instructions.'**
+  String get chatInstructionsHelp;
+
+  /// No description provided for @chatInstructionsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions saved'**
+  String get chatInstructionsSaved;
+
+  /// No description provided for @chatInstructionsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions cleared'**
+  String get chatInstructionsCleared;
+
+  /// No description provided for @chatInstructionsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear instructions'**
+  String get chatInstructionsClear;
+
   /// No description provided for @webSearch.
   ///
   /// In en, this message translates to:

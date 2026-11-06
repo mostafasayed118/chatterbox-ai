@@ -63,6 +63,7 @@ final class RepositoryConversationStore
   static bool _sameConversation(Conversation a, Conversation b) {
     return a.id == b.id &&
         a.title == b.title &&
+        a.systemPrompt == b.systemPrompt &&
         a.updatedAtMs == b.updatedAtMs &&
         listEquals(a.messages, b.messages);
   }

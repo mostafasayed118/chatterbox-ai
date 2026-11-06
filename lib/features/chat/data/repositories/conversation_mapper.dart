@@ -13,6 +13,7 @@ final class ConversationMapper {
   final FieldCipher _cipher;
 
   String titleAad(String id) => 'chatterbox.title.v1:$id';
+  String systemPromptAad(String id) => 'chatterbox.system_prompt.v1:$id';
   String textAad(String messageId) => 'chatterbox.message.text.v1:$messageId';
   String reasoningAad(String messageId) =>
       'chatterbox.message.reasoning.v1:$messageId';
@@ -33,6 +34,34 @@ final class ConversationMapper {
     return title;
   }
 
+  String? decryptSystemPrompt(db.Conversation row) {
+    if (row.systemCipher == null) return null;
+    final value = _cipher.openString(
+      row.systemCipher!,
+      aad: systemPromptAad(row.id),
+    );
+    if (value == null) {
+      throw const StorageFailure(
+        'decrypt_failed',
+        'The conversation instructions could not be decrypted.',
+      );
+    }
+    return value;
+  }
+
+  String? sealSystemPrompt(String id, String? prompt) {
+    final String? value = _normalizePrompt(prompt);
+    if (value == null) return null;
+    return _cipher.sealString(value, aad: systemPromptAad(id));
+  }
+
+  /// A blank instruction is the same as none, so it is stored as null.
+  static String? _normalizePrompt(String? value) {
+    if (value == null) return null;
+    final String trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
   Conversation toDomain(
     db.Conversation row,
     List<db.Message> rows, {
@@ -42,6 +71,7 @@ final class ConversationMapper {
     return Conversation(
       id: row.id,
       title: decryptTitle(row),
+      systemPrompt: _normalizePrompt(decryptSystemPrompt(row)),
       messages: rows
           .map(
             (db.Message message) => toMessage(

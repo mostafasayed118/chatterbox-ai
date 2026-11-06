@@ -298,6 +298,41 @@ void main() {
     expect(earlier.hasMore, isFalse);
   });
 
+  test('saves and loads per-chat instructions', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+
+    await repo.save(_first().copyWith(systemPrompt: 'Be brief.'));
+
+    expect((await repo.load('c1'))!.systemPrompt, 'Be brief.');
+    expect(
+      (await repo.loadPage()).items.single.systemPrompt,
+      'Be brief.',
+      reason: 'a summary must carry the instructions for the placeholder path',
+    );
+  });
+
+  test('setSystemPrompt updates only the instructions', () async {
+    final db = sql.AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = _repo(db);
+    await repo.save(_first());
+
+    await repo.setSystemPrompt('c1', '  Answer in Arabic.  ');
+
+    final loaded = await repo.load('c1');
+    expect(loaded!.systemPrompt, 'Answer in Arabic.');
+    expect(loaded.updatedAtMs, 300);
+    expect(loaded.messages.map((Message m) => m.text), <String>[
+      'hello',
+      'hi',
+    ], reason: 'instructions must never rewrite the message table');
+
+    await repo.setSystemPrompt('c1', '   ');
+    expect((await repo.load('c1'))!.systemPrompt, isNull);
+  });
+
   test('delete removes the conversation and cascades its messages', () async {
     final db = sql.AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);

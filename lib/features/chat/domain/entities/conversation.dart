@@ -9,6 +9,7 @@ class Conversation {
     required this.messages,
     required this.updatedAtMs,
     this.title,
+    this.systemPrompt,
   });
 
   /// Stable identifier, unique per thread.
@@ -17,6 +18,10 @@ class Conversation {
   /// User-facing title, derived from the first user message.
   final String? title;
 
+  /// Extra instructions that apply only to this thread, prepended after the
+  /// global system prompt.
+  final String? systemPrompt;
+
   final List<Message> messages;
 
   /// Last time the thread changed, in milliseconds since the epoch.
@@ -24,13 +29,17 @@ class Conversation {
 
   Conversation copyWith({
     String? title,
+    String? systemPrompt,
     List<Message>? messages,
     int? updatedAtMs,
     bool clearTitle = false,
+    bool clearSystemPrompt = false,
   }) {
     return Conversation(
       id: id,
       title: clearTitle ? null : (title ?? this.title),
+      systemPrompt:
+          clearSystemPrompt ? null : (systemPrompt ?? this.systemPrompt),
       messages: messages ?? this.messages,
       updatedAtMs: updatedAtMs ?? this.updatedAtMs,
     );
@@ -64,6 +73,7 @@ class Conversation {
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'title': title,
+    'systemPrompt': systemPrompt,
     'updatedAtMs': updatedAtMs,
     'messages': <Object?>[for (final message in messages) message.toJson()],
   };
@@ -87,10 +97,15 @@ class Conversation {
       }
 
       final title = json['title'];
+      final systemPrompt = json['systemPrompt'];
       final updatedAtMs = json['updatedAtMs'];
       return Conversation(
         id: id,
         title: title is String && title.trim().isNotEmpty ? title : null,
+        systemPrompt:
+            systemPrompt is String && systemPrompt.trim().isNotEmpty
+                ? systemPrompt
+                : null,
         messages: List<Message>.unmodifiable(messages),
         // A missing or corrupt timestamp must be stable across launches: a
         // re-stamped record would jump to the top of the list every start.

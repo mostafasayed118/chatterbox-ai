@@ -451,6 +451,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get searchLoadedOnly => 'بيتم البحث في الجزء المحمّل من المحادثة بس.';
 
   @override
+  String get moreActions => 'إجراءات إضافية';
+
+  @override
+  String get chatInstructions => 'تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsHint => 'اكتب للموديل يجاوب إزاي في المحادثة دي…';
+
+  @override
+  String get chatInstructionsHelp =>
+      'التعليمات دي بتخص المحادثة دي بس، وبتتطبق بعد تعليماتك العامة.';
+
+  @override
+  String get chatInstructionsSaved => 'تم حفظ تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsCleared => 'تم مسح تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsClear => 'امسح التعليمات';
+
+  @override
   String get webSearch => 'بحث الويب';
 
   @override

@@ -211,6 +211,7 @@ Future<BootstrapResult> bootstrapApp({
               : Conversation(
                 id: activeSummary.id,
                 title: activeSummary.title.isEmpty ? null : activeSummary.title,
+                systemPrompt: activeSummary.systemPrompt,
                 updatedAtMs: activeSummary.updatedAtMs,
                 messages: activePage?.items ?? const <Message>[],
               );
@@ -222,6 +223,7 @@ Future<BootstrapResult> bootstrapApp({
             Conversation(
               id: summary.id,
               title: summary.title.isEmpty ? null : summary.title,
+              systemPrompt: summary.systemPrompt,
               updatedAtMs: summary.updatedAtMs,
               messages: const <Message>[],
             ),

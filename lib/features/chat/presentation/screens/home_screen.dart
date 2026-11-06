@@ -1,6 +1,8 @@
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/chat_instructions_sheet.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banner.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_search_sheet.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
@@ -8,6 +10,7 @@ import 'package:chat_ai_app/features/chat/presentation/widgets/home_app_bar.dart
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/prompt_library_sheet.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/usage_meter_bar.dart';
+import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -70,6 +73,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             () => showPromptLibrarySheet(context, controller: _controller),
         onSearch:
             () => showChatSearchSheet(context, ref.read(chatProvider).messages),
+        onInstructions: () async {
+          final l10n = AppLocalizations.of(context);
+          final ChatInstructionsResult? result =
+              await showChatInstructionsSheet(context);
+          if (result == null || !context.mounted) return;
+          showToast(context, switch (result) {
+            ChatInstructionsResult.saved => l10n.chatInstructionsSaved,
+            ChatInstructionsResult.cleared => l10n.chatInstructionsCleared,
+            ChatInstructionsResult.failed => l10n.persistenceFailed,
+          });
+        },
       ),
       body: Column(
         children: <Widget>[

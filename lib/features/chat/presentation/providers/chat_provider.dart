@@ -575,6 +575,48 @@ class ChatNotifier extends Notifier<ChatState> {
     return _persistAsync();
   }
 
+  /// Sets or clears the instructions that apply to the active thread only.
+  ///
+  /// Applies the state change immediately; await [ChatWrite.done] for whether
+  /// the durable write succeeded. A blank value clears them.
+  ChatWrite setConversationInstructions(String text) {
+    if (_disposed) return ChatWrite(Future<bool>.value(false));
+    final String? id = state.activeId;
+    if (id == null || !_repository.contains(state, id)) {
+      return ChatWrite(Future<bool>.value(false));
+    }
+    final String trimmed = text.trim();
+    return ChatWrite(
+      _setInstructionsPersisted(id, trimmed.isEmpty ? null : trimmed),
+    );
+  }
+
+  Future<bool> _setInstructionsPersisted(String id, String? prompt) async {
+    if (_hasEarlier[id] == true) {
+      // The transcript is a partial window; writing it would delete the older
+      // messages, so change the instructions in place through the repository.
+      final repository = ref.read(conversationRepositoryOrNullProvider);
+      if (repository != null) {
+        try {
+          await repository.setSystemPrompt(id, prompt);
+          if (_disposed) return false;
+          state = _repository.setSystemPrompt(state, id, prompt);
+          return true;
+        } on Object {
+          return false;
+        }
+      }
+    }
+    if (!_hydratedIds.contains(id)) {
+      final bool hydrated = await _hydrate(id);
+      if (!hydrated || _disposed) return false;
+    }
+    final previous = state;
+    state = _repository.setSystemPrompt(state, id, prompt);
+    if (identical(state, previous)) return true;
+    return _persistAsync();
+  }
+
   /// Removes every saved thread and starts over.
   ///
   /// The store clear is awaited so a legacy whole-history blob cannot survive,
@@ -743,6 +785,15 @@ class ChatNotifier extends Notifier<ChatState> {
     return parts;
   }
 
+  /// The saved instructions of [conversationId], or null when this thread has
+  /// none.
+  String? _instructionsFor(String conversationId) {
+    for (final conversation in state.conversations) {
+      if (conversation.id == conversationId) return conversation.systemPrompt;
+    }
+    return null;
+  }
+
   AttachmentBlobStore? _blobStoreOrNull() {
     try {
       return ref.read(attachmentBlobStoreProvider);
@@ -808,7 +859,10 @@ class ChatNotifier extends Notifier<ChatState> {
     required void Function(int droppedCount) onTrim,
   }) async {
     final settings = await ref.read(advancedSettingsProvider.future);
-    final systemPrompt = ref.read(systemPromptProvider).trim();
+    final String systemPrompt = <String>[
+      ref.read(systemPromptProvider).trim(),
+      if (_instructionsFor(conversationId) case final String prompt) prompt,
+    ].where((String part) => part.isNotEmpty).join('\n\n');
     final String? searchContext = await _webSearchContext(sent);
     final int lastUserIndex = sent.lastIndexWhere(
       (Message message) => message.isUser,

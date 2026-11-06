@@ -55,6 +55,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
           updatedAtMs: row.updatedAt,
           messageCount: row.messageCount,
           modelId: row.modelId,
+          systemPrompt: _mapper.decryptSystemPrompt(row),
         ),
     ];
 
@@ -184,6 +185,12 @@ final class ConversationRepositoryImpl implements ConversationRepository {
                 createdAt: Value<int>(conversation.updatedAtMs),
                 updatedAt: Value<int>(conversation.updatedAtMs),
                 messageCount: Value<int>(conversation.messages.length),
+                systemCipher: Value<String?>(
+                  _mapper.sealSystemPrompt(
+                    conversation.id,
+                    conversation.systemPrompt,
+                  ),
+                ),
               ),
             );
         await (_db.delete(_db.messages)
@@ -222,6 +229,24 @@ final class ConversationRepositoryImpl implements ConversationRepository {
           titleCipher: Value<String>(
             _cipher.sealString(title, aad: _mapper.titleAad(id)),
           ),
+          updatedAt: Value<int>(_clock()),
+        ),
+      );
+      if (changed == 0) {
+        throw StateError('Conversation $id does not exist.');
+      }
+    } catch (error) {
+      throw StorageFailure('write_failed', error.toString());
+    }
+  }
+
+  @override
+  Future<void> setSystemPrompt(String id, String? prompt) async {
+    try {
+      final int changed = await (_db.update(_db.conversations)
+        ..where((t) => t.id.equals(id))).write(
+        db.ConversationsCompanion(
+          systemCipher: Value<String?>(_mapper.sealSystemPrompt(id, prompt)),
           updatedAt: Value<int>(_clock()),
         ),
       );
@@ -402,6 +427,7 @@ final class ConversationRepositoryImpl implements ConversationRepository {
           updatedAtMs: row.updatedAt,
           messageCount: row.messageCount,
           modelId: row.modelId,
+          systemPrompt: _mapper.decryptSystemPrompt(row),
         ),
       );
       if (hits.length >= limit) break;

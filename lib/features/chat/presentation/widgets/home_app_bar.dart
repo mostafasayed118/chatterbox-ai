@@ -8,13 +8,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Title, new-chat/navigation actions and the model/status row.
 class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
-  const HomeAppBar({super.key, this.onPrompts, this.onSearch});
+  const HomeAppBar({
+    super.key,
+    this.onPrompts,
+    this.onSearch,
+    this.onInstructions,
+  });
 
   /// Opens the saved-prompt library; omitted in tests that only render the bar.
   final VoidCallback? onPrompts;
 
   /// Opens search over the loaded transcript.
   final VoidCallback? onSearch;
+
+  /// Opens the per-chat instructions editor.
+  final VoidCallback? onInstructions;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 46);
@@ -45,11 +53,41 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
             onPressed: onSearch,
             icon: const Icon(Icons.search),
           ),
-        if (onPrompts != null)
-          IconButton(
-            tooltip: l10n.promptLibrary,
-            onPressed: onPrompts,
-            icon: const Icon(Icons.bookmarks_outlined),
+        if (onPrompts != null || onInstructions != null)
+          PopupMenuButton<_HomeMenuAction>(
+            tooltip: l10n.moreActions,
+            onSelected: (_HomeMenuAction action) {
+              switch (action) {
+                case _HomeMenuAction.prompts:
+                  onPrompts?.call();
+                case _HomeMenuAction.instructions:
+                  onInstructions?.call();
+              }
+            },
+            itemBuilder:
+                (BuildContext context) => <PopupMenuEntry<_HomeMenuAction>>[
+                  if (onPrompts != null)
+                    PopupMenuItem<_HomeMenuAction>(
+                      value: _HomeMenuAction.prompts,
+                      child: Text(l10n.promptLibrary),
+                    ),
+                  if (onInstructions != null)
+                    PopupMenuItem<_HomeMenuAction>(
+                      value: _HomeMenuAction.instructions,
+                      child: Text(l10n.chatInstructions),
+                    ),
+                ],
+            icon: Badge(
+              isLabelVisible:
+                  onInstructions != null &&
+                  ref.watch(
+                        chatProvider.select(
+                          (state) => state.active?.systemPrompt != null,
+                        ),
+                      ) ==
+                      true,
+              child: const Icon(Icons.more_vert),
+            ),
           ),
         IconButton(
           tooltip: l10n.newChat,
@@ -102,3 +140,6 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
     );
   }
 }
+
+/// Entries of the app bar's overflow menu.
+enum _HomeMenuAction { prompts, instructions }

@@ -9,6 +9,7 @@ final class ConversationSummary {
     required this.updatedAtMs,
     required this.messageCount,
     this.modelId,
+    this.systemPrompt,
   });
 
   final String id;
@@ -16,6 +17,7 @@ final class ConversationSummary {
   final int updatedAtMs;
   final int messageCount;
   final String? modelId;
+  final String? systemPrompt;
 }
 
 /// One page of conversation headers, newest first.
@@ -96,6 +98,10 @@ abstract interface class ConversationRepository {
 
   /// Changes only the title and timestamp; the message table is untouched.
   Future<void> rename(String id, String title);
+
+  /// Changes only the per-chat instructions and timestamp; the message table
+  /// is untouched. A null or blank prompt clears the instructions.
+  Future<void> setSystemPrompt(String id, String? prompt);
 
   Future<void> appendMessage(String conversationId, Message message);
 

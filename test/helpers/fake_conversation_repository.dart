@@ -67,6 +67,13 @@ class FakeConversationRepository implements ConversationRepository {
   Future<void> rename(String id, String title) async {}
 
   @override
+  Future<void> setSystemPrompt(String id, String? prompt) async {
+    instructions[id] = prompt;
+  }
+
+  final Map<String, String?> instructions = <String, String?>{};
+
+  @override
   Future<void> appendMessage(String conversationId, Message message) async {}
 
   @override

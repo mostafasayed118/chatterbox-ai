@@ -183,6 +183,46 @@ class ConversationService {
     );
   }
 
+  /// Sets or clears the instructions that apply only to [conversationId].
+  ///
+  /// A blank value clears them. Returns [state] unchanged when the thread is
+  /// gone or the normalized value already matches, so a no-op save does not
+  /// bump the timestamp or rewrite the record.
+  ChatState setSystemPrompt(
+    ChatState state,
+    String conversationId,
+    String? prompt,
+  ) {
+    final String? normalized = prompt?.trim();
+    final String? next =
+        normalized == null || normalized.isEmpty ? null : normalized;
+    final int index = state.conversations.indexWhere(
+      (c) => c.id == conversationId,
+    );
+    if (index == -1) return state;
+    final conversation = state.conversations[index];
+    if (conversation.systemPrompt == next) return state;
+    final updated = conversation.copyWith(
+      systemPrompt: next,
+      clearSystemPrompt: next == null,
+      updatedAtMs: nowMs(),
+    );
+    final conversations = <Conversation>[...state.conversations];
+    if (index == 0) {
+      conversations[0] = updated;
+    } else {
+      // The record is now the newest one; move it instead of sorting the list.
+      conversations
+        ..removeAt(index)
+        ..insert(0, updated);
+    }
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: state.sendingConversationId,
+    );
+  }
+
   /// One empty thread, as after "delete all".
   ChatState restarted() {
     final fresh = freshConversation();
