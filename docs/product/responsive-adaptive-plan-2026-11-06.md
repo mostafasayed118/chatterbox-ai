@@ -1,0 +1,120 @@
+# خطة Responsive & Adaptive — ChatterBox AI
+
+**التاريخ:** 2026-11-06
+**المرجع:** `rewrite-core` @ `6fdfe73` (19 commits غير مدفوعة)
+**السؤال:** هل التطبيق responsive/adaptive 100%؟
+
+---
+
+## 1) الحكم: لا — ليس 100%
+
+التطبيق **مصمّم للموبايل الطولي (portrait) فقط**، وباقي الأحجام "بتشتغل" لكن مش متصمّمة.
+
+### الأدلة (فحص المصدر)
+
+| # | المشكلة | الدليل |
+|---|---|---|
+| R1 | **صفر `LayoutBuilder`** في 188 ملف → لا يوجد أي تخطيط يتفاعل مع المساحة المتاحة | `rg LayoutBuilder lib` = 0 |
+| R2 | **صفر breakpoints** (لا compact/medium/expanded) | `rg breakpoint lib` = 0 |
+| R3 | فحص عرض واحد فقط في المشروع كله | `empty_state.dart:19` (`width <= 333`) |
+| R4 | **الشاشة الرئيسية تمتد بعرض الشاشة**: الشات + الـ composer + الشريط | `home_screen.dart:80-92` (`Column` بلا قيد) |
+| R5 | **فقاعة الرسالة مقفولة على 320** حتى على تابلت 1024 | `answer_parts.dart:32` (`maxWidth: 320`) |
+| R6 | **قائمة المحادثات بعرض الشاشة** بلا قيد | `conversations_screen.dart:300-314` |
+| R7 | **الإعدادات والإعدادات المتقدمة بعرض الشاشة** | `settings_screen.dart:266-269`، `advanced_settings_screen.dart:335-340` |
+| R8 | **الـ onboarding بعرض الشاشة** (نموذج 480 أنسب) | `onboarding_screen.dart:169-176` |
+| R9 | **الـ bottom sheets بعرض الشاشة** وارتفاع نسبي بلا سقف | `prompt_library_sheet.dart:14-22`، `chat_search_sheet.dart:11-18` |
+| R10 | **prompt/search sheets لا تعالج لوحة المفاتيح** (`viewInsets`) | `prompt_library_sheet.dart` / `chat_search_sheet.dart` |
+| R11 | **الشاشة الرئيسية بلا `SafeArea` أفقي** → في الـ landscape ممكن المحتوى يدخل تحت الـ notch | `home_screen.dart:80` |
+| R12 | **مصفوفة الاختبارات طولية فقط**: 320×640، 360×640، 360×780 — لا landscape ولا تابلت | `scale_overflow_test.dart:49-51` |
+| R13 | كل اختبارات الشاشات الأخرى بتشتغل على 1000×2400 لكن **بلا أي تحقق من الشكل** — بتتأكد من عدم الـ overflow فقط | `settings_screen_test.dart:113`، `advanced_settings_screen_test.dart:18` |
+
+### اللي هو كويس فعلاً (لا نكسره)
+
+- مصفوفة `textScaler` حتى **2.0** على 320/360 + العربي/الإنجليزي (`scale_overflow_test.dart:54-61`).
+- `SafeArea` في الـ composer والـ sheets والـ onboarding.
+- نماذج boot/web/recovery مقيدة بـ `maxWidth: 480`.
+- أهداف لمس 48×48 (`message_actions.dart:33`، `composer.dart:519`).
+- RTL كامل + إصلاحات اتجاه الرسائل والعداد.
+
+---
+
+## 2) تعريف "100%" القابل للقياس
+
+| البُعد | المصفوفة |
+|---|---|
+| العروض | 320 · 360 · 411 · 600 · 768 · 1024 · 1280 |
+| الارتفاعات | 640 · 780 · 360 (landscape) · 1366 (تابلت) |
+| النص | 1.0 · 1.5 · 2.0 |
+| اللغات | AR · EN |
+| الأوضاع | Light · Dark |
+| الاتجاهات | Portrait · Landscape |
+
+**معايير القبول:**
+
+1. لا overflow في أي خلية.
+2. المحتوى المقروء لا يتجاوز عرضًا أقصى محددًا ويتمركز أفقيًا.
+3. الفقاعات تنمو على الشاشات الكبيرة (لا تفضل 320).
+4. الـ sheets لها عرض أقصى وسقف ارتفاع، وتتعامل مع الكيبورد في الـ landscape.
+5. `SafeArea` أفقي في كل الشاشات.
+6. كل الاختبارات القديمة تفضل خضراء بدون تعديل سلوكها.
+
+---
+
+## 3) الخطة — 6 موجات
+
+### R0 — الأساس (commit 1)
+ملف واحد جديد: `lib/core/presentation/layout/app_layout.dart`
+- `AppBreakpoints`: compact < 600 ≤ medium < 840 ≤ expanded < 1200 ≤ large.
+- `AppContentWidth`: chat 840 · list 760 · settings 720 · form 480 · sheet 640.
+- `ContentWidth` widget: `Align` + `ConstrainedBox(maxWidth)` + `alignment`.
+- `WindowClass` + `context.windowClass` extension.
+- اختبار وحدة/ودجت للتمركز والسقف.
+
+### R1 — الشات (commit 2)
+- `HomeScreen`: `SafeArea(top:false, bottom:false)` + `ContentWidth(chat)` حوالين الـ `Column`.
+- `Composer`: `ContentWidth(chat)` حوالين المحتوى (مع إبقاء الخلفية full-bleed).
+- `AnswerBubbleFrame`: `LayoutBuilder` → 320 على compact، 520 على ≥600.
+- `EmptyState`: سقف 320 يفضل، لكن مساحة الراحة تكبر تلقائيًا (لا تغيير مطلوب).
+- اختبار: عرض الفقاعة ينمو، المحتوى متمركز على 1024، لا overflow في landscape.
+
+### R2 — الشاشات القائمة (commit 3)
+- `ConversationsScreen`: `ContentWidth(list)`.
+- `SettingsScreen`: `ContentWidth(settings)`.
+- `AdvancedSettingsScreen`: `ContentWidth(settings)`.
+- `OnboardingScreen`: `ContentWidth(form)`.
+- `BootLoader` شاشة الخطأ: `ContentWidth(form)`.
+- اختبار: كل شاشة ≤ السقف ومتمركزة على 1024.
+
+### R3 — الـ Sheets (commit 4)
+- الثلاثة sheets: `useSafeArea: true` + `constraints: BoxConstraints(maxWidth: 640)`.
+- `prompt_library_sheet` + `chat_search_sheet`: `viewInsets.bottom` padding.
+- ارتفاع الـ sheet: 0.8 عادي، 0.95 لو ارتفاع الشاشة < 480 (landscape).
+- اختبار: عرض الـ sheet على 1024 ≤ 640، ولا overflow على 780×360 مع الكيبورد.
+
+### R4 — مصفوفة الاختبارات (commit 5)
+- `test/ui/adaptive_layout_test.dart`: عروض 320/360/411/600/768/1024/1280 + landscape 780×360 + textScale 1/2 + AR/EN.
+- تحقق من السقف والتمركز وعدم الـ overflow لكل سطح.
+- إضافة خلية landscape واحدة لمصفوفة `scale_overflow` الحالية (بدون مضاعفة كل الخلايا).
+
+### R5 — التحقق على الجهاز والتسليم (commit 6 + build)
+- Emulator: portrait + landscape (`adb shell settings put system user_rotation 1`) + `wm size 1600x2560` كتابلت.
+- لقطات لكل شاشة.
+- إعادة بناء APKs + تحديث `TESTER-GUIDE.md` بالـ hashes.
+- `flutter analyze` + full suite.
+
+---
+
+## 4) قرارات تصميم مثبتة
+
+| العنصر | القيمة | السبب |
+|---|---|---|
+| عرض الشات | 840 | عمود قراءة مريح على التابلت، مطابق لـ ChatGPT/Claude |
+| عرض القوائم | 760 | قائمة محادثات مريحة |
+| عرض الإعدادات | 720 | نماذج لا تتمدد بلا داعي |
+| عرض النماذج | 480 | موجود مسبقًا في boot/recovery |
+| عرض الـ sheet | 640 | قاعدة M3 للـ dialogs/sheets |
+| فقاعة compact | 320 | semin موجود ومُختبر |
+| فقاعة ≥600 | 520 | تستغل العرض بلا سطر طويل جدًا |
+| breakpoints | 600 / 840 / 1200 | Material 3 window size classes |
+
+**خارج النطاق الآن (Wave تالية):** split-view (master/detail) على التابلت، navigation rail، دعم desktop/web layout كامل. الخطة الحالية تجعل التطبيق **متجاوبًا وأمنًا** على كل المقاسات، لكنها لا تعيد تصميمه كـ desktop app.
