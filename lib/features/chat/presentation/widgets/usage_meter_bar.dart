@@ -49,11 +49,35 @@ class UsageMeterBar extends ConsumerWidget {
                 Icon(Icons.data_usage, size: 12, color: muted),
                 const SizedBox(width: 4),
                 Expanded(
-                  child: Text(
-                    '${l10n.usageContext} $summary',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: FontSize.micro, color: muted),
+                  child: Row(
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          l10n.usageContext,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: FontSize.micro,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      // The numbers and separators are one LTR run even when
+                      // the label is RTL; without this the bidi algorithm
+                      // reverses the segments ("64 / 22 · 100.0K").
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          summary,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: FontSize.micro,
+                            color: muted,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

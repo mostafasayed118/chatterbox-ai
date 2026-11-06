@@ -17,6 +17,7 @@ void main() {
   Future<ProviderContainer> pumpBar(
     WidgetTester tester, {
     UsageSnapshot? usage,
+    Locale locale = const Locale('en'),
   }) async {
     final settings = FakeSettingsRepository(<String, Object?>{
       AdvancedSettingsNotifier.storageKey:
@@ -39,10 +40,11 @@ void main() {
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
-        child: const MaterialApp(
+        child: MaterialApp(
+          locale: locale,
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: UsageMeterBar()),
+          home: const Scaffold(body: UsageMeterBar()),
         ),
       ),
     );
@@ -66,5 +68,20 @@ void main() {
 
     expect(find.textContaining('12.3K / 100.0K · 845'), findsOneWidget);
     expect(find.textContaining(enL10n.usageContext), findsOneWidget);
+  });
+
+  testWidgets('Arabic keeps the token numbers in one LTR run', (
+    WidgetTester tester,
+  ) async {
+    await pumpBar(
+      tester,
+      usage: (promptTokens: 64, completionTokens: 22),
+      locale: const Locale('ar'),
+    );
+
+    final Finder summary = find.text('64 / 100.0K · 22');
+    expect(summary, findsOneWidget);
+    expect(Directionality.of(tester.element(summary)), TextDirection.ltr);
+    expect(find.text(arL10n.usageContext), findsOneWidget);
   });
 }
