@@ -297,27 +297,46 @@ class SettingsThemeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    String labelFor(ThemeMode themeMode) => switch (themeMode) {
+      ThemeMode.light => l10n.settingsThemeLight,
+      ThemeMode.dark => l10n.settingsThemeDark,
+      ThemeMode.system => l10n.settingsThemeSystem,
+    };
+    // A segmented button splits its width equally, so at the largest text
+    // scale the labels break mid-word ("Ligh t"). Chips size to their label
+    // and wrap as a group instead.
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(l10n.settingsTheme, style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 8),
-        SegmentedButton<ThemeMode>(
-          segments: <ButtonSegment<ThemeMode>>[
-            for (final themeMode in kThemeModes)
-              ButtonSegment<ThemeMode>(
-                value: themeMode,
-                label: Text(switch (themeMode) {
-                  ThemeMode.light => l10n.settingsThemeLight,
-                  ThemeMode.dark => l10n.settingsThemeDark,
-                  ThemeMode.system => l10n.settingsThemeSystem,
-                }),
-              ),
-          ],
-          selected: <ThemeMode>{mode},
-          onSelectionChanged: (selection) => onChanged(selection.first),
-        ),
+        if (largeText)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final themeMode in kThemeModes)
+                ChoiceChip(
+                  label: Text(labelFor(themeMode)),
+                  selected: themeMode == mode,
+                  onSelected: (_) => onChanged(themeMode),
+                ),
+            ],
+          )
+        else
+          SegmentedButton<ThemeMode>(
+            segments: <ButtonSegment<ThemeMode>>[
+              for (final themeMode in kThemeModes)
+                ButtonSegment<ThemeMode>(
+                  value: themeMode,
+                  label: Text(labelFor(themeMode)),
+                ),
+            ],
+            selected: <ThemeMode>{mode},
+            onSelectionChanged: (selection) => onChanged(selection.first),
+          ),
       ],
     );
   }

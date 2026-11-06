@@ -4,10 +4,13 @@ import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_settings_tile.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../helpers/l10n.dart';
 
 /// The cells the responsive matrix does not reach yet: markdown tables on the
 /// narrowest supported phone with the largest text scale.
@@ -143,5 +146,64 @@ void main() {
         expect(tester.takeException(), isNull);
       },
     );
+  }
+
+  for (final MapEntry<Locale, AppLocalizations> entry
+      in <Locale, AppLocalizations>{
+        const Locale('en'): enL10n,
+        const Locale('ar'): arL10n,
+      }.entries) {
+    testWidgets('theme options keep whole labels at 320dp x2 '
+        '(${entry.key.languageCode})', (WidgetTester tester) async {
+      const Size size = Size(320, 640);
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightModeTheme,
+          locale: entry.key,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: size,
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: SettingsThemeSection(
+                  mode: ThemeMode.light,
+                  onChanged: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byType(ChoiceChip),
+        findsNWidgets(3),
+        reason: 'segmented labels break mid-word at this scale',
+      );
+      for (final String label in <String>[
+        entry.value.settingsThemeLight,
+        entry.value.settingsThemeDark,
+        entry.value.settingsThemeSystem,
+      ]) {
+        // One line at scale 2 is roughly 40px; a mid-word break doubles it.
+        expect(
+          tester.getSize(find.text(label)).height,
+          lessThan(60),
+          reason: '"$label" wrapped to more than one line',
+        );
+      }
+    });
   }
 }
