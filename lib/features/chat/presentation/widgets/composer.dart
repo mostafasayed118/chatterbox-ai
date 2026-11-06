@@ -7,6 +7,7 @@ import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart'
 import 'package:chat_ai_app/features/chat/domain/ports/speech_to_text_port.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart'
     show kMaxMessageChars;
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
@@ -137,56 +138,62 @@ class _ComposerState extends ConsumerState<Composer> {
 
     return SafeArea(
       top: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          AttachmentStrip(
-            entries: drafts,
-            onRemove:
-                (String id) =>
-                    ref.read(draftAttachmentsProvider.notifier).remove(id),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                color: palette.inputSurface,
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: palette.composerShadow,
-                    blurRadius: 12,
-                    spreadRadius: 0,
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  Expanded(
-                    child: _ComposerField(
-                      controller: widget.controller,
-                      onSend: widget.onSend,
-                      maxChars: maxChars,
+      child: ContentWidth(
+        // Matches the transcript column so the input sits under the answers
+        // instead of stretching across a tablet.
+        maxWidth: AppContentWidth.chat,
+        alignment: Alignment.bottomCenter,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            AttachmentStrip(
+              entries: drafts,
+              onRemove:
+                  (String id) =>
+                      ref.read(draftAttachmentsProvider.notifier).remove(id),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  color: palette.inputSurface,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: palette.composerShadow,
+                      blurRadius: 12,
+                      spreadRadius: 0,
                     ),
-                  ),
-                  _ComposerActions(
-                    hasMessages: hasMessages,
-                    isSending: isSending,
-                    isActiveSending: isActiveSending,
-                    canSend: draftsReady,
-                    showVoice: ref.watch(speechToTextProvider) != null,
-                    listening: _voice?.isListening ?? false,
-                    onVoice: _toggleVoice,
-                    onAttach: () => _showAttachSheet(context, ref),
-                    onSend: widget.onSend,
-                  ),
-                ],
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: <Widget>[
+                    Expanded(
+                      child: _ComposerField(
+                        controller: widget.controller,
+                        onSend: widget.onSend,
+                        maxChars: maxChars,
+                      ),
+                    ),
+                    _ComposerActions(
+                      hasMessages: hasMessages,
+                      isSending: isSending,
+                      isActiveSending: isActiveSending,
+                      canSend: draftsReady,
+                      showVoice: ref.watch(speechToTextProvider) != null,
+                      listening: _voice?.isListening ?? false,
+                      onVoice: _toggleVoice,
+                      onAttach: () => _showAttachSheet(context, ref),
+                      onSend: widget.onSend,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

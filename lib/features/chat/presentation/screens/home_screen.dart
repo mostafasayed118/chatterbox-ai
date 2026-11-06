@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
@@ -85,13 +86,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           });
         },
       ),
-      body: Column(
-        children: <Widget>[
-          Expanded(child: MessageList(onPromptSelected: _usePrompt)),
-          const ChatNoticeBanner(),
-          const UsageMeterBar(),
-          Composer(controller: _controller, onSend: _send),
-        ],
+      body: SafeArea(
+        // The app bar carries the top inset and the composer carries the
+        // bottom one; this layer only keeps the transcript clear of a
+        // landscape cutout on the left or right edge.
+        top: false,
+        bottom: false,
+        child: ContentWidth(
+          maxWidth: AppContentWidth.chat,
+          child: Column(
+            children: <Widget>[
+              Expanded(child: MessageList(onPromptSelected: _usePrompt)),
+              const ChatNoticeBanner(),
+              const UsageMeterBar(),
+              Composer(controller: _controller, onSend: _send),
+            ],
+          ),
+        ),
       ),
     );
   }
