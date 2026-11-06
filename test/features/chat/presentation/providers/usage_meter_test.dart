@@ -19,14 +19,17 @@ void main() {
     expect(text, '12.3K / 100.0K · 845');
   });
 
-  test('falls back to the reply count when the provider gave no prompt count', () {
-    expect(
-      usageSummary(
-        promptTokens: null,
-        completionTokens: 42,
-        budgetTokens: 100000,
-      ),
-      '42',
-    );
-  });
+  test(
+    'falls back to the reply count when the provider gave no prompt count',
+    () {
+      expect(
+        usageSummary(
+          promptTokens: null,
+          completionTokens: 42,
+          budgetTokens: 100000,
+        ),
+        '42',
+      );
+    },
+  );
 }

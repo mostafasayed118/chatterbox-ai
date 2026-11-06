@@ -2,10 +2,8 @@ import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/message_search.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Message _message(String text, {bool user = false}) => Message(
-  text: text,
-  role: user ? MessageRole.user : MessageRole.assistant,
-);
+Message _message(String text, {bool user = false}) =>
+    Message(text: text, role: user ? MessageRole.user : MessageRole.assistant);
 
 void main() {
   test('finds every message containing the query, case-insensitively', () {
@@ -21,9 +19,7 @@ void main() {
   });
 
   test('builds a snippet around a match in a long message', () {
-    final messages = <Message>[
-      _message('${'a' * 200}needle${'b' * 200}'),
-    ];
+    final messages = <Message>[_message('${'a' * 200}needle${'b' * 200}')];
 
     final match = searchMessages(messages, 'needle').single;
 

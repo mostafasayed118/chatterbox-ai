@@ -15,7 +15,10 @@ void main() {
       text: 'Cairo was founded in 969 by the Fatimids',
       role: MessageRole.assistant,
     ),
-    const Message(text: 'The nile delta is fertile', role: MessageRole.assistant),
+    const Message(
+      text: 'The nile delta is fertile',
+      role: MessageRole.assistant,
+    ),
   ];
 
   Future<void> pumpSheet(WidgetTester tester) async {
