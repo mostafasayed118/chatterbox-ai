@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/prompt_template.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/prompt_library_provider.dart';
@@ -15,10 +16,17 @@ Future<void> showPromptLibrarySheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppContentWidth.sheet),
     builder:
-        (BuildContext _) => FractionallySizedBox(
-          heightFactor: 0.7,
-          child: PromptLibrarySheet(controller: controller),
+        (BuildContext sheetContext) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: FractionallySizedBox(
+            heightFactor: sheetHeightFactor(sheetContext, standard: 0.7),
+            child: PromptLibrarySheet(controller: controller),
+          ),
         ),
   );
 }
@@ -84,97 +92,107 @@ class PromptLibrarySheet extends ConsumerWidget {
     final bool hasDraft = controller.text.trim().isNotEmpty;
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
+      // One scroll surface for the actions and the list: a short window (or
+      // an open keyboard) must scroll instead of overflowing.
+      child: CustomScrollView(
+        slivers: <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            sliver: SliverList.list(
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.promptLibrary,
-                    style: Theme.of(context).textTheme.titleMedium,
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.promptLibrary,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: l10n.cancel,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                if (hasDraft) ...<Widget>[
+                  const SizedBox(height: 4),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _saveCurrent(context, ref),
+                    icon: const Icon(Icons.bookmark_add_outlined),
+                    label: Text(l10n.promptSaveCurrent),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.cancel,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
+                ],
+                const SizedBox(height: 8),
               ],
             ),
-            if (hasDraft) ...<Widget>[
-              const SizedBox(height: 4),
-              FilledButton.tonalIcon(
-                onPressed: () => _saveCurrent(context, ref),
-                icon: const Icon(Icons.bookmark_add_outlined),
-                label: Text(l10n.promptSaveCurrent),
+          ),
+          if (prompts.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    l10n.promptLibraryEmpty,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ),
               ),
-            ],
-            const SizedBox(height: 8),
-            Expanded(
-              child:
-                  prompts.isEmpty
-                      ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            l10n.promptLibraryEmpty,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium,
-                          ),
-                        ),
-                      )
-                      : ListView.separated(
-                        itemCount: prompts.length,
-                        separatorBuilder:
-                            (BuildContext _, int _) => const Divider(height: 1),
-                        itemBuilder: (BuildContext context, int index) {
-                          final PromptTemplate prompt = prompts[index];
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(
-                              prompt.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              sliver: SliverList.separated(
+                itemCount: prompts.length,
+                separatorBuilder:
+                    (BuildContext _, int _) => const Divider(height: 1),
+                itemBuilder: (BuildContext context, int index) {
+                  final PromptTemplate prompt = prompts[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      prompt.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text(
+                      prompt.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () {
+                      insertPrompt(controller, prompt.body);
+                      Navigator.of(context).pop();
+                    },
+                    trailing: PopupMenuButton<String>(
+                      tooltip: l10n.promptUse,
+                      onSelected: (String action) {
+                        if (action == 'edit') {
+                          _edit(context, ref, prompt);
+                        } else if (action == 'delete') {
+                          _delete(context, ref, prompt);
+                        }
+                      },
+                      itemBuilder:
+                          (BuildContext _) => <PopupMenuEntry<String>>[
+                            PopupMenuItem<String>(
+                              value: 'edit',
+                              child: Text(l10n.promptEdit),
                             ),
-                            subtitle: Text(
-                              prompt.body,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                            PopupMenuItem<String>(
+                              value: 'delete',
+                              child: Text(l10n.promptDelete),
                             ),
-                            onTap: () {
-                              insertPrompt(controller, prompt.body);
-                              Navigator.of(context).pop();
-                            },
-                            trailing: PopupMenuButton<String>(
-                              tooltip: l10n.promptUse,
-                              onSelected: (String action) {
-                                if (action == 'edit') {
-                                  _edit(context, ref, prompt);
-                                } else if (action == 'delete') {
-                                  _delete(context, ref, prompt);
-                                }
-                              },
-                              itemBuilder:
-                                  (BuildContext _) => <PopupMenuEntry<String>>[
-                                    PopupMenuItem<String>(
-                                      value: 'edit',
-                                      child: Text(l10n.promptEdit),
-                                    ),
-                                    PopupMenuItem<String>(
-                                      value: 'delete',
-                                      child: Text(l10n.promptDelete),
-                                    ),
-                                  ],
-                            ),
-                          );
-                        },
-                      ),
+                          ],
+                    ),
+                  );
+                },
+              ),
             ),
-          ],
-        ),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
       ),
     );
   }

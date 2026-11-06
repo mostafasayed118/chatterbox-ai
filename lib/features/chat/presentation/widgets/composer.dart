@@ -252,22 +252,26 @@ Future<void> _showAttachSheet(BuildContext context, WidgetRef ref) async {
   final AppLocalizations l10n = AppLocalizations.of(context);
   final bool? gallery = await showModalBottomSheet<bool>(
     context: context,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppContentWidth.sheet),
     builder:
         (BuildContext sheetContext) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.attachPhoto),
-                onTap: () => Navigator.of(sheetContext).pop(true),
-              ),
-              ListTile(
-                leading: const Icon(Icons.attach_file),
-                title: Text(l10n.attachFromFiles),
-                onTap: () => Navigator.of(sheetContext).pop(false),
-              ),
-            ],
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                ListTile(
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: Text(l10n.attachPhoto),
+                  onTap: () => Navigator.of(sheetContext).pop(true),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.attach_file),
+                  title: Text(l10n.attachFromFiles),
+                  onTap: () => Navigator.of(sheetContext).pop(false),
+                ),
+              ],
+            ),
           ),
         ),
   );

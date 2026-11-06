@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +15,8 @@ Future<ChatInstructionsResult?> showChatInstructionsSheet(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppContentWidth.sheet),
     builder:
         (BuildContext sheetContext) => Padding(
           padding: EdgeInsets.only(
@@ -77,7 +80,7 @@ class _ChatInstructionsSheetState extends ConsumerState<ChatInstructionsSheet> {
         ref.watch(chatProvider.select((state) => state.active?.systemPrompt)) !=
         null;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

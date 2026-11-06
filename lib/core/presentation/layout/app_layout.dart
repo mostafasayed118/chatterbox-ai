@@ -74,6 +74,15 @@ extension WindowClassContext on BuildContext {
   bool get isCompact => windowClass == WindowClass.compact;
 }
 
+/// The fraction of the window a modal sheet may take.
+///
+/// A landscape phone is under 480dp tall, where the usual 0.7–0.8 fraction
+/// leaves too little room for a field and its results. Let the sheet use
+/// almost the whole window instead; its content scrolls either way.
+double sheetHeightFactor(BuildContext context, {required double standard}) {
+  return MediaQuery.sizeOf(context).height < 480 ? 0.95 : standard;
+}
+
 /// Centers [child] and caps its width at [maxWidth].
 ///
 /// The child keeps its intrinsic height, so this can wrap a `ListView`, a

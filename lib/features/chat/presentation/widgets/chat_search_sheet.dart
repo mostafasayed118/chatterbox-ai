@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
@@ -12,10 +13,17 @@ Future<void> showChatSearchSheet(BuildContext context, List<Message> messages) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
+    useSafeArea: true,
+    constraints: const BoxConstraints(maxWidth: AppContentWidth.sheet),
     builder:
-        (BuildContext _) => FractionallySizedBox(
-          heightFactor: 0.8,
-          child: ChatSearchSheet(messages: messages),
+        (BuildContext sheetContext) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: FractionallySizedBox(
+            heightFactor: sheetHeightFactor(sheetContext, standard: 0.8),
+            child: ChatSearchSheet(messages: messages),
+          ),
         ),
   );
 }
@@ -44,103 +52,114 @@ class _ChatSearchSheetState extends State<ChatSearchSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final List<MessageMatch> matches = searchMessages(widget.messages, _query);
+    final bool querying = _query.trim().isNotEmpty;
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
+      // One scroll surface for the field and the matches: a landscape phone
+      // with the keyboard open can leave less height than the header alone,
+      // and a fixed column overflowed there.
+      child: CustomScrollView(
+        slivers: <Widget>[
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            sliver: SliverList.list(
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    l10n.searchInChat,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: l10n.cancel,
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: l10n.searchInChatHint,
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
-              ),
-              onChanged: (String value) => setState(() => _query = value),
-            ),
-            if (_query.trim().isNotEmpty) ...<Widget>[
-              const SizedBox(height: 6),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      '${matches.length} ${l10n.searchMatches}',
-                      style: TextStyle(
-                        fontSize: FontSize.micro,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        l10n.searchInChat,
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ),
-                  ),
-                  Text(
-                    l10n.searchLoadedOnly,
-                    style: TextStyle(
-                      fontSize: FontSize.micro,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    IconButton(
+                      tooltip: l10n.cancel,
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
                     ),
+                  ],
+                ),
+                TextField(
+                  controller: _controller,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: l10n.searchInChatHint,
+                    prefixIcon: const Icon(Icons.search),
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (String value) => setState(() => _query = value),
+                ),
+                if (querying) ...<Widget>[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          '${matches.length} ${l10n.searchMatches}',
+                          style: TextStyle(
+                            fontSize: FontSize.micro,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        l10n.searchLoadedOnly,
+                        style: TextStyle(
+                          fontSize: FontSize.micro,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-              ),
-            ],
-            const SizedBox(height: 8),
-            Expanded(
-              child:
-                  _query.trim().isEmpty
-                      ? const SizedBox.shrink()
-                      : matches.isEmpty
-                      ? Center(child: Text(l10n.searchNoMatches))
-                      : ListView.separated(
-                        itemCount: matches.length,
-                        separatorBuilder:
-                            (BuildContext _, int _) => const Divider(height: 1),
-                        itemBuilder: (BuildContext context, int index) {
-                          final MessageMatch match = matches[index];
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Icon(
-                              match.message.isUser
-                                  ? Icons.person_outline
-                                  : Icons.smart_toy_outlined,
-                            ),
-                            title: Text(
-                              match.snippet,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            subtitle: Text(
-                              match.message.isUser ? l10n.youSaid : l10n.aiSaid,
-                            ),
-                            onTap:
-                                () => showDialog<void>(
-                                  context: context,
-                                  builder:
-                                      (BuildContext _) => _MessageDialog(
-                                        message: match.message,
-                                      ),
-                                ),
-                          );
-                        },
-                      ),
+                const SizedBox(height: 8),
+              ],
             ),
-          ],
-        ),
+          ),
+          if (querying)
+            if (matches.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: Text(l10n.searchNoMatches)),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: SliverList.separated(
+                  itemCount: matches.length,
+                  separatorBuilder:
+                      (BuildContext _, int _) => const Divider(height: 1),
+                  itemBuilder: (BuildContext context, int index) {
+                    final MessageMatch match = matches[index];
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        match.message.isUser
+                            ? Icons.person_outline
+                            : Icons.smart_toy_outlined,
+                      ),
+                      title: Text(
+                        match.snippet,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(
+                        match.message.isUser ? l10n.youSaid : l10n.aiSaid,
+                      ),
+                      onTap:
+                          () => showDialog<void>(
+                            context: context,
+                            builder:
+                                (BuildContext _) =>
+                                    _MessageDialog(message: match.message),
+                          ),
+                    );
+                  },
+                ),
+              ),
+          const SliverToBoxAdapter(child: SizedBox(height: 8)),
+        ],
       ),
     );
   }
