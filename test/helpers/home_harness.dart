@@ -20,7 +20,9 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 /// base url providers read it while the screen builds.
 Future<SharedPreferences> pumpHomeScreen(
   WidgetTester tester, {
-  Size size = const Size(1000, 1200),
+  // Below the 840dp two-pane breakpoint: these tests target the chat surface.
+  // The tablet shell is covered by adaptive_shell_test.dart.
+  Size size = const Size(800, 1200),
   double textScaler = 1,
   Locale? locale,
   FakeAiGateway? gateway,

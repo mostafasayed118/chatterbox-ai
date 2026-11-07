@@ -28,6 +28,12 @@ abstract final class AppContentWidth {
   /// Conversation list.
   static const double list = 760;
 
+  /// Conversation list when it shares the window with the transcript.
+  ///
+  /// Separate from [list]: the full-screen list may use 760, but a master
+  /// pane that leaves the chat usable on an 840dp tablet caps at 360.
+  static const double listPane = 360;
+
   /// Settings and advanced settings.
   static const double settings = 720;
 

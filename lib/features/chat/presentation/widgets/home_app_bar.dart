@@ -13,6 +13,7 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
     this.onPrompts,
     this.onSearch,
     this.onInstructions,
+    this.showConversationsAction = true,
   });
 
   /// Opens the saved-prompt library; omitted in tests that only render the bar.
@@ -23,6 +24,10 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   /// Opens the per-chat instructions editor.
   final VoidCallback? onInstructions;
+
+  /// Whether to offer the Chats action. The tablet shell renders the list next
+  /// to the chat, so the action would only duplicate the visible pane.
+  final bool showConversationsAction;
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight + 46);
@@ -94,12 +99,13 @@ class HomeAppBar extends ConsumerWidget implements PreferredSizeWidget {
           onPressed: () => ref.read(chatProvider.notifier).newConversation(),
           icon: const Icon(Icons.add_comment_outlined),
         ),
-        IconButton(
-          tooltip: l10n.conversationsTitle,
-          onPressed:
-              () => Navigator.of(context).pushNamed(AppRoutes.conversations),
-          icon: const Icon(Icons.history),
-        ),
+        if (showConversationsAction)
+          IconButton(
+            tooltip: l10n.conversationsTitle,
+            onPressed:
+                () => Navigator.of(context).pushNamed(AppRoutes.conversations),
+            icon: const Icon(Icons.history),
+          ),
         IconButton(
           tooltip: l10n.settingsTitle,
           onPressed: () => Navigator.of(context).pushNamed(AppRoutes.settings),

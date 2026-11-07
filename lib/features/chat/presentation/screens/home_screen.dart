@@ -3,6 +3,7 @@ import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.d
 import 'package:chat_ai_app/features/chat/presentation/providers/draft_attachment_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/draft_attachment.dart';
 import 'package:chat_ai_app/core/ui/feedback.dart';
+import 'package:chat_ai_app/features/chat/presentation/screens/conversations_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_instructions_sheet.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_notice_banner.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_search_sheet.dart';
@@ -68,8 +69,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     // No watch here: the app bar, transcript and composer each subscribe to
     // exactly the slice of chat state they render.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool split = constraints.maxWidth >= AppBreakpoints.medium;
+        final Widget chat = _buildChat(
+          context,
+          showConversationsAction: !split,
+        );
+        if (!split) return chat;
+        return Scaffold(
+          // The chat pane owns the keyboard inset. Letting this outer scaffold
+          // shrink as well would subtract the keyboard height twice.
+          resizeToAvoidBottomInset: false,
+          body: Row(
+            children: <Widget>[
+              const SizedBox(
+                key: Key('conversations-pane'),
+                width: AppContentWidth.listPane,
+                child: ConversationsScreen(embedded: true),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: KeyedSubtree(key: const Key('chat-pane'), child: chat),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildChat(
+    BuildContext context, {
+    required bool showConversationsAction,
+  }) {
     return Scaffold(
       appBar: HomeAppBar(
+        showConversationsAction: showConversationsAction,
         onPrompts:
             () => showPromptLibrarySheet(context, controller: _controller),
         onSearch:

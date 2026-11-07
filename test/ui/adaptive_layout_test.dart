@@ -56,7 +56,23 @@ void main() {
             reason: 'the chat overflows at $cell',
           );
 
-          final double expected = math.min(size.width, AppContentWidth.chat);
+          // Past the two-pane breakpoint the transcript lives in the chat
+          // pane, so the cap and centering are relative to that pane.
+          final bool split = size.width >= AppBreakpoints.medium;
+          if (split) {
+            expect(
+              find.byKey(const Key('conversations-pane')),
+              findsOneWidget,
+              reason: 'the list pane must exist at $cell',
+            );
+          }
+          final Rect pane =
+              split
+                  ? tester.getRect(find.byKey(const Key('chat-pane')))
+                  : Offset.zero & size;
+          final double expected = math.min(pane.width, AppContentWidth.chat);
+          final double columnLeft = pane.left + (pane.width - expected) / 2;
+
           final Rect transcript = tester.getRect(find.byType(MessageList));
           expect(
             transcript.width,
@@ -65,7 +81,7 @@ void main() {
           );
           expect(
             transcript.left,
-            (size.width - expected) / 2,
+            columnLeft,
             reason: 'the transcript must be centered at $cell',
           );
 
@@ -77,7 +93,7 @@ void main() {
           );
           expect(
             composer.left,
-            (size.width - expected) / 2,
+            columnLeft,
             reason: 'the composer must be centered at $cell',
           );
         }

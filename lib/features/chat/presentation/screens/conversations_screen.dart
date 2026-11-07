@@ -19,7 +19,13 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 /// The saved chat threads, with a title/body search filter.
 class ConversationsScreen extends ConsumerStatefulWidget {
-  const ConversationsScreen({super.key});
+  const ConversationsScreen({super.key, this.embedded = false});
+
+  /// Whether the list is a pane inside the tablet shell instead of a route.
+  ///
+  /// An embedded pane has no Back button and must not pop: opening a thread or
+  /// starting a new one only changes the chat beside it.
+  final bool embedded;
 
   @override
   ConsumerState<ConversationsScreen> createState() =>
@@ -175,7 +181,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
   void _startNewChat() {
     ref.read(chatProvider.notifier).newConversation();
     _refreshPage();
-    Navigator.of(context).pop();
+    if (!widget.embedded) Navigator.of(context).pop();
   }
 
   @override
@@ -287,6 +293,34 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
       );
     }
 
+    final Widget body = SafeArea(
+      top: false,
+      child: ContentWidth(
+        maxWidth: AppContentWidth.list,
+        child: Column(
+          children: <Widget>[
+            ConversationSearchField(
+              controller: _searchController,
+              hasQuery: hasQuery,
+              onChanged: _onQueryChanged,
+              onClear: _clearSearch,
+            ),
+            Expanded(child: listBody),
+          ],
+        ),
+      ),
+    );
+
+    if (widget.embedded) {
+      return Column(
+        children: <Widget>[
+          _ConversationsPaneHeader(onNewChat: _startNewChat),
+          const Divider(height: 1),
+          Expanded(child: body),
+        ],
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.conversationsTitle),
@@ -298,23 +332,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        top: false,
-        child: ContentWidth(
-          maxWidth: AppContentWidth.list,
-          child: Column(
-            children: <Widget>[
-              ConversationSearchField(
-                controller: _searchController,
-                hasQuery: hasQuery,
-                onChanged: _onQueryChanged,
-                onClear: _clearSearch,
-              ),
-              Expanded(child: listBody),
-            ],
-          ),
-        ),
-      ),
+      body: body,
     );
   }
 
@@ -362,7 +380,7 @@ class _ConversationsScreenState extends ConsumerState<ConversationsScreen> {
           onExport: () => _export(conversation),
           onTap: () {
             unawaited(ref.read(chatProvider.notifier).open(conversation.id));
-            Navigator.of(context).pop();
+            if (!widget.embedded) Navigator.of(context).pop();
           },
         );
       },
@@ -448,6 +466,47 @@ class _ConversationsEmptyState extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The header of the list when it is the master pane of the tablet shell.
+///
+/// Mirrors the chat app bar's 56dp band and carries the top inset itself, so
+/// both panes start on the same line.
+class _ConversationsPaneHeader extends StatelessWidget {
+  const _ConversationsPaneHeader({required this.onNewChat});
+
+  final VoidCallback onNewChat;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 4, 4),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  l10n.conversationsTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.newChat,
+                onPressed: onNewChat,
+                icon: const Icon(Icons.add_comment_outlined),
+              ),
+            ],
+          ),
         ),
       ),
     );

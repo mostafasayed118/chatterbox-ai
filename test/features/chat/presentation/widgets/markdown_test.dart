@@ -74,7 +74,7 @@ void main() {
   testWidgets('a fenced code block stays LTR inside an Arabic layout', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

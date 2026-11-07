@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/composer.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_list.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,15 +10,19 @@ void main() {
   testWidgets('the chat column is capped and centered on a tablet', (
     WidgetTester tester,
   ) async {
-    await pumpHomeScreen(tester, size: const Size(1024, 900));
+    await pumpHomeScreen(tester, size: const Size(1280, 900));
 
+    final Rect pane = tester.getRect(find.byKey(const Key('chat-pane')));
     final Rect transcript = tester.getRect(find.byType(MessageList));
     expect(transcript.width, AppContentWidth.chat);
-    expect(transcript.left, (1024 - AppContentWidth.chat) / 2);
     expect(
       transcript.left,
-      greaterThan(0),
-      reason: 'a capped column must leave a gutter on both sides',
+      pane.left + (pane.width - AppContentWidth.chat) / 2,
+    );
+    expect(
+      transcript.left,
+      greaterThan(pane.left),
+      reason: 'a capped column must leave a gutter inside the chat pane',
     );
   });
 
@@ -34,12 +39,15 @@ void main() {
   testWidgets('the composer follows the same column as the transcript', (
     WidgetTester tester,
   ) async {
-    await pumpHomeScreen(tester, size: const Size(1024, 900));
+    await pumpHomeScreen(tester, size: const Size(1280, 900));
 
-    final Rect field = tester.getRect(find.byType(TextField));
-    const double columnLeft = (1024 - AppContentWidth.chat) / 2;
-    expect(field.left, greaterThan(columnLeft));
-    expect(field.right, lessThan(1024 - columnLeft));
+    final Rect pane = tester.getRect(find.byKey(const Key('chat-pane')));
+    final Rect composer = tester.getRect(find.byType(Composer));
+    final double columnLeft =
+        pane.left + (pane.width - AppContentWidth.chat) / 2;
+    expect(composer.width, AppContentWidth.chat);
+    expect(composer.left, columnLeft);
+    expect(composer.right, lessThanOrEqualTo(pane.right));
   });
 
   testWidgets('a landscape phone has no overflow and keeps the column', (

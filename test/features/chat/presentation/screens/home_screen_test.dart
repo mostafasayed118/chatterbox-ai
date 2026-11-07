@@ -20,7 +20,7 @@ Future<ProviderContainer> _pumpHome(
   WidgetTester tester, {
   required ScriptedConversationStore store,
 }) async {
-  tester.view.physicalSize = const Size(1000, 1200);
+  tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
