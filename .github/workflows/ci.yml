@@ -70,7 +70,7 @@ jobs:
         run: flutter test --no-pub --coverage --reporter expanded
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-lcov
           path: coverage/lcov.info
@@ -83,7 +83,7 @@ jobs:
         run: flutter build apk --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-apk
           path: build/app/outputs/flutter-apk/app-debug.apk
@@ -121,7 +121,7 @@ jobs:
         run: flutter build appbundle --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug AAB
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: debug-aab
           path: build/app/outputs/bundle/debug/app-debug.aab
@@ -149,7 +149,7 @@ jobs:
         run: flutter build web --no-pub
 
       - name: Upload web build
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: web-build
           path: build/web
