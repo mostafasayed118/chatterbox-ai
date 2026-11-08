@@ -8,7 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../helpers/chat_container.dart';
-import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/l10n.dart';
 import '../helpers/real_font.dart';
 
@@ -35,7 +35,7 @@ Future<ProviderContainer> _pump(
   addTearDown(tester.view.resetDevicePixelRatio);
 
   final ProviderContainer container = await buildChatContainer(
-    fake: FakeAiService(models: FakeAiService.widgetModels),
+    gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
   );
   await tester.pumpWidget(
     UncontrolledProviderScope(

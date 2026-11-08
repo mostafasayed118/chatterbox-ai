@@ -128,6 +128,20 @@ class AppLocalizationsAr extends AppLocalizations {
       'الموديل استهلك كل ميزانية التوكنز في التفكير ومجعش إجابة. جرّب تاني أو اختار موديل تاني.';
 
   @override
+  String get errorOutOfCredits => 'رصيد حساب River AI خلص. اشحنه وجرّب تاني.';
+
+  @override
+  String get errorTimeout => 'الموديل اتأخر في الرد. جرّب تاني.';
+
+  @override
+  String get errorContextLength =>
+      'المحادثة طويلة أكتر من سعة الموديل. ابدأ محادثة جديدة أو كبّر ميزانية السياق من الإعدادات المتقدمة.';
+
+  @override
+  String get errorContentFilter =>
+      'الموديل وقف بسبب فلتر أمان. الإجابة الجزئية محفوظة.';
+
+  @override
   String get retry => 'إعادة المحاولة';
 
   @override
@@ -249,13 +263,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsSystemPromptCleared => 'تم مسح التعليمات المخصصة';
 
   @override
-  String get settingsMaxTokens => 'حد طول الإجابة';
-
-  @override
-  String get settingsMaxTokensHelp =>
-      'أقصى عدد رموز ممكن الموديل يرجعها في إجابة واحدة. الحدود الأعلى بتسمح بردود أطول.';
-
-  @override
   String get settingsModel => 'الموديل';
 
   @override
@@ -319,6 +326,24 @@ class AppLocalizationsAr extends AppLocalizations {
       'وصلت للحد الأقصى ١٠٠ محادثة. امسح محادثة عشان تبدأ واحدة جديدة.';
 
   @override
+  String chatContextTrimmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'تم اختصار السياق الأقدم عشان يناسب الموديل (اتشال $count رسالة).',
+      one: 'تم اختصار السياق الأقدم عشان يناسب الموديل.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatContentFiltered =>
+      'الموديل وقف عند فلتر أمان. الإجابة الجزئية محفوظة.';
+
+  @override
+  String get chatRetrying => 'الطلب فشل. بيتم إعادة المحاولة تلقائيًا…';
+
+  @override
   String get deleteConversation => 'حذف المحادثة';
 
   @override
@@ -336,6 +361,152 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get conversationUntitled => 'محادثة جديدة';
+
+  @override
+  String get conversationRenamed => 'تمت إعادة تسمية المحادثة';
+
+  @override
+  String get conversationDeleted => 'تم حذف المحادثة';
+
+  @override
+  String get conversationCleared => 'تم مسح المحادثة';
+
+  @override
+  String get messageUpdated => 'تم تحديث الرسالة';
+
+  @override
+  String get promptLibrary => 'مكتبة البرومبتات';
+
+  @override
+  String get promptLibraryEmpty =>
+      'مفيش برومبتات محفوظة لسه. اكتب برومبت في المحرر واحفظه هنا.';
+
+  @override
+  String get promptSaveCurrent => 'احفظ النص الحالي';
+
+  @override
+  String get promptTitleLabel => 'عنوان البرومبت';
+
+  @override
+  String get promptBodyLabel => 'نص البرومبت';
+
+  @override
+  String get promptSaved => 'تم حفظ البرومبت';
+
+  @override
+  String get promptDeleted => 'تم حذف البرومبت';
+
+  @override
+  String get promptUse => 'استخدم البرومبت';
+
+  @override
+  String get promptEdit => 'تعديل البرومبت';
+
+  @override
+  String get promptDelete => 'حذف البرومبت';
+
+  @override
+  String get promptNeedText => 'اكتب حاجة في المحرر الأول.';
+
+  @override
+  String get copyCode => 'نسخ الكود';
+
+  @override
+  String get usageContext => 'السياق';
+
+  @override
+  String get usageReply => 'الرد';
+
+  @override
+  String get usageDetailsTitle => 'استخدام التوكنز';
+
+  @override
+  String get usageDetailsPrompt => 'توكنز الطلب';
+
+  @override
+  String get usageDetailsCompletion => 'توكنز الرد';
+
+  @override
+  String get usageDetailsBudget => 'ميزانية السياق';
+
+  @override
+  String get usageUnavailable => 'المزوّد مبيبلّغش عن الاستخدام.';
+
+  @override
+  String get usageReported => 'أرقام المزوّد لآخر طلب.';
+
+  @override
+  String get searchInChat => 'ابحث في المحادثة';
+
+  @override
+  String get searchInChatHint => 'ابحث في الرسائل';
+
+  @override
+  String get searchNoMatches => 'مفيش نتائج في الرسائل المحمّلة.';
+
+  @override
+  String get searchMatches => 'نتيجة';
+
+  @override
+  String get searchLoadedOnly => 'بيتم البحث في الجزء المحمّل من المحادثة بس.';
+
+  @override
+  String get moreActions => 'إجراءات إضافية';
+
+  @override
+  String get chatInstructions => 'تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsHint => 'اكتب للموديل يجاوب إزاي في المحادثة دي…';
+
+  @override
+  String get chatInstructionsHelp =>
+      'التعليمات دي بتخص المحادثة دي بس، وبتتطبق بعد تعليماتك العامة.';
+
+  @override
+  String get chatInstructionsSaved => 'تم حفظ تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsCleared => 'تم مسح تعليمات المحادثة';
+
+  @override
+  String get chatInstructionsClear => 'امسح التعليمات';
+
+  @override
+  String get webSearch => 'بحث الويب';
+
+  @override
+  String get webSearchNeedsKey =>
+      'ضيف مفتاح Exa من الإعدادات عشان تستخدم بحث الويب.';
+
+  @override
+  String get webSearchSettingsTitle => 'بحث الويب';
+
+  @override
+  String get webSearchSettingsSubtitle =>
+      'الردود تقدر تستشهد بنتائج حديثة من الويب. اعمل مفتاح Exa API من exa.ai والصقه هنا.';
+
+  @override
+  String get webSearchKeyLabel => 'مفتاح Exa API';
+
+  @override
+  String get webSearchKeyConfigured => 'مفتاح البحث متظبط';
+
+  @override
+  String get webSearchKeyMissing => 'مفيش مفتاح بحث';
+
+  @override
+  String get webSearchKeySaved => 'تم حفظ مفتاح البحث';
+
+  @override
+  String get webSearchKeyRemoved => 'تم حذف مفتاح البحث';
+
+  @override
+  String get webSearchFailed =>
+      'تعذّر البحث في الويب؛ تم إرسال رسالتك بدون نتائج.';
+
+  @override
+  String get webSearchEmpty => 'مفيش نتائج بحث؛ تم إرسال رسالتك بدونها.';
 
   @override
   String get reminderToggle => 'تذكير يومي';
@@ -499,4 +670,224 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get webEncryptionConflict =>
       'المتصفح ده فيه محادثات مشفرة بالفعل. افتحها بكود الاسترداد أو امسحها.';
+
+  @override
+  String get advancedSettingsTitle => 'إعدادات متقدمة';
+
+  @override
+  String get advancedSettingsSubtitle =>
+      'السياق والتوليد والشبكة وحدود الإدخال';
+
+  @override
+  String get advancedContextSection => 'السياق';
+
+  @override
+  String get advancedContextPolicy => 'سياسة السياق';
+
+  @override
+  String get advancedContextPolicyHelp =>
+      'تلقائي يحتفظ باللي يناسب الميزانية. الكل يبعت المحادثة كاملة. مخصص يستخدم الميزانية اللي تحت.';
+
+  @override
+  String get advancedContextPolicyAuto => 'تلقائي';
+
+  @override
+  String get advancedContextPolicyFull => 'الكل';
+
+  @override
+  String get advancedContextPolicyCustom => 'مخصص';
+
+  @override
+  String get advancedContextBudget => 'ميزانية السياق (توكن)';
+
+  @override
+  String get advancedGenerationSection => 'التوليد';
+
+  @override
+  String get advancedMaxTokens => 'أقصى توكنز للإجابة';
+
+  @override
+  String get advancedTemperature => 'الحرارة';
+
+  @override
+  String get advancedTemperatureHelp =>
+      'من 0 لـ 2. سيبها فاضية لافتراضي المزوّد.';
+
+  @override
+  String get advancedTopP => 'Top P';
+
+  @override
+  String get advancedTopPHelp => 'من 0 لـ 1. سيبها فاضية لافتراضي المزوّد.';
+
+  @override
+  String get advancedSeed => 'Seed';
+
+  @override
+  String get advancedSeedHelp => 'سيبها فاضية لاختيار عشوائي.';
+
+  @override
+  String get advancedStop => 'تسلسلات الإيقاف';
+
+  @override
+  String get advancedStopHelp => 'كل واحد في سطر، بحد أقصى 4.';
+
+  @override
+  String get advancedTooManyStop => 'استخدم 4 تسلسلات إيقاف كحد أقصى.';
+
+  @override
+  String get advancedNetworkSection => 'الشبكة';
+
+  @override
+  String get advancedTimeout => 'مهلة الطلب (ثانية)';
+
+  @override
+  String get advancedTimeoutHelp => '0 يلغي المهلة. غير كده من 30 لـ 1800.';
+
+  @override
+  String get advancedRetries => 'محاولات إعادة الإرسال';
+
+  @override
+  String get advancedRetriesHelp => 'من 0 لـ 5 محاولات تلقائية بعد فشل الطلب.';
+
+  @override
+  String get advancedInputSection => 'الإدخال';
+
+  @override
+  String get advancedMaxInput => 'أقصى حروف للرسالة';
+
+  @override
+  String get advancedSystemPromptMax => 'أقصى حروف لتعليمات النظام';
+
+  @override
+  String get advancedDisplaySection => 'العرض';
+
+  @override
+  String get advancedShowTrimNotice => 'إظهار تنبيه لما يتم اختصار سياق قديم';
+
+  @override
+  String get advancedSave => 'حفظ';
+
+  @override
+  String get advancedSaving => 'جاري الحفظ…';
+
+  @override
+  String get advancedSaved => 'تم حفظ الإعدادات المتقدمة.';
+
+  @override
+  String get advancedSaveFailed => 'مش قادر أحفظ الإعدادات المتقدمة.';
+
+  @override
+  String get advancedReset => 'رجوع للافتراضي';
+
+  @override
+  String get advancedResetDone => 'تم رجوع الإعدادات المتقدمة للافتراضي.';
+
+  @override
+  String get advancedInvalidNumber => 'اكتب رقم صحيح.';
+
+  @override
+  String advancedOutOfRange(String min, String max) {
+    return 'اكتب قيمة بين $min و $max.';
+  }
+
+  @override
+  String get advancedLoadFailed => 'مش قادر أحمّل الإعدادات المتقدمة.';
+
+  @override
+  String get advancedAttachmentsSection => 'المرفقات';
+
+  @override
+  String get advancedAttachmentsPerMessage => 'أقصى عدد مرفقات في الرسالة';
+
+  @override
+  String get advancedMaxAttachmentMb => 'أقصى حجم للمرفق (ميجابايت)';
+
+  @override
+  String get advancedTotalAttachmentMb => 'أقصى مجموع للرسالة (ميجابايت)';
+
+  @override
+  String get advancedTextFileMb => 'أقصى حجم لملف نصي (ميجابايت)';
+
+  @override
+  String get advancedPdfOcrPages => 'صفحات PDF اللي تتحول لصورة لما النص ناقص';
+
+  @override
+  String get advancedImageMaxDimension => 'أقصى بُعد للصورة (بكسل)';
+
+  @override
+  String get advancedTranscriptionModel => 'موديل تحويل الصوت لنص';
+
+  @override
+  String get advancedTranscriptionLanguage => 'كود لغة تحويل الصوت';
+
+  @override
+  String get advancedVideoFrames => 'عدد فريمات الفيديو لكل مرفق';
+
+  @override
+  String get attachFile => 'إرفاق ملف';
+
+  @override
+  String get attachPhoto => 'صورة';
+
+  @override
+  String get attachFromFiles => 'ملف';
+
+  @override
+  String get attachmentsUnavailable => 'المرفقات مش متاحة على المنصة دي.';
+
+  @override
+  String get attachmentNormalizing => 'بيتجهز…';
+
+  @override
+  String get attachmentReady => 'جاهز';
+
+  @override
+  String get attachmentDescribed => 'متوصّف للموديل ده';
+
+  @override
+  String get attachmentFailed => 'مش قادر أجهز الملف ده.';
+
+  @override
+  String get attachmentUnsupported => 'نوع الملف ده مش مدعوم.';
+
+  @override
+  String get attachmentTooLarge => 'الملف أكبر من الحد المسموح.';
+
+  @override
+  String get attachmentTooMany => 'عدد المرفقات أكبر من الحد للرسالة الواحدة.';
+
+  @override
+  String get attachmentTotalTooLarge =>
+      'مجموع المرفقات أكبر من الحد للرسالة الواحدة.';
+
+  @override
+  String get attachmentEmptyPdf => 'ملف PDF مفيهوش نص.';
+
+  @override
+  String get attachmentProvenanceVision => 'متوصّف';
+
+  @override
+  String get attachmentProvenanceOcr => 'OCR';
+
+  @override
+  String get attachmentProvenanceTranscript => 'نص محوّل';
+
+  @override
+  String get attachmentProvenanceFrames => 'صفحات';
+
+  @override
+  String get attachmentRemove => 'إزالة المرفق';
+
+  @override
+  String get voiceStart => 'إدخال صوتي';
+
+  @override
+  String get voiceStop => 'إيقاف الإملاء';
+
+  @override
+  String get voiceUnavailable => 'الإدخال الصوتي مش متاح على المنصة دي.';
+
+  @override
+  String get voicePermissionDenied =>
+      'صلاحية الميكروفون أو التعرف على الكلام مرفوضة.';
 }

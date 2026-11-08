@@ -1,3 +1,4 @@
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/persistence_status.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -28,13 +29,7 @@ class PersistenceFailureListener extends ConsumerWidget {
       final ScaffoldMessengerState? messenger =
           messengerKey?.currentState ?? ScaffoldMessenger.maybeOf(context);
       if (messenger == null) return;
-      messenger
-        ..removeCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).persistenceFailed),
-          ),
-        );
+      showToastOn(messenger, AppLocalizations.of(context).persistenceFailed);
     });
     return child;
   }

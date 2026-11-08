@@ -10,11 +10,14 @@ import 'package:chat_ai_app/features/chat/presentation/screens/conversations_scr
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_migration_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_notice_listener.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_settings_tile.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/presentation/screens/recovery_code_gate.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/advanced_settings_tile.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -67,7 +70,10 @@ class _MyAppState extends ConsumerState<MyApp> {
             child: PersistenceFailureListener(
               messengerKey: _scaffoldMessengerKey,
               child: ReminderReconciler(
-                child: child ?? const SizedBox.shrink(),
+                child: WebSearchNoticeListener(
+                  messengerKey: _scaffoldMessengerKey,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             ),
           ),
@@ -94,6 +100,8 @@ class _MyAppState extends ConsumerState<MyApp> {
               headerTiles: <Widget>[ChatMigrationTile()],
               extraTiles: <Widget>[
                 ReminderSettingsTile(),
+                WebSearchSettingsTile(),
+                AdvancedSettingsTile(),
                 RecoveryCodeTile(),
                 ChatDataTile(),
               ],

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
@@ -55,44 +57,54 @@ class MessageList extends ConsumerWidget {
     final int lastAssistantIndex = messages.lastIndexWhere(
       (Message message) => !message.isUser,
     );
-    return ListView.builder(
-      reverse: true,
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      // The extra slot at the bottom is the streaming bubble; it shrinks to
-      // nothing when no answer is arriving.
-      itemCount: messages.length + 1,
-      findChildIndexCallback: (Key key) => _itemIndexForKey(key, messages),
-      itemBuilder: (context, index) {
-        if (index == 0) {
-          return const StreamingAnswerBubble(
-            key: ValueKey<String>('streaming-answer'),
-          );
+    return NotificationListener<ScrollNotification>(
+      onNotification: (ScrollNotification notification) {
+        // reverse:true puts the oldest turn at the top, so the remaining
+        // extent is the distance to the older page.
+        if (notification.metrics.extentAfter < 200) {
+          unawaited(ref.read(chatProvider.notifier).loadEarlier());
         }
-        // reverse:true renders builder index 0 at the bottom, so the newest
-        // message must be taken from the end of the list or it lands
-        // off-screen.
-        final int messageIndex = messages.length - index;
-        final Message message = messages[messageIndex];
-        return MessageBubble(
-          // Keys by message identity so appended bubbles do not shift the
-          // element<->message mapping.
-          key: ObjectKey(message),
-          message: message,
-          isLastAssistant: messageIndex == lastAssistantIndex,
-          isLastUser: messageIndex == lastUserIndex,
-          // A request in any thread holds the single in-flight slot, so the
-          // actions stay disabled until it ends.
-          onRegenerate:
-              isSending
-                  ? null
-                  : () => ref.read(chatProvider.notifier).regenerate(),
-          onEdit:
-              isSending
-                  ? null
-                  : (String text) =>
-                      ref.read(chatProvider.notifier).editLastUserTurn(text),
-        );
+        return false;
       },
+      child: ListView.builder(
+        reverse: true,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        // The extra slot at the bottom is the streaming bubble; it shrinks to
+        // nothing when no answer is arriving.
+        itemCount: messages.length + 1,
+        findChildIndexCallback: (Key key) => _itemIndexForKey(key, messages),
+        itemBuilder: (context, index) {
+          if (index == 0) {
+            return const StreamingAnswerBubble(
+              key: ValueKey<String>('streaming-answer'),
+            );
+          }
+          // reverse:true renders builder index 0 at the bottom, so the newest
+          // message must be taken from the end of the list or it lands
+          // off-screen.
+          final int messageIndex = messages.length - index;
+          final Message message = messages[messageIndex];
+          return MessageBubble(
+            // Keys by message identity so appended bubbles do not shift the
+            // element<->message mapping.
+            key: ObjectKey(message),
+            message: message,
+            isLastAssistant: messageIndex == lastAssistantIndex,
+            isLastUser: messageIndex == lastUserIndex,
+            // A request in any thread holds the single in-flight slot, so the
+            // actions stay disabled until it ends.
+            onRegenerate:
+                isSending
+                    ? null
+                    : () => ref.read(chatProvider.notifier).regenerate(),
+            onEdit:
+                isSending
+                    ? null
+                    : (String text) =>
+                        ref.read(chatProvider.notifier).editLastUserTurn(text),
+          );
+        },
+      ),
     );
   }
 }

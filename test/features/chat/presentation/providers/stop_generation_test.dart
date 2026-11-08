@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -14,17 +15,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
 Future<(ProviderContainer, CountingConversationStore)> _containerWith(
-  FakeAiService fake,
+  FakeAiGateway gateway,
 ) async {
   final SharedPreferences prefs = await mockPreferences();
   final CountingConversationStore store = CountingConversationStore(prefs);
   final ProviderContainer container = await buildChatContainer(
-    fake: fake,
+    gateway: gateway,
     prefs: prefs,
     extraOverrides: <Override>[
       conversationStoreProvider.overrideWithValue(store),
@@ -38,21 +39,20 @@ void main() {
 
   group('ChatNotifier.stop', () {
     test('keeps the partial answer, goes idle and persists once', () async {
-      final StreamController<AiStreamEvent> source =
-          StreamController<AiStreamEvent>();
+      final StreamController<AiEvent> source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final FakeAiService fake = FakeAiService(streamController: source);
+      final FakeAiGateway gateway = FakeAiGateway(streamController: source);
       final (
         ProviderContainer container,
         CountingConversationStore store,
-      ) = await _containerWith(fake);
+      ) = await _containerWith(gateway);
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       final Future<void> sending = notifier.send('hi');
       await pumpEventQueue();
       expect(container.read(chatProvider).isSending, isTrue);
 
-      source.add(const AiStreamEvent(contentDelta: 'partial answer'));
+      source.add(const AiDelta(content: 'partial answer'));
       await pumpEventQueue();
       final StreamingAnswer? streaming = container.read(
         streamingAnswerProvider,
@@ -93,11 +93,11 @@ void main() {
     });
 
     test('with nothing streaming is a no-op', () async {
-      final FakeAiService fake = FakeAiService();
+      final FakeAiGateway gateway = FakeAiGateway();
       final (
         ProviderContainer container,
         CountingConversationStore store,
-      ) = await _containerWith(fake);
+      ) = await _containerWith(gateway);
       final ChatState before = container.read(chatProvider);
       final int savesBefore = store.saves;
 
@@ -109,22 +109,21 @@ void main() {
     });
 
     test('a normal send works again after stop', () async {
-      final StreamController<AiStreamEvent> source =
-          StreamController<AiStreamEvent>();
+      final StreamController<AiEvent> source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final FakeAiService fake = FakeAiService(streamController: source);
-      final (ProviderContainer container, _) = await _containerWith(fake);
+      final FakeAiGateway gateway = FakeAiGateway(streamController: source);
+      final (ProviderContainer container, _) = await _containerWith(gateway);
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       final Future<void> first = notifier.send('first');
       await pumpEventQueue();
-      source.add(const AiStreamEvent(contentDelta: 'half'));
+      source.add(const AiDelta(content: 'half'));
       await pumpEventQueue();
       notifier.stop();
       await first;
 
-      fake.streamController = null;
-      fake.reply = const AiReply(content: 'fresh answer');
+      gateway.streamController = null;
+      gateway.reply = const AiReply(content: 'fresh answer');
       await notifier.send('second');
 
       final ChatState state = container.read(chatProvider);
@@ -142,14 +141,13 @@ void main() {
     testWidgets('is visible only while the active answer streams', (
       WidgetTester tester,
     ) async {
-      final StreamController<AiStreamEvent> source =
-          StreamController<AiStreamEvent>();
+      final StreamController<AiEvent> source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
         streamController: source,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       final Finder stop = find.byWidgetPredicate(
         (Widget widget) =>

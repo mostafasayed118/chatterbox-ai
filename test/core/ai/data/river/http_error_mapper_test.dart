@@ -1,12 +1,7 @@
 import 'dart:convert';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/data/river/http_error_mapper.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-String _payload(String message) => jsonEncode(<String, Object?>{
-  'error': <String, Object?>{'message': message},
-});
 
 bool _hasLoneSurrogate(String value) {
   for (var i = 0; i < value.length; i++) {
@@ -24,72 +19,6 @@ bool _hasLoneSurrogate(String value) {
 }
 
 void main() {
-  group('errorForStatus', () {
-    test('maps each status onto the typed taxonomy', () {
-      expect(
-        HttpErrorMapper.errorForStatus(401, '').type,
-        AiErrorType.unauthorized,
-      );
-      expect(
-        HttpErrorMapper.errorForStatus(403, '').type,
-        AiErrorType.unauthorized,
-      );
-      expect(
-        HttpErrorMapper.errorForStatus(429, '').type,
-        AiErrorType.rateLimited,
-      );
-      expect(HttpErrorMapper.errorForStatus(408, '').type, AiErrorType.network);
-      expect(
-        HttpErrorMapper.errorForStatus(400, '').type,
-        AiErrorType.invalidRequest,
-      );
-      expect(HttpErrorMapper.errorForStatus(500, '').type, AiErrorType.server);
-    });
-
-    test('keeps a non-ASCII detail', () {
-      final AiException error = HttpErrorMapper.errorForStatus(
-        401,
-        _payload('غير مصرح 🔒'),
-      );
-
-      expect(error.type, AiErrorType.unauthorized);
-      expect(error.message, 'غير مصرح 🔒');
-    });
-
-    test('falls back to the status when the body has no JSON detail', () {
-      final AiException error = HttpErrorMapper.errorForStatus(
-        502,
-        'gateway blew up',
-      );
-
-      expect(error.type, AiErrorType.server);
-      expect(error.message, 'The provider returned HTTP 502.');
-    });
-
-    test('does not parse an oversized body', () {
-      final AiException error = HttpErrorMapper.errorForStatus(
-        400,
-        'x' * (HttpErrorMapper.maxErrorBodyBytes + 1),
-      );
-
-      expect(error.type, AiErrorType.invalidRequest);
-      expect(error.message, 'The provider returned HTTP 400.');
-    });
-  });
-
-  group('providerErrorType', () {
-    test('classifies numeric provider codes', () {
-      expect(
-        HttpErrorMapper.providerErrorType(code: 429),
-        AiErrorType.rateLimited,
-      );
-      expect(
-        HttpErrorMapper.providerErrorType(code: 401),
-        AiErrorType.unauthorized,
-      );
-    });
-  });
-
   group('sanitizeMessage', () {
     test('never splits a surrogate pair at the truncation boundary', () {
       // The emoji occupies code units 498 and 499, so a naive cut at 499

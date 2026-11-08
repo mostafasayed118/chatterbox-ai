@@ -1,7 +1,5 @@
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 import 'package:flutter/material.dart';
@@ -28,16 +26,14 @@ const double _kStackControlAtTextScale = 1.5;
 bool _stacksControl(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(1) >= _kStackControlAtTextScale;
 
-/// A settings row: the title and its control share one line, and the optional
-/// help spans the full width underneath.
+/// A settings row: the title and its control share one line.
 ///
 /// At large text scales the control moves to its own line instead of squeezing
 /// the title to nothing; a long localised label must wrap, never overflow.
 class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.title, this.help, required this.control});
+  const _SettingsRow({required this.title, required this.control});
 
   final String title;
-  final String? help;
   final Widget control;
 
   @override
@@ -63,10 +59,6 @@ class _SettingsRow extends StatelessWidget {
               control,
             ],
           ),
-        if (help != null) ...<Widget>[
-          const SizedBox(height: 4),
-          Text(help!, style: textTheme.bodySmall),
-        ],
       ],
     );
   }
@@ -228,12 +220,14 @@ class SettingsSystemPromptSection extends StatelessWidget {
     required this.focusNode,
     required this.onSave,
     required this.onClear,
+    required this.maxChars,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSave;
   final VoidCallback? onClear;
+  final int maxChars;
 
   @override
   Widget build(BuildContext context) {
@@ -248,7 +242,7 @@ class SettingsSystemPromptSection extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          l10n.settingsSystemPromptHelp(SystemPromptNotifier.maxChars),
+          l10n.settingsSystemPromptHelp(maxChars),
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
@@ -260,7 +254,7 @@ class SettingsSystemPromptSection extends StatelessWidget {
           textCapitalization: TextCapitalization.sentences,
           minLines: 3,
           maxLines: 6,
-          maxLength: SystemPromptNotifier.maxChars,
+          maxLength: maxChars,
           decoration: InputDecoration(
             labelText: l10n.settingsSystemPromptLabel,
           ),
@@ -289,43 +283,6 @@ class SettingsSystemPromptSection extends StatelessWidget {
   }
 }
 
-/// The output-token budget picker.
-class SettingsMaxTokensSection extends StatelessWidget {
-  const SettingsMaxTokensSection({
-    super.key,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return _SettingsRow(
-      title: l10n.settingsMaxTokens,
-      help: l10n.settingsMaxTokensHelp,
-      control: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: value,
-          // Without this the button cannot shrink below its widest item, and a
-          // long localised value overflows the full-width stacked row.
-          isExpanded: _stacksControl(context),
-          icon: const Icon(Icons.expand_more),
-          items: <DropdownMenuItem<int>>[
-            for (final int tokens in MaxTokensNotifier.allowedValues)
-              DropdownMenuItem<int>(value: tokens, child: Text('$tokens')),
-          ],
-          onChanged: (int? tokens) {
-            if (tokens != null) onChanged(tokens);
-          },
-        ),
-      ),
-    );
-  }
-}
-
 /// The light/dark/system picker.
 class SettingsThemeSection extends StatelessWidget {
   const SettingsThemeSection({
@@ -340,27 +297,46 @@ class SettingsThemeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    String labelFor(ThemeMode themeMode) => switch (themeMode) {
+      ThemeMode.light => l10n.settingsThemeLight,
+      ThemeMode.dark => l10n.settingsThemeDark,
+      ThemeMode.system => l10n.settingsThemeSystem,
+    };
+    // A segmented button splits its width equally, so at the largest text
+    // scale the labels break mid-word ("Ligh t"). Chips size to their label
+    // and wrap as a group instead.
+    final bool largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text(l10n.settingsTheme, style: Theme.of(context).textTheme.bodyMedium),
         const SizedBox(height: 8),
-        SegmentedButton<ThemeMode>(
-          segments: <ButtonSegment<ThemeMode>>[
-            for (final themeMode in kThemeModes)
-              ButtonSegment<ThemeMode>(
-                value: themeMode,
-                label: Text(switch (themeMode) {
-                  ThemeMode.light => l10n.settingsThemeLight,
-                  ThemeMode.dark => l10n.settingsThemeDark,
-                  ThemeMode.system => l10n.settingsThemeSystem,
-                }),
-              ),
-          ],
-          selected: <ThemeMode>{mode},
-          onSelectionChanged: (selection) => onChanged(selection.first),
-        ),
+        if (largeText)
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: <Widget>[
+              for (final themeMode in kThemeModes)
+                ChoiceChip(
+                  label: Text(labelFor(themeMode)),
+                  selected: themeMode == mode,
+                  onSelected: (_) => onChanged(themeMode),
+                ),
+            ],
+          )
+        else
+          SegmentedButton<ThemeMode>(
+            segments: <ButtonSegment<ThemeMode>>[
+              for (final themeMode in kThemeModes)
+                ButtonSegment<ThemeMode>(
+                  value: themeMode,
+                  label: Text(labelFor(themeMode)),
+                ),
+            ],
+            selected: <ThemeMode>{mode},
+            onSelectionChanged: (selection) => onChanged(selection.first),
+          ),
       ],
     );
   }

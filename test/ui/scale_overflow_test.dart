@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
@@ -40,7 +40,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
 
@@ -127,7 +127,7 @@ Future<void> _pumpSurface(
   required Locale locale,
   required Widget home,
   ThemeData? theme,
-  FakeAiService? fake,
+  FakeAiGateway? gateway,
   bool encrypted = true,
   RecoveryService Function(SharedPreferences prefs)? recoveryService,
   List<Override> overrides = const <Override>[],
@@ -146,9 +146,7 @@ Future<void> _pumpSurface(
         PrefsConversationStore(prefs),
       ),
       keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-      aiServiceProvider.overrideWithValue(
-        fake ?? FakeAiService(models: FakeAiService.widgetModels),
-      ),
+      aiGatewayProvider.overrideWithValue(gateway ?? FakeAiGateway()),
       notificationPlatformProvider.overrideWithValue(
         FakeNotificationPlatform(),
       ),
@@ -200,6 +198,15 @@ Future<void> _sendMessage(WidgetTester tester, String text) async {
   await tester.pump();
   await tester.pump();
 }
+
+/// Pumps one surface at one viewport cell.
+typedef _SurfacePump =
+    Future<void> Function(
+      WidgetTester tester,
+      Size size,
+      double scale,
+      Locale locale,
+    );
 
 /// Runs [pump] for every size/scale/locale cell and fails with the cell in the
 /// message, so a break names the surface, the viewport and the locale it broke
@@ -296,16 +303,18 @@ Future<void> _homeWithKeyError(
   double scale,
   Locale locale,
 ) async {
-  final FakeAiService fake = FakeAiService(
-    models: FakeAiService.widgetModels,
-    error: const AiException(AiErrorType.notConfigured, 'no key'),
+  final FakeAiGateway gateway = FakeAiGateway(
+    models: FakeAiGateway.widgetModels,
+    error: const AiErrorException(
+      AiError(AiErrorKind.notConfigured, message: 'no key'),
+    ),
   );
   await _pumpSurface(
     tester,
     size: size,
     scale: scale,
     locale: locale,
-    fake: fake,
+    gateway: gateway,
     home: const HomeScreen(),
   );
   await _sendMessage(tester, 'hello');
@@ -685,6 +694,41 @@ void main() {
 
   testWidgets('recovery gate has no overflow', (tester) async {
     await _runMatrix(tester, 'recovery gate', _recoveryGate);
+  });
+
+  testWidgets('every surface survives a landscape phone', (tester) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const Size landscape = Size(780, 360);
+    final Map<String, _SurfacePump> surfaces = <String, _SurfacePump>{
+      'home empty': _homeEmpty,
+      'home with a user message': _homeWithUserMessage,
+      'home not-configured error': _homeWithKeyError,
+      'chats empty': _chatsEmpty,
+      'chats with two rows': _chatsWithTwoRows,
+      'settings': _settings,
+      'onboarding consent': _onboardingConsent,
+      'onboarding key step': _onboardingKeyStep,
+      'recovery gate': _recoveryGate,
+    };
+
+    for (final MapEntry<String, _SurfacePump> entry in surfaces.entries) {
+      for (final double scale in _scales) {
+        for (final Locale locale in _locales) {
+          await entry.value(tester, landscape, scale, locale);
+          await tester.pump(const Duration(milliseconds: 1));
+          await tester.pump();
+          expect(
+            tester.takeException(),
+            isNull,
+            reason:
+                '${entry.key} overflows in landscape at text scale $scale '
+                '(${locale.languageCode})',
+          );
+        }
+      }
+    }
   });
 
   testWidgets('dark smoke: the entry screens render at 360x640 x1.0', (

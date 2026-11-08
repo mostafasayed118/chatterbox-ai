@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/model_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,17 +10,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
 Future<ProviderContainer> _pumpPicker(
   WidgetTester tester,
-  FakeAiService fake, {
+  FakeAiGateway gateway, {
   SharedPreferences? prefs,
 }) async {
   final ProviderContainer container = await buildChatContainer(
-    fake: fake,
+    gateway: gateway,
     prefs: prefs,
   );
 
@@ -41,7 +41,7 @@ void main() {
   group('ModelPicker', () {
     testWidgets('shows a spinner while the models load', (tester) async {
       final Completer<List<AiModel>> gate = Completer<List<AiModel>>();
-      await _pumpPicker(tester, FakeAiService(modelsGate: gate));
+      await _pumpPicker(tester, FakeAiGateway(modelsGate: gate));
 
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       expect(find.byType(DropdownButton<String>), findsNothing);
@@ -52,8 +52,10 @@ void main() {
     ) async {
       await _pumpPicker(
         tester,
-        FakeAiService(
-          error: const AiException(AiErrorType.notConfigured, 'no key'),
+        FakeAiGateway(
+          error: const AiErrorException(
+            AiError(AiErrorKind.notConfigured, message: 'no key'),
+          ),
         ),
       );
       await tester.pump();
@@ -66,8 +68,10 @@ void main() {
     testWidgets('shows an offline icon for any other failure', (tester) async {
       await _pumpPicker(
         tester,
-        FakeAiService(
-          error: const AiException(AiErrorType.network, 'no network'),
+        FakeAiGateway(
+          error: const AiErrorException(
+            AiError(AiErrorKind.network, message: 'no network'),
+          ),
         ),
       );
       await tester.pump();
@@ -80,8 +84,8 @@ void main() {
     testWidgets('an empty model list offers a retry that refetches', (
       tester,
     ) async {
-      final FakeAiService fake = FakeAiService(models: const <AiModel>[]);
-      await _pumpPicker(tester, fake);
+      final FakeAiGateway gateway = FakeAiGateway(models: const <AiModel>[]);
+      await _pumpPicker(tester, gateway);
       await tester.pump();
       await tester.pump();
 
@@ -89,12 +93,12 @@ void main() {
       expect(find.byTooltip(enL10n.retry), findsOneWidget);
       expect(find.byType(DropdownButton<String>), findsNothing);
 
-      final int before = fake.listModelsCalls;
+      final int before = gateway.listModelsCalls;
       await tester.tap(find.byTooltip(enL10n.retry));
       await tester.pump();
 
       expect(
-        fake.listModelsCalls,
+        gateway.listModelsCalls,
         before + 1,
         reason: 'the retry must actually refetch the list',
       );
@@ -103,7 +107,7 @@ void main() {
     testWidgets('lists the models and stores the picked one', (tester) async {
       final ProviderContainer container = await _pumpPicker(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
       await tester.pump();
       await tester.pump();
@@ -124,7 +128,7 @@ void main() {
     ) async {
       final container = await _pumpPicker(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        FakeAiGateway(models: FakeAiGateway.widgetModels),
         prefs: _RefusingPreferences(),
       );
       await tester.pump();
@@ -151,7 +155,7 @@ void main() {
     ) async {
       await _pumpPicker(
         tester,
-        FakeAiService(
+        FakeAiGateway(
           models: const <AiModel>[
             AiModel(
               id: 'smart',
@@ -174,7 +178,7 @@ void main() {
     testWidgets('shows no capability icons for a plain model', (tester) async {
       await _pumpPicker(
         tester,
-        FakeAiService(
+        FakeAiGateway(
           models: const <AiModel>[AiModel(id: 'plain', displayName: 'Plain')],
         ),
       );

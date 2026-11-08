@@ -133,6 +133,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.';
 
   @override
+  String get errorOutOfCredits =>
+      'The River AI account has no remaining credit. Top it up and try again.';
+
+  @override
+  String get errorTimeout => 'The model took too long to answer. Try again.';
+
+  @override
+  String get errorContextLength =>
+      'The conversation is too long for this model. Start a new chat or raise the context budget in Advanced settings.';
+
+  @override
+  String get errorContentFilter =>
+      'The model stopped because of a safety filter. The partial answer is kept.';
+
+  @override
   String get retry => 'Retry';
 
   @override
@@ -255,13 +270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSystemPromptCleared => 'Custom instructions cleared';
 
   @override
-  String get settingsMaxTokens => 'Answer length limit';
-
-  @override
-  String get settingsMaxTokensHelp =>
-      'The most tokens the model may return in one answer. Higher limits allow longer replies.';
-
-  @override
   String get settingsModel => 'Model';
 
   @override
@@ -325,6 +333,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'You have reached the 100-chat limit. Delete a chat to start a new one.';
 
   @override
+  String chatContextTrimmed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Older context was trimmed to fit the model ($count messages dropped).',
+      one: 'Older context was trimmed to fit the model.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatContentFiltered =>
+      'The model stopped at a safety filter. The partial answer is kept.';
+
+  @override
+  String get chatRetrying => 'The request failed. Retrying automatically…';
+
+  @override
   String get deleteConversation => 'Delete chat';
 
   @override
@@ -342,6 +369,155 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get conversationUntitled => 'New chat';
+
+  @override
+  String get conversationRenamed => 'Chat renamed';
+
+  @override
+  String get conversationDeleted => 'Chat deleted';
+
+  @override
+  String get conversationCleared => 'Chat cleared';
+
+  @override
+  String get messageUpdated => 'Message updated';
+
+  @override
+  String get promptLibrary => 'Prompt library';
+
+  @override
+  String get promptLibraryEmpty =>
+      'No saved prompts yet. Type a prompt in the composer and save it here.';
+
+  @override
+  String get promptSaveCurrent => 'Save current text';
+
+  @override
+  String get promptTitleLabel => 'Prompt title';
+
+  @override
+  String get promptBodyLabel => 'Prompt text';
+
+  @override
+  String get promptSaved => 'Prompt saved';
+
+  @override
+  String get promptDeleted => 'Prompt deleted';
+
+  @override
+  String get promptUse => 'Use prompt';
+
+  @override
+  String get promptEdit => 'Edit prompt';
+
+  @override
+  String get promptDelete => 'Delete prompt';
+
+  @override
+  String get promptNeedText => 'Type something in the composer first.';
+
+  @override
+  String get copyCode => 'Copy code';
+
+  @override
+  String get usageContext => 'Context';
+
+  @override
+  String get usageReply => 'Reply';
+
+  @override
+  String get usageDetailsTitle => 'Token usage';
+
+  @override
+  String get usageDetailsPrompt => 'Prompt tokens';
+
+  @override
+  String get usageDetailsCompletion => 'Reply tokens';
+
+  @override
+  String get usageDetailsBudget => 'Context budget';
+
+  @override
+  String get usageUnavailable => 'The provider did not report usage.';
+
+  @override
+  String get usageReported => 'Reported by the provider for the last request.';
+
+  @override
+  String get searchInChat => 'Search this chat';
+
+  @override
+  String get searchInChatHint => 'Search messages';
+
+  @override
+  String get searchNoMatches => 'No matches in the loaded messages.';
+
+  @override
+  String get searchMatches => 'matches';
+
+  @override
+  String get searchLoadedOnly =>
+      'Only the loaded part of the chat is searched.';
+
+  @override
+  String get moreActions => 'More actions';
+
+  @override
+  String get chatInstructions => 'Chat instructions';
+
+  @override
+  String get chatInstructionsHint =>
+      'Tell the model how to answer in this chat…';
+
+  @override
+  String get chatInstructionsHelp =>
+      'These apply only to this chat, after your global instructions.';
+
+  @override
+  String get chatInstructionsSaved => 'Chat instructions saved';
+
+  @override
+  String get chatInstructionsCleared => 'Chat instructions cleared';
+
+  @override
+  String get chatInstructionsClear => 'Clear instructions';
+
+  @override
+  String get webSearch => 'Web search';
+
+  @override
+  String get webSearchNeedsKey =>
+      'Add an Exa API key in Settings to use web search.';
+
+  @override
+  String get webSearchSettingsTitle => 'Web search';
+
+  @override
+  String get webSearchSettingsSubtitle =>
+      'Answers can cite live web results. Create an Exa API key at exa.ai and paste it here.';
+
+  @override
+  String get webSearchKeyLabel => 'Exa API key';
+
+  @override
+  String get webSearchKeyConfigured => 'A search key is configured';
+
+  @override
+  String get webSearchKeyMissing => 'No search key configured';
+
+  @override
+  String get webSearchKeySaved => 'Search key saved';
+
+  @override
+  String get webSearchKeyRemoved => 'Search key removed';
+
+  @override
+  String get webSearchFailed =>
+      'Web search failed; your message was sent without results.';
+
+  @override
+  String get webSearchEmpty =>
+      'No search results; your message was sent without them.';
 
   @override
   String get reminderToggle => 'Daily reminder';
@@ -509,4 +685,230 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webEncryptionConflict =>
       'This browser already has encrypted chats. Unlock with the recovery code or reset them.';
+
+  @override
+  String get advancedSettingsTitle => 'Advanced settings';
+
+  @override
+  String get advancedSettingsSubtitle =>
+      'Context, generation, network and input limits';
+
+  @override
+  String get advancedContextSection => 'Context';
+
+  @override
+  String get advancedContextPolicy => 'Context policy';
+
+  @override
+  String get advancedContextPolicyHelp =>
+      'Auto keeps what fits the budget. Full sends the whole thread. Custom uses the budget below.';
+
+  @override
+  String get advancedContextPolicyAuto => 'Auto';
+
+  @override
+  String get advancedContextPolicyFull => 'Full';
+
+  @override
+  String get advancedContextPolicyCustom => 'Custom';
+
+  @override
+  String get advancedContextBudget => 'Context budget (tokens)';
+
+  @override
+  String get advancedGenerationSection => 'Generation';
+
+  @override
+  String get advancedMaxTokens => 'Maximum output tokens';
+
+  @override
+  String get advancedTemperature => 'Temperature';
+
+  @override
+  String get advancedTemperatureHelp =>
+      '0–2. Leave empty for the provider default.';
+
+  @override
+  String get advancedTopP => 'Top P';
+
+  @override
+  String get advancedTopPHelp => '0–1. Leave empty for the provider default.';
+
+  @override
+  String get advancedSeed => 'Seed';
+
+  @override
+  String get advancedSeedHelp => 'Leave empty for a random seed.';
+
+  @override
+  String get advancedStop => 'Stop sequences';
+
+  @override
+  String get advancedStopHelp => 'One per line, up to 4.';
+
+  @override
+  String get advancedTooManyStop => 'Use at most 4 stop sequences.';
+
+  @override
+  String get advancedNetworkSection => 'Network';
+
+  @override
+  String get advancedTimeout => 'Request timeout (seconds)';
+
+  @override
+  String get advancedTimeoutHelp =>
+      '0 disables the timeout. Otherwise 30–1800.';
+
+  @override
+  String get advancedRetries => 'Retry attempts';
+
+  @override
+  String get advancedRetriesHelp =>
+      '0–5 automatic retries after a failed request.';
+
+  @override
+  String get advancedInputSection => 'Input';
+
+  @override
+  String get advancedMaxInput => 'Maximum message characters';
+
+  @override
+  String get advancedSystemPromptMax => 'Maximum system prompt characters';
+
+  @override
+  String get advancedDisplaySection => 'Display';
+
+  @override
+  String get advancedShowTrimNotice =>
+      'Show a notice when older context is trimmed';
+
+  @override
+  String get advancedSave => 'Save';
+
+  @override
+  String get advancedSaving => 'Saving…';
+
+  @override
+  String get advancedSaved => 'Advanced settings saved.';
+
+  @override
+  String get advancedSaveFailed => 'Could not save the advanced settings.';
+
+  @override
+  String get advancedReset => 'Reset to defaults';
+
+  @override
+  String get advancedResetDone => 'Advanced settings reset to defaults.';
+
+  @override
+  String get advancedInvalidNumber => 'Enter a valid number.';
+
+  @override
+  String advancedOutOfRange(String min, String max) {
+    return 'Enter a value between $min and $max.';
+  }
+
+  @override
+  String get advancedLoadFailed => 'Could not load the advanced settings.';
+
+  @override
+  String get advancedAttachmentsSection => 'Attachments';
+
+  @override
+  String get advancedAttachmentsPerMessage => 'Attachments per message';
+
+  @override
+  String get advancedMaxAttachmentMb => 'Maximum size per attachment (MB)';
+
+  @override
+  String get advancedTotalAttachmentMb => 'Maximum total per message (MB)';
+
+  @override
+  String get advancedTextFileMb => 'Maximum text file size (MB)';
+
+  @override
+  String get advancedPdfOcrPages => 'PDF pages rendered when text is missing';
+
+  @override
+  String get advancedImageMaxDimension => 'Maximum image dimension (px)';
+
+  @override
+  String get advancedTranscriptionModel => 'Transcription model';
+
+  @override
+  String get advancedTranscriptionLanguage => 'Transcription language code';
+
+  @override
+  String get advancedVideoFrames => 'Video frames per attachment';
+
+  @override
+  String get attachFile => 'Attach file';
+
+  @override
+  String get attachPhoto => 'Photo';
+
+  @override
+  String get attachFromFiles => 'File';
+
+  @override
+  String get attachmentsUnavailable =>
+      'Attachments are not available on this platform.';
+
+  @override
+  String get attachmentNormalizing => 'Preparing…';
+
+  @override
+  String get attachmentReady => 'Ready';
+
+  @override
+  String get attachmentDescribed => 'Described for this model';
+
+  @override
+  String get attachmentFailed => 'Could not prepare this file.';
+
+  @override
+  String get attachmentUnsupported => 'This file type is not supported.';
+
+  @override
+  String get attachmentTooLarge =>
+      'The file is larger than the configured limit.';
+
+  @override
+  String get attachmentTooMany => 'Too many attachments for one message.';
+
+  @override
+  String get attachmentTotalTooLarge =>
+      'The attachments exceed the per-message total limit.';
+
+  @override
+  String get attachmentEmptyPdf => 'The PDF has no text layer.';
+
+  @override
+  String get attachmentProvenanceVision => 'Described';
+
+  @override
+  String get attachmentProvenanceOcr => 'OCR';
+
+  @override
+  String get attachmentProvenanceTranscript => 'Transcript';
+
+  @override
+  String get attachmentProvenanceFrames => 'Pages';
+
+  @override
+  String get attachmentRemove => 'Remove attachment';
+
+  @override
+  String get voiceStart => 'Voice input';
+
+  @override
+  String get voiceStop => 'Stop dictation';
+
+  @override
+  String get voiceUnavailable =>
+      'Voice input is not available on this platform.';
+
+  @override
+  String get voicePermissionDenied =>
+      'Microphone or speech recognition permission was denied.';
 }

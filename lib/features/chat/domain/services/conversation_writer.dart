@@ -39,6 +39,26 @@ class ConversationWriter {
   /// concurrent full-file write. Returns false when any queued or in-flight
   /// write failed.
   Future<bool> persistAsync(ChatSnapshot Function() read) {
+    return _persist(read, partial: false);
+  }
+
+  /// Writes only the hydrated conversations, leaving omitted placeholders
+  /// untouched, then applies any pending deletes.
+  Future<bool> persistHydrated(ChatSnapshot Function() read) {
+    return _persist(read, partial: true);
+  }
+
+  /// Queues [id] for deletion and flushes the pending writes.
+  Future<bool> deletePersisted(String id, ChatSnapshot Function() read) {
+    _pendingDeletes.add(id);
+    return _persist(read, partial: true);
+  }
+
+  final Set<String> _pendingDeletes = <String>{};
+  bool _partial = false;
+
+  Future<bool> _persist(ChatSnapshot Function() read, {required bool partial}) {
+    _partial = partial;
     final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       _saveQueued = true;
@@ -56,9 +76,17 @@ class ConversationWriter {
         _saveQueued = false;
         try {
           final snapshot = read();
-          final bool saved = await _store.saveAll(snapshot.conversations);
+          final PartialConversationStore? partialStore =
+              _partial && _store is PartialConversationStore
+                  ? _store as PartialConversationStore
+                  : null;
+          final bool saved =
+              partialStore != null
+                  ? await partialStore.saveHydrated(snapshot.conversations)
+                  : await _store.saveAll(snapshot.conversations);
+          final bool deletesSaved = await _applyPendingDeletes(partialStore);
           final bool activeSaved = await _store.saveActiveId(snapshot.activeId);
-          if (!saved || !activeSaved) {
+          if (!saved || !deletesSaved || !activeSaved) {
             written = false;
             _logPersistenceFailure();
           }
@@ -80,6 +108,22 @@ class ConversationWriter {
     }
     if (!written) onWriteFailed?.call();
     return written;
+  }
+
+  Future<bool> _applyPendingDeletes(PartialConversationStore? store) async {
+    if (store == null || _pendingDeletes.isEmpty) {
+      _pendingDeletes.clear();
+      return true;
+    }
+    var ok = true;
+    for (final id in _pendingDeletes.toList(growable: false)) {
+      if (await store.deletePersisted(id)) {
+        _pendingDeletes.remove(id);
+      } else {
+        ok = false;
+      }
+    }
+    return ok;
   }
 
   /// Serializes active-id writes so the id the user picked last is the one that
@@ -125,6 +169,8 @@ class ConversationWriter {
   /// clear and resurrect a history the user asked to delete. Returns false when
   /// the clear or the fresh write failed.
   Future<bool> clearAll(ChatSnapshot Function() read) async {
+    _pendingDeletes.clear();
+    _partial = false;
     final Future<bool>? inFlight = _saveInFlight;
     if (inFlight != null) {
       try {

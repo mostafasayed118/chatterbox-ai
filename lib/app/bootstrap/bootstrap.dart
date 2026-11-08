@@ -1,5 +1,17 @@
 import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
+import 'package:chat_ai_app/app/di/core_flags.dart';
+import 'package:chat_ai_app/app/di/repository_conversation_store.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
+import 'package:chat_ai_app/core/storage/data/crypto/field_cipher_impl.dart';
+import 'package:chat_ai_app/core/storage/data/database/app_database.dart' as db;
+import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
+import 'package:chat_ai_app/core/storage/data/repositories/settings_repository_impl.dart';
+import 'package:chat_ai_app/core/storage/domain/settings_repository.dart';
+import 'package:chat_ai_app/features/chat/data/files/attachment_blob_store.dart';
+import 'package:chat_ai_app/features/chat/data/migration/legacy_migration_service.dart';
+import 'package:chat_ai_app/features/chat/data/repositories/conversation_repository_impl.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/conversation_repository.dart';
+import 'package:chat_ai_app/features/chat/domain/ports/migration_service.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/keys/key_preferences.dart';
 import 'package:chat_ai_app/core/data/keys/legacy_key_migration.dart';
@@ -12,11 +24,13 @@ import 'package:chat_ai_app/features/chat/data/datasources/memory_conversation_s
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
 import 'package:chat_ai_app/features/chat/data/mappers/conversation_hydration.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
+import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/initial_chat_snapshot.dart';
 import 'package:chat_ai_app/features/notifications/domain/ports/reminder_store.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,7 +61,10 @@ Future<BootstrapResult> bootstrapApp({
   bool webSessionOnly = false,
   Future<InitialChatSnapshot> Function(ConversationHydrationPayload payload)?
   decode,
+  CoreFlags flags = const CoreFlags(),
+  QueryExecutor Function()? openDatabase,
 }) async {
+  final CoreFlags coreFlags = flags;
   final SharedPreferences preferences =
       await (loadPreferences ?? SharedPreferences.getInstance)();
   await _repairPreferences(preferences);
@@ -57,10 +74,13 @@ Future<BootstrapResult> bootstrapApp({
   // session-only launch that never touches chat storage. Native behavior is
   // unchanged below.
   final bool isWeb = webMode ?? kIsWeb;
-  final ConversationStore chatStore;
+  late ConversationStore chatStore;
   ConversationCipher? conversationCipher;
-  final InitialChatSnapshot snapshot;
+  late InitialChatSnapshot snapshot;
+  late Map<String, MessageWindow> messageWindows;
   var conversationMigrationFailed = false;
+  ConversationRepository? conversationRepository;
+  SettingsRepository? settingsRepository;
 
   if (isWeb) {
     if (webSessionOnly) {
@@ -68,6 +88,7 @@ Future<BootstrapResult> bootstrapApp({
       // the app closes and disk data is left exactly as it was.
       chatStore = MemoryConversationStore();
       snapshot = const (conversations: <Conversation>[], activeId: null);
+      messageWindows = const <String, MessageWindow>{};
     } else {
       final Uint8List? key = webKey;
       if (key == null) {
@@ -92,6 +113,7 @@ Future<BootstrapResult> bootstrapApp({
       );
       chatStore = hydrated.store;
       snapshot = hydrated.snapshot;
+      messageWindows = const <String, MessageWindow>{};
       conversationMigrationFailed = hydrated.migrationFailed;
     }
   } else {
@@ -101,11 +123,18 @@ Future<BootstrapResult> bootstrapApp({
     // permanent garbage. BootLoader turns the typed failure into its retryable
     // screen.
     final bool encryptionEnabled = encryptConversations ?? !kIsWeb;
+    db.AppDatabase? newDatabase;
+    var newStorageHasRows = false;
+    if (encryptionEnabled && coreFlags.useNewStorage) {
+      newDatabase = db.AppDatabase((openDatabase ?? openAppDatabase)());
+      newStorageHasRows = await _hasNewStorageRows(newDatabase);
+    }
     if (encryptionEnabled) {
       final conversationKeys =
           conversationKeyStore ?? const SecureConversationKeyStore();
       final ConversationKey key = await conversationKeys.loadOrCreate(
-        encryptedDataExists: _hasEncryptedRecords(preferences),
+        encryptedDataExists:
+            _hasEncryptedRecords(preferences) || newStorageHasRows,
       );
       if (key.created) {
         // A new key means any old recovery envelope belongs to a key that no
@@ -116,15 +145,120 @@ Future<BootstrapResult> bootstrapApp({
       }
       conversationCipher = ConversationCipher(key.bytes);
       _validateConversationKey(preferences, conversationCipher);
+      if (newStorageHasRows) {
+        await _validateNewStorageKey(newDatabase!, conversationCipher);
+      }
     }
-    final hydrated = await _hydrateEncryptedStore(
-      preferences,
-      conversationCipher,
-      decode: decode,
-    );
-    chatStore = hydrated.store;
-    snapshot = hydrated.snapshot;
-    conversationMigrationFailed = hydrated.migrationFailed;
+    var usedNewStorage = false;
+    if (coreFlags.useNewStorage && conversationCipher != null) {
+      final database = newDatabase!;
+      final fieldCipher = FieldCipherImpl(conversationCipher.key);
+      final migration =
+          await LegacyMigrationService(
+            prefs: preferences,
+            database: database,
+            cipher: conversationCipher,
+            fieldCipher: fieldCipher,
+          ).run();
+      if (migration.status == MigrationStatus.failed) {
+        await database.close();
+        throw StorageFailure(
+          'migration_failed',
+          migration.error ?? 'The legacy history could not be migrated.',
+        );
+      }
+      settingsRepository = SettingsRepositoryImpl(database);
+      final repository = ConversationRepositoryImpl(
+        database: database,
+        cipher: fieldCipher,
+        blobs: createAttachmentBlobStore(fieldCipher),
+      );
+      // Boot carries headers only; the active thread is the one transcript
+      // loaded eagerly. Opening another thread hydrates it on demand.
+      final List<ConversationSummary> summaries = <ConversationSummary>[];
+      var offset = 0;
+      while (true) {
+        final ConversationPage page = await repository.loadPage(
+          limit: 500,
+          offset: offset,
+        );
+        summaries.addAll(page.items);
+        if (!page.hasMore) break;
+        offset += page.items.length;
+      }
+      final String? savedActiveId = await repository.loadActiveId();
+      final String? activeId =
+          savedActiveId != null &&
+                  summaries.any(
+                    (ConversationSummary summary) =>
+                        summary.id == savedActiveId,
+                  )
+              ? savedActiveId
+              : (summaries.isEmpty ? null : summaries.first.id);
+      final ConversationSummary? activeSummary =
+          activeId == null
+              ? null
+              : summaries.firstWhere(
+                (ConversationSummary summary) => summary.id == activeId,
+              );
+      final MessagePage? activePage =
+          activeId == null
+              ? null
+              : await repository.loadMessages(activeId, limit: 100);
+      final Conversation? activeConversation =
+          activeSummary == null
+              ? null
+              : Conversation(
+                id: activeSummary.id,
+                title: activeSummary.title.isEmpty ? null : activeSummary.title,
+                systemPrompt: activeSummary.systemPrompt,
+                updatedAtMs: activeSummary.updatedAtMs,
+                messages: activePage?.items ?? const <Message>[],
+              );
+      final List<Conversation> conversations = <Conversation>[
+        for (final ConversationSummary summary in summaries)
+          if (summary.id == activeId && activeConversation != null)
+            activeConversation
+          else
+            Conversation(
+              id: summary.id,
+              title: summary.title.isEmpty ? null : summary.title,
+              systemPrompt: summary.systemPrompt,
+              updatedAtMs: summary.updatedAtMs,
+              messages: const <Message>[],
+            ),
+      ];
+      conversationRepository = repository;
+      snapshot = (conversations: conversations, activeId: activeId);
+      chatStore = RepositoryConversationStore(
+        repository,
+        initialConversations: conversations,
+        initialActiveId: activeId,
+      );
+      messageWindows = <String, MessageWindow>{
+        if (activeId != null)
+          activeId: (
+            oldestSeq: activePage?.oldestSeq,
+            hasEarlier: activePage?.hasMore ?? false,
+          ),
+      };
+      usedNewStorage = true;
+    }
+
+    if (!usedNewStorage) {
+      if (newDatabase != null) {
+        await newDatabase.close();
+      }
+      final hydrated = await _hydrateEncryptedStore(
+        preferences,
+        conversationCipher,
+        decode: decode,
+      );
+      chatStore = hydrated.store;
+      snapshot = hydrated.snapshot;
+      messageWindows = const <String, MessageWindow>{};
+      conversationMigrationFailed = hydrated.migrationFailed;
+    }
   }
 
   // One-way migration: earlier builds kept the key in plaintext preferences.
@@ -152,7 +286,10 @@ Future<BootstrapResult> bootstrapApp({
   return BootstrapResult(
     preferences: preferences,
     conversationStore: chatStore,
+    conversationRepository: conversationRepository,
+    settingsRepository: settingsRepository,
     initialChatSnapshot: snapshot,
+    initialMessageWindows: messageWindows,
     keyStore: keyStore,
     initialApiKey: initialApiKey.trim(),
     keyStorageFailed: storageFailed,
@@ -227,7 +364,57 @@ bool _hasEncryptedRecords(SharedPreferences preferences) {
     }
   }
   final legacy = preferences.getString(ConversationStore.conversationsKey);
-  return legacy != null && ConversationCipher.looksLikeEnvelopeLike(legacy);
+  if (legacy != null && ConversationCipher.looksLikeEnvelopeLike(legacy)) {
+    return true;
+  }
+  final keyCheck = preferences.getString(ConversationStore.keyCheckKey);
+  return keyCheck != null && ConversationCipher.looksLikeEnvelopeLike(keyCheck);
+}
+
+/// Whether the Drift store already holds at least one thread.
+Future<bool> _hasNewStorageRows(db.AppDatabase database) async {
+  final expression = database.conversations.id.count();
+  final row =
+      await (database.selectOnly(database.conversations)
+        ..addColumns(<Expression<Object>>[expression])).getSingle();
+  return (row.read(expression) ?? 0) > 0;
+}
+
+/// Proves [cipher] can open the first stored title and message.
+///
+/// Prefs-only validation cannot see the migrated rows, so this is the check
+/// that stops a replacement key from being generated after the legacy keys are
+/// gone.
+Future<void> _validateNewStorageKey(
+  db.AppDatabase database,
+  ConversationCipher cipher,
+) async {
+  final fieldCipher = FieldCipherImpl(cipher.key);
+  final conversation =
+      await (database.select(database.conversations)
+        ..limit(1)).getSingleOrNull();
+  if (conversation == null) return;
+  if (fieldCipher.openString(
+        conversation.titleCipher,
+        aad: 'chatterbox.title.v1:${conversation.id}',
+      ) ==
+      null) {
+    throw const ConversationKeyException(
+      'The conversation key cannot open the saved history.',
+    );
+  }
+  final message =
+      await (database.select(database.messages)..limit(1)).getSingleOrNull();
+  if (message != null &&
+      fieldCipher.openString(
+            message.textCipher,
+            aad: 'chatterbox.message.text.v1:${message.id}',
+          ) ==
+          null) {
+    throw const ConversationKeyException(
+      'The conversation key cannot open the saved history.',
+    );
+  }
 }
 
 /// Fails boot when exact envelopes exist but the active key opens none.
@@ -253,6 +440,7 @@ void _validateConversationKey(
     inspect(preferences.getString(key));
   }
   inspect(preferences.getString(ConversationStore.conversationsKey));
+  inspect(preferences.getString(ConversationStore.keyCheckKey));
   if (exactEnvelopes > 0 && !opened) {
     throw const ConversationKeyException(
       'The conversation key cannot open the saved history.',
@@ -268,7 +456,19 @@ void _validateConversationKey(
 Future<void> resetConversationStorageData({
   required SharedPreferences preferences,
   ConversationKeyStore? conversationKeyStore,
+  QueryExecutor Function()? openDatabase,
 }) async {
+  if (openDatabase != null) {
+    try {
+      final database = db.AppDatabase(openDatabase());
+      await database.delete(database.conversations).go();
+      await database.delete(database.legacyBackups).go();
+      await database.close();
+    } on Object {
+      // A host without Drift (web/tests) has no SQLite rows to clear.
+    }
+  }
+
   final keys = preferences.getKeys().toList();
   for (final key in keys) {
     final isConversation =
@@ -277,6 +477,7 @@ Future<void> resetConversationStorageData({
         key == ConversationStore.conversationIdsKey ||
         key == ConversationStore.activeIdKey ||
         key == ConversationStore.deletedConversationIdsKey ||
+        key == ConversationStore.keyCheckKey ||
         key == RecoveryCodeStore.wrappedKey ||
         key == RecoveryCodeStore.skippedKey ||
         key == WebKeyStore.wrappedKey;

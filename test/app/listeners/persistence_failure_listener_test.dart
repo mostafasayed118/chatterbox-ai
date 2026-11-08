@@ -15,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../helpers/fake_ai_service.dart';
+import '../../helpers/fake_ai_gateway.dart';
 import '../../helpers/l10n.dart';
 
 void main() {
@@ -41,8 +41,8 @@ void main() {
           PrefsConversationStore(prefs),
         ),
         keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-        aiServiceProvider.overrideWithValue(
-          FakeAiService(models: FakeAiService.widgetModels),
+        aiGatewayProvider.overrideWithValue(
+          FakeAiGateway(models: FakeAiGateway.widgetModels),
         ),
         if (conversationMigrationFailed)
           initialConversationMigrationFailedProvider.overrideWithValue(true),

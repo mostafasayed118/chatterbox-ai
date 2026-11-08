@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fake_ai_service.dart';
+import 'fake_ai_gateway.dart';
 import 'l10n.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 
@@ -19,10 +19,14 @@ import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
 /// `sharedPreferencesProvider` must be overridden because the API key and
 /// base url providers read it while the screen builds.
 Future<SharedPreferences> pumpHomeScreen(
-  WidgetTester tester,
-  FakeAiService fake, {
-  Size size = const Size(1000, 1200),
+  WidgetTester tester, {
+  // Below the 840dp two-pane breakpoint: these tests target the chat surface.
+  // The tablet shell is covered by adaptive_shell_test.dart.
+  Size size = const Size(800, 1200),
   double textScaler = 1,
+  Locale? locale,
+  FakeAiGateway? gateway,
+  List<Override> extraOverrides = const <Override>[],
 }) async {
   // The default 800x600 test surface is shorter than any phone, and the
   // empty state of the screen does not fit into it.
@@ -40,11 +44,13 @@ Future<SharedPreferences> pumpHomeScreen(
         conversationStoreProvider.overrideWithValue(
           PrefsConversationStore(prefs),
         ),
-        aiServiceProvider.overrideWithValue(fake),
+        aiGatewayProvider.overrideWithValue(gateway ?? FakeAiGateway()),
+        ...extraOverrides,
       ],
       child: MaterialApp(
         theme: lightModeTheme,
         darkTheme: darkModeTheme,
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder:

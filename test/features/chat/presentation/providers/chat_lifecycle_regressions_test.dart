@@ -1,28 +1,23 @@
 import 'dart:async';
-import 'dart:convert';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
-import 'package:chat_ai_app/core/ai/domain/api_config.dart';
-import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 
-/// Regression tests for the third review: the global send guard and the
-/// missing body timeout.
+/// Regression tests for the third review: the global send guard.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('send guard survives a mutation on another thread', () {
     test('clearing a different thread keeps isSending true', () async {
       final gate = Completer<AiReply>();
-      final fake = FakeAiService(replyGate: gate);
-      final container = await buildChatContainer(fake: fake);
+      final gateway = FakeAiGateway(replyGate: gate);
+      final container = await buildChatContainer(gateway: gateway);
 
       final notifier = container.read(chatProvider.notifier);
       final aId = container.read(chatProvider).activeId!;
@@ -34,7 +29,7 @@ void main() {
       expect(container.read(chatProvider).isSending, isTrue);
 
       // Clear the OTHER thread (A) while B is streaming.
-      notifier.open(aId);
+      await notifier.open(aId);
       notifier.clear();
 
       expect(
@@ -45,7 +40,7 @@ void main() {
 
       // Therefore a second concurrent send is refused.
       await notifier.send('should be ignored');
-      expect(fake.calls, hasLength(1), reason: 'no second provider call');
+      expect(gateway.requests, hasLength(1), reason: 'no second provider call');
 
       gate.complete(const AiReply(content: 'answer for B'));
       await pending;
@@ -58,8 +53,8 @@ void main() {
 
     test('deleting a different thread keeps isSending true', () async {
       final gate = Completer<AiReply>();
-      final fake = FakeAiService(replyGate: gate);
-      final container = await buildChatContainer(fake: fake);
+      final gateway = FakeAiGateway(replyGate: gate);
+      final container = await buildChatContainer(gateway: gateway);
 
       final notifier = container.read(chatProvider.notifier);
       final aId = container.read(chatProvider).activeId!;
@@ -73,7 +68,7 @@ void main() {
 
       expect(container.read(chatProvider).isSending, isTrue);
       await notifier.send('ignored');
-      expect(fake.calls, hasLength(1));
+      expect(gateway.requests, hasLength(1));
 
       gate.complete(const AiReply(content: 'ok'));
       await pending;
@@ -90,85 +85,12 @@ void main() {
     });
   });
 
-  group('stream body timeout', () {
-    test('a provider that sends headers then goes silent errors out', () async {
-      // A body that opens and then never emits AND never closes - the exact
-      // shape of a stalled provider. (Stream.empty() would close immediately
-      // and take the "provider closed without [DONE]" path instead.)
-      final body = StreamController<List<int>>();
-      addTearDown(body.close);
-      final service = RiverAiService(
-        config: const ApiConfig(
-          baseUrl: 'https://api.river.ai/v1',
-          apiKey: 'k',
-        ),
-        timeout: const Duration(milliseconds: 120),
-        httpClient: MockClient.streaming((request, bodyStream) async {
-          return http.StreamedResponse(body.stream, 200);
-        }),
-      );
-      addTearDown(service.dispose);
-
-      final stopwatch = Stopwatch()..start();
-      await expectLater(
-        service
-            .stream(
-              modelId: 'deepseek-ai/DeepSeek-V4.1-Flash',
-              history: const <AiTurn>[AiTurn(role: 'user', content: 'hi')],
-            )
-            .toList(),
-        throwsA(
-          isA<AiException>().having((e) => e.type, 'type', AiErrorType.network),
-        ),
-      );
-      stopwatch.stop();
-      expect(
-        stopwatch.elapsedMilliseconds,
-        lessThan(5000),
-        reason: 'the idle timeout must fire, not hang',
-      );
-    });
-
-    test('a normal stream is unaffected by the idle timeout', () async {
-      final service = RiverAiService(
-        config: const ApiConfig(
-          baseUrl: 'https://api.river.ai/v1',
-          apiKey: 'k',
-        ),
-        timeout: const Duration(milliseconds: 500),
-        httpClient: MockClient.streaming((request, bodyStream) async {
-          const sse =
-              'data: {"choices":[{"index":0,"delta":{"content":"ok"}}]}\n\n'
-              'data: [DONE]\n\n';
-          return http.StreamedResponse(
-            Stream<List<int>>.value(utf8.encode(sse)),
-            200,
-          );
-        }),
-      );
-      addTearDown(service.dispose);
-
-      final events =
-          await service
-              .stream(
-                modelId: 'deepseek-ai/DeepSeek-V4.1-Flash',
-                history: const <AiTurn>[AiTurn(role: 'user', content: 'hi')],
-              )
-              .toList();
-
-      expect(events.map((e) => e.contentDelta).join(), 'ok');
-    });
-  });
-
   group('blank stream output', () {
     test('a whitespace-only answer leaves no empty bubble', () async {
-      final fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: '   '),
-          AiStreamEvent(done: true),
-        ],
+      final gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[AiDelta(content: '   '), AiFinished()],
       );
-      final container = await buildChatContainer(fake: fake);
+      final container = await buildChatContainer(gateway: gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 

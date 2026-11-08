@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/fake_notification_platform.dart';
 
 /// Regression tests for the defects found in the Wave 2 review.
@@ -56,8 +57,8 @@ void main() {
       'it lands in the thread that asked, not the newly opened one',
       () async {
         final gate = Completer<AiReply>();
-        final fake = FakeAiService(replyGate: gate);
-        final container = await buildChatContainer(fake: fake);
+        final gateway = FakeAiGateway(replyGate: gate);
+        final container = await buildChatContainer(gateway: gateway);
 
         final notifier = container.read(chatProvider.notifier);
         final firstId = container.read(chatProvider).activeId!;
@@ -83,8 +84,8 @@ void main() {
     test(
       'switching to an existing thread mid-flight does not misplace it',
       () async {
-        final fake = FakeAiService();
-        final container = await buildChatContainer(fake: fake);
+        final gateway = FakeAiGateway();
+        final container = await buildChatContainer(gateway: gateway);
 
         final notifier = container.read(chatProvider.notifier);
         final firstId = container.read(chatProvider).activeId!;
@@ -96,12 +97,12 @@ void main() {
 
         // The next call hangs, so we can switch threads while it is in flight.
         final gate = Completer<AiReply>();
-        fake.replyGate = gate;
+        gateway.replyGate = gate;
         final pending = notifier.send('third question');
         await Future<void>.delayed(Duration.zero);
         expect(container.read(chatProvider).isActiveSending, isTrue);
 
-        notifier.open(firstId);
+        await notifier.open(firstId);
         expect(container.read(chatProvider).activeId, firstId);
         // The newly active thread is NOT blocked by a request that belongs to
         // another thread...
@@ -131,8 +132,8 @@ void main() {
 
     test('clearing the thread mid-flight discards the late answer', () async {
       final gate = Completer<AiReply>();
-      final fake = FakeAiService(replyGate: gate);
-      final container = await buildChatContainer(fake: fake);
+      final gateway = FakeAiGateway(replyGate: gate);
+      final container = await buildChatContainer(gateway: gateway);
 
       final notifier = container.read(chatProvider.notifier);
       final conversationId = container.read(chatProvider).activeId!;
@@ -166,7 +167,7 @@ void main() {
     test(
       'the list stays newest-first after a message, not only on reload',
       () async {
-        final container = await buildChatContainer();
+        final container = await buildChatContainer(gateway: FakeAiGateway());
 
         final notifier = container.read(chatProvider.notifier);
         final firstId = container.read(chatProvider).activeId!;
@@ -176,7 +177,7 @@ void main() {
         await notifier.send('newer');
 
         // Touch the older thread again: it must jump to the top.
-        notifier.open(firstId);
+        await notifier.open(firstId);
         await notifier.send('touched again');
 
         final state = container.read(chatProvider);
@@ -187,7 +188,7 @@ void main() {
     );
 
     test('deleting the active thread activates the newest survivor', () async {
-      final container = await buildChatContainer();
+      final container = await buildChatContainer(gateway: FakeAiGateway());
 
       final notifier = container.read(chatProvider.notifier);
       final oldestId = container.read(chatProvider).activeId!;
@@ -212,15 +213,15 @@ void main() {
 
   group('stop keeps what arrived', () {
     test('a reasoning-only partial is preserved', () async {
-      final source = StreamController<AiStreamEvent>();
+      final source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final fake = FakeAiService(streamController: source);
-      final container = await buildChatContainer(fake: fake);
+      final gateway = FakeAiGateway(streamController: source);
+      final container = await buildChatContainer(gateway: gateway);
       final notifier = container.read(chatProvider.notifier);
 
       final Future<void> pending = notifier.send('think');
       await pumpEventQueue();
-      source.add(const AiStreamEvent(reasoningDelta: 'because'));
+      source.add(const AiDelta(reasoning: 'because'));
       await pumpEventQueue();
 
       notifier.stop();
@@ -243,15 +244,15 @@ void main() {
     });
 
     test('a whitespace-only partial leaves no blank bubble', () async {
-      final source = StreamController<AiStreamEvent>();
+      final source = StreamController<AiEvent>();
       addTearDown(source.close);
-      final fake = FakeAiService(streamController: source);
-      final container = await buildChatContainer(fake: fake);
+      final gateway = FakeAiGateway(streamController: source);
+      final container = await buildChatContainer(gateway: gateway);
       final notifier = container.read(chatProvider.notifier);
 
       final Future<void> pending = notifier.send('hi');
       await pumpEventQueue();
-      source.add(const AiStreamEvent(contentDelta: '   '));
+      source.add(const AiDelta(content: '   '));
       await pumpEventQueue();
 
       notifier.stop();
@@ -270,9 +271,9 @@ void main() {
 
   group('retry needs a user turn', () {
     test('an assistant-only transcript is refused unchanged', () async {
-      final fake = FakeAiService();
+      final gateway = FakeAiGateway();
       final container = await buildChatContainer(
-        fake: fake,
+        gateway: gateway,
         extraOverrides: <Override>[
           initialChatSnapshotProvider.overrideWithValue((
             conversations: <Conversation>[
@@ -291,7 +292,11 @@ void main() {
 
       await container.read(chatProvider.notifier).retry();
 
-      expect(fake.calls, isEmpty, reason: 'there is no question to re-ask');
+      expect(
+        gateway.requests,
+        isEmpty,
+        reason: 'there is no question to re-ask',
+      );
       final messages = container.read(chatProvider).messages;
       expect(messages, hasLength(1));
       expect(messages.single.text, 'orphan answer');

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
 import '../helpers/chat_container.dart';
-import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_ai_gateway.dart';
 
 /// Proves the Arabic locale is wired end to end: the delegates resolve, the
 /// copy is Arabic, and the layout flips to RTL.
@@ -28,7 +28,7 @@ void main() {
     WidgetTester tester, {
     required Locale locale,
   }) async {
-    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -106,8 +106,6 @@ void main() {
       ar.settingsSystemPromptClear,
       ar.settingsSystemPromptSaved,
       ar.settingsSystemPromptCleared,
-      ar.settingsMaxTokens,
-      ar.settingsMaxTokensHelp,
       ar.renameConversation,
       ar.conversationTitleLabel,
       ar.exportConversation,
@@ -195,14 +193,13 @@ void main() {
     );
   });
 
-  test('the output token budget strings are localized in both locales', () {
+  test('the output token budget string is localized in both locales', () {
     final AppLocalizationsEn en = AppLocalizationsEn();
     final AppLocalizationsAr ar = AppLocalizationsAr();
 
-    expect(en.settingsMaxTokens, isNotEmpty);
-    expect(ar.settingsMaxTokens, isNotEmpty);
-    expect(ar.settingsMaxTokens, isNot(en.settingsMaxTokens));
-    expect(ar.settingsMaxTokensHelp, isNot(en.settingsMaxTokensHelp));
+    expect(en.advancedMaxTokens, isNotEmpty);
+    expect(ar.advancedMaxTokens, isNotEmpty);
+    expect(ar.advancedMaxTokens, isNot(en.advancedMaxTokens));
   });
 
   testWidgets('the Arabic UI renders Arabic copy, not English', (tester) async {
@@ -234,16 +231,18 @@ void main() {
   });
 
   testWidgets('a provider failure is shown in Arabic', (tester) async {
-    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final fake = FakeAiService(
-      models: FakeAiService.widgetModels,
-      error: const AiException(AiErrorType.server, 'the model exploded'),
+    final gateway = FakeAiGateway(
+      models: FakeAiGateway.widgetModels,
+      error: const AiErrorException(
+        AiError(AiErrorKind.server, message: 'the model exploded'),
+      ),
     );
-    final container = await buildChatContainer(fake: fake);
+    final container = await buildChatContainer(gateway: gateway);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(

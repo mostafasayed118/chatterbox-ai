@@ -1,15 +1,16 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/core/presentation/theme/app_theme.dart';
 import 'package:chat_ai_app/features/chat/presentation/screens/home_screen.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
+import 'package:flutter_highlight/flutter_highlight.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -19,12 +20,12 @@ void main() {
   testWidgets('renders markdown instead of showing the raw markers', (
     tester,
   ) async {
-    final fake = FakeAiService(
+    final gateway = FakeAiGateway(
       reply: const AiReply(
         content: '## Heading\n\nSome **bold** text and a list:\n\n- one\n- two',
       ),
     );
-    await pumpHomeScreen(tester, fake);
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, 'give me markdown');
     await settle(tester);
 
@@ -37,22 +38,22 @@ void main() {
   });
 
   testWidgets('a fenced code block gets its own decoration', (tester) async {
-    final fake = FakeAiService(
+    final gateway = FakeAiGateway(
       reply: const AiReply(content: 'Try this:\n\n```dart\nfinal x = 1;\n```'),
     );
-    await pumpHomeScreen(tester, fake);
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, 'show code');
     await settle(tester);
 
     final Finder codeText = find.byWidgetPredicate(
       (Widget widget) =>
-          widget is SelectableText && widget.data == 'final x = 1;',
+          widget is HighlightView && widget.source == 'final x = 1;',
     );
     expect(codeText, findsOneWidget);
-
-    final SelectableText text = tester.widget<SelectableText>(codeText);
-    expect(text.style?.fontFamily, 'monospace');
-    expect(text.textAlign, TextAlign.left);
+    final HighlightView block = tester.widget<HighlightView>(codeText);
+    expect(block.source, 'final x = 1;');
+    expect(block.language, 'dart');
+    expect(block.textStyle?.fontFamily, 'monospace');
 
     // The snippet stays LTR even though the surrounding UI may be RTL.
     final Directionality direction = tester.widget<Directionality>(
@@ -61,10 +62,10 @@ void main() {
     expect(direction.textDirection, TextDirection.ltr);
 
     // The block is drawn in its own rounded, tinted container.
-    final Container block = tester.widget<Container>(
+    final Container box = tester.widget<Container>(
       find.ancestor(of: codeText, matching: find.byType(Container)).first,
     );
-    final BoxDecoration decoration = block.decoration! as BoxDecoration;
+    final BoxDecoration decoration = box.decoration! as BoxDecoration;
     expect(decoration.borderRadius, BorderRadius.circular(8));
     expect(decoration.color, isNotNull);
     expect(decoration.color!.a, closeTo(0.10, 0.01));
@@ -73,16 +74,15 @@ void main() {
   testWidgets('a fenced code block stays LTR inside an Arabic layout', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1000, 1400);
+    tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final fake = FakeAiService(
-      models: FakeAiService.widgetModels,
+    final gateway = FakeAiGateway(
       reply: const AiReply(content: 'جرب ده:\n\n```dart\nfinal x = 1;\n```'),
     );
-    final container = await buildChatContainer(fake: fake);
+    final container = await buildChatContainer(gateway: gateway);
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -104,20 +104,23 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final code = find.textContaining('final x = 1;');
-    expect(code, findsWidgets, reason: 'the code block is rendered');
+    final code = find.byWidgetPredicate(
+      (Widget widget) =>
+          widget is HighlightView && widget.source == 'final x = 1;',
+    );
+    expect(code, findsOneWidget, reason: 'the code block is rendered');
 
     // The page is RTL; the code block must not be.
     expect(
       Directionality.of(tester.element(find.byType(HomeScreen))),
       TextDirection.rtl,
     );
-    expect(Directionality.of(tester.element(code.first)), TextDirection.ltr);
+    expect(Directionality.of(tester.element(code)), TextDirection.ltr);
   });
 
   testWidgets('user messages stay plain text', (tester) async {
-    final fake = FakeAiService();
-    await pumpHomeScreen(tester, fake);
+    final FakeAiGateway gateway = FakeAiGateway();
+    await pumpHomeScreen(tester, gateway: gateway);
     await sendMessage(tester, '**not bold**');
     await settle(tester);
 

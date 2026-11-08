@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -349,6 +350,7 @@ void main() {
         prefs.setStringKeys.clear();
 
         final container = await buildChatContainer(
+          gateway: FakeAiGateway(),
           prefs: prefs,
           extraOverrides: <Override>[
             conversationStoreProvider.overrideWithValue(store),
@@ -392,6 +394,7 @@ void main() {
           PrefsConversationStore(prefs).readHydrationPayload(),
         );
         final container = await buildChatContainer(
+          gateway: FakeAiGateway(),
           prefs: prefs,
           extraOverrides: <Override>[
             initialChatSnapshotProvider.overrideWithValue(snapshot),
@@ -424,6 +427,9 @@ void main() {
 class _CountingPreferences implements SharedPreferences {
   final Map<String, Object> values = <String, Object>{};
   final List<String> setStringKeys = <String>[];
+
+  @override
+  Object? get(String key) => values[key];
 
   @override
   String? getString(String key) => values[key] as String?;

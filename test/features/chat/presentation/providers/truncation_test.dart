@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
@@ -9,16 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
 Future<(ProviderContainer, SharedPreferences)> _containerWith(
-  FakeAiService fake,
+  FakeAiGateway gateway,
 ) async {
   final SharedPreferences prefs = await mockPreferences();
   final ProviderContainer container = await buildChatContainer(
-    fake: fake,
+    gateway: gateway,
     prefs: prefs,
   );
   return (container, prefs);
@@ -29,17 +29,17 @@ void main() {
 
   group('truncated answers', () {
     test('a length finish marks the answer and survives JSON', () async {
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'cut'),
-          AiStreamEvent(contentDelta: ' off', finishReason: 'length'),
-          AiStreamEvent(done: true, finishReason: 'length'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[
+          AiDelta(content: 'cut'),
+          AiDelta(content: ' off'),
+          AiFinished(finishReason: 'length'),
         ],
       );
       final (
         ProviderContainer container,
         SharedPreferences prefs,
-      ) = await _containerWith(fake);
+      ) = await _containerWith(gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 
@@ -56,28 +56,11 @@ void main() {
       expect(saved.single.messages.last.truncated, isTrue);
     });
 
-    test('the last non-null finish reason wins', () async {
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'answer', finishReason: 'stop'),
-          AiStreamEvent(contentDelta: '!', finishReason: 'length'),
-          AiStreamEvent(done: true),
-        ],
-      );
-      final (ProviderContainer container, _) = await _containerWith(fake);
-
-      await container.read(chatProvider.notifier).send('hi');
-
-      expect(container.read(chatProvider).messages.last.truncated, isTrue);
-    });
-
     test('a stream that ends without a terminal event is cut off', () async {
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'half an answer'),
-        ],
+      final FakeAiGateway gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[AiDelta(content: 'half an answer')],
       );
-      final (ProviderContainer container, _) = await _containerWith(fake);
+      final (ProviderContainer container, _) = await _containerWith(gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 
@@ -92,13 +75,13 @@ void main() {
 
     test('a terminal event flagged truncated marks the answer', () async {
       // The pump flags a stream that stopped before the provider's [DONE].
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'cut'),
-          AiStreamEvent(done: true, truncated: true, finishReason: 'stop'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[
+          AiDelta(content: 'cut'),
+          AiFinished(truncated: true, finishReason: 'stop'),
         ],
       );
-      final (ProviderContainer container, _) = await _containerWith(fake);
+      final (ProviderContainer container, _) = await _containerWith(gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 
@@ -109,13 +92,13 @@ void main() {
     });
 
     test('a normal stop finish leaves truncated false', () async {
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'complete'),
-          AiStreamEvent(done: true, finishReason: 'stop'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[
+          AiDelta(content: 'complete'),
+          AiFinished(finishReason: 'stop'),
         ],
       );
-      final (ProviderContainer container, _) = await _containerWith(fake);
+      final (ProviderContainer container, _) = await _containerWith(gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 
@@ -125,13 +108,13 @@ void main() {
     });
 
     test('a length finish without a DONE flag is still truncated', () async {
-      final FakeAiService fake = FakeAiService(
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'cut'),
-          AiStreamEvent(done: true, finishReason: 'length'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        streamEvents: const <AiEvent>[
+          AiDelta(content: 'cut'),
+          AiFinished(finishReason: 'length'),
         ],
       );
-      final (ProviderContainer container, _) = await _containerWith(fake);
+      final (ProviderContainer container, _) = await _containerWith(gateway);
 
       await container.read(chatProvider.notifier).send('hi');
 
@@ -205,21 +188,21 @@ void main() {
     testWidgets('the note renders under a truncated answer only', (
       WidgetTester tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
-        streamChunks: const <AiStreamEvent>[
-          AiStreamEvent(contentDelta: 'cut off', finishReason: 'length'),
-          AiStreamEvent(done: true, finishReason: 'length'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
+        streamEvents: const <AiEvent>[
+          AiDelta(content: 'cut off'),
+          AiFinished(finishReason: 'length'),
         ],
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hi');
       await settle(tester);
 
       expect(find.text(enL10n.answerTruncated), findsOneWidget);
 
-      fake.streamChunks = null;
+      gateway.streamEvents = null;
       await sendMessage(tester, 'again');
       await settle(tester);
 

@@ -1,4 +1,4 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
@@ -12,22 +12,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 
 /// Seeds two threads:
 ///   * "alpha chat" -> answer "first answer"
 ///   * "beta chat"  -> answer "second answer"
 Future<ProviderContainer> _seededContainer() async {
-  final FakeAiService fake = FakeAiService(
+  final FakeAiGateway gateway = FakeAiGateway(
     reply: const AiReply(content: 'first answer'),
   );
-  final ProviderContainer container = await buildChatContainer(fake: fake);
+  final ProviderContainer container = await buildChatContainer(
+    gateway: gateway,
+  );
 
   final ChatNotifier notifier = container.read(chatProvider.notifier);
   await notifier.send('alpha chat');
   notifier.newConversation();
-  fake.reply = const AiReply(content: 'second answer');
+  gateway.reply = const AiReply(content: 'second answer');
   await notifier.send('beta chat');
   return container;
 }

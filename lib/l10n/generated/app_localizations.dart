@@ -326,6 +326,30 @@ abstract class AppLocalizations {
   /// **'The model spent its whole token budget on reasoning and returned no answer. Try again, or pick a different model.'**
   String get errorReasoningBudget;
 
+  /// No description provided for @errorOutOfCredits.
+  ///
+  /// In en, this message translates to:
+  /// **'The River AI account has no remaining credit. Top it up and try again.'**
+  String get errorOutOfCredits;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'The model took too long to answer. Try again.'**
+  String get errorTimeout;
+
+  /// No description provided for @errorContextLength.
+  ///
+  /// In en, this message translates to:
+  /// **'The conversation is too long for this model. Start a new chat or raise the context budget in Advanced settings.'**
+  String get errorContextLength;
+
+  /// No description provided for @errorContentFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped because of a safety filter. The partial answer is kept.'**
+  String get errorContentFilter;
+
   /// No description provided for @retry.
   ///
   /// In en, this message translates to:
@@ -554,18 +578,6 @@ abstract class AppLocalizations {
   /// **'Custom instructions cleared'**
   String get settingsSystemPromptCleared;
 
-  /// No description provided for @settingsMaxTokens.
-  ///
-  /// In en, this message translates to:
-  /// **'Answer length limit'**
-  String get settingsMaxTokens;
-
-  /// No description provided for @settingsMaxTokensHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'The most tokens the model may return in one answer. Higher limits allow longer replies.'**
-  String get settingsMaxTokensHelp;
-
   /// No description provided for @settingsModel.
   ///
   /// In en, this message translates to:
@@ -686,6 +698,24 @@ abstract class AppLocalizations {
   /// **'You have reached the 100-chat limit. Delete a chat to start a new one.'**
   String get chatLimitReached;
 
+  /// No description provided for @chatContextTrimmed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Older context was trimmed to fit the model.} other{Older context was trimmed to fit the model ({count} messages dropped).}}'**
+  String chatContextTrimmed(int count);
+
+  /// No description provided for @chatContentFiltered.
+  ///
+  /// In en, this message translates to:
+  /// **'The model stopped at a safety filter. The partial answer is kept.'**
+  String get chatContentFiltered;
+
+  /// No description provided for @chatRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'The request failed. Retrying automatically…'**
+  String get chatRetrying;
+
   /// No description provided for @deleteConversation.
   ///
   /// In en, this message translates to:
@@ -721,6 +751,288 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New chat'**
   String get conversationUntitled;
+
+  /// No description provided for @conversationRenamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat renamed'**
+  String get conversationRenamed;
+
+  /// No description provided for @conversationDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat deleted'**
+  String get conversationDeleted;
+
+  /// No description provided for @conversationCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat cleared'**
+  String get conversationCleared;
+
+  /// No description provided for @messageUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Message updated'**
+  String get messageUpdated;
+
+  /// No description provided for @promptLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt library'**
+  String get promptLibrary;
+
+  /// No description provided for @promptLibraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved prompts yet. Type a prompt in the composer and save it here.'**
+  String get promptLibraryEmpty;
+
+  /// No description provided for @promptSaveCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Save current text'**
+  String get promptSaveCurrent;
+
+  /// No description provided for @promptTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt title'**
+  String get promptTitleLabel;
+
+  /// No description provided for @promptBodyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt text'**
+  String get promptBodyLabel;
+
+  /// No description provided for @promptSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt saved'**
+  String get promptSaved;
+
+  /// No description provided for @promptDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt deleted'**
+  String get promptDeleted;
+
+  /// No description provided for @promptUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use prompt'**
+  String get promptUse;
+
+  /// No description provided for @promptEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit prompt'**
+  String get promptEdit;
+
+  /// No description provided for @promptDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete prompt'**
+  String get promptDelete;
+
+  /// No description provided for @promptNeedText.
+  ///
+  /// In en, this message translates to:
+  /// **'Type something in the composer first.'**
+  String get promptNeedText;
+
+  /// No description provided for @copyCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy code'**
+  String get copyCode;
+
+  /// No description provided for @usageContext.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get usageContext;
+
+  /// No description provided for @usageReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply'**
+  String get usageReply;
+
+  /// No description provided for @usageDetailsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Token usage'**
+  String get usageDetailsTitle;
+
+  /// No description provided for @usageDetailsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt tokens'**
+  String get usageDetailsPrompt;
+
+  /// No description provided for @usageDetailsCompletion.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply tokens'**
+  String get usageDetailsCompletion;
+
+  /// No description provided for @usageDetailsBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Context budget'**
+  String get usageDetailsBudget;
+
+  /// No description provided for @usageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The provider did not report usage.'**
+  String get usageUnavailable;
+
+  /// No description provided for @usageReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported by the provider for the last request.'**
+  String get usageReported;
+
+  /// No description provided for @searchInChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Search this chat'**
+  String get searchInChat;
+
+  /// No description provided for @searchInChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages'**
+  String get searchInChatHint;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches in the loaded messages.'**
+  String get searchNoMatches;
+
+  /// No description provided for @searchMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'matches'**
+  String get searchMatches;
+
+  /// No description provided for @searchLoadedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the loaded part of the chat is searched.'**
+  String get searchLoadedOnly;
+
+  /// No description provided for @moreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get moreActions;
+
+  /// No description provided for @chatInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions'**
+  String get chatInstructions;
+
+  /// No description provided for @chatInstructionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the model how to answer in this chat…'**
+  String get chatInstructionsHint;
+
+  /// No description provided for @chatInstructionsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'These apply only to this chat, after your global instructions.'**
+  String get chatInstructionsHelp;
+
+  /// No description provided for @chatInstructionsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions saved'**
+  String get chatInstructionsSaved;
+
+  /// No description provided for @chatInstructionsCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat instructions cleared'**
+  String get chatInstructionsCleared;
+
+  /// No description provided for @chatInstructionsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear instructions'**
+  String get chatInstructionsClear;
+
+  /// No description provided for @webSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get webSearch;
+
+  /// No description provided for @webSearchNeedsKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an Exa API key in Settings to use web search.'**
+  String get webSearchNeedsKey;
+
+  /// No description provided for @webSearchSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search'**
+  String get webSearchSettingsTitle;
+
+  /// No description provided for @webSearchSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers can cite live web results. Create an Exa API key at exa.ai and paste it here.'**
+  String get webSearchSettingsSubtitle;
+
+  /// No description provided for @webSearchKeyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Exa API key'**
+  String get webSearchKeyLabel;
+
+  /// No description provided for @webSearchKeyConfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'A search key is configured'**
+  String get webSearchKeyConfigured;
+
+  /// No description provided for @webSearchKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No search key configured'**
+  String get webSearchKeyMissing;
+
+  /// No description provided for @webSearchKeySaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search key saved'**
+  String get webSearchKeySaved;
+
+  /// No description provided for @webSearchKeyRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Search key removed'**
+  String get webSearchKeyRemoved;
+
+  /// No description provided for @webSearchFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Web search failed; your message was sent without results.'**
+  String get webSearchFailed;
+
+  /// No description provided for @webSearchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No search results; your message was sent without them.'**
+  String get webSearchEmpty;
 
   /// No description provided for @reminderToggle.
   ///
@@ -1021,6 +1333,432 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This browser already has encrypted chats. Unlock with the recovery code or reset them.'**
   String get webEncryptionConflict;
+
+  /// No description provided for @advancedSettingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings'**
+  String get advancedSettingsTitle;
+
+  /// No description provided for @advancedSettingsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Context, generation, network and input limits'**
+  String get advancedSettingsSubtitle;
+
+  /// No description provided for @advancedContextSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Context'**
+  String get advancedContextSection;
+
+  /// No description provided for @advancedContextPolicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Context policy'**
+  String get advancedContextPolicy;
+
+  /// No description provided for @advancedContextPolicyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto keeps what fits the budget. Full sends the whole thread. Custom uses the budget below.'**
+  String get advancedContextPolicyHelp;
+
+  /// No description provided for @advancedContextPolicyAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get advancedContextPolicyAuto;
+
+  /// No description provided for @advancedContextPolicyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get advancedContextPolicyFull;
+
+  /// No description provided for @advancedContextPolicyCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get advancedContextPolicyCustom;
+
+  /// No description provided for @advancedContextBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Context budget (tokens)'**
+  String get advancedContextBudget;
+
+  /// No description provided for @advancedGenerationSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Generation'**
+  String get advancedGenerationSection;
+
+  /// No description provided for @advancedMaxTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum output tokens'**
+  String get advancedMaxTokens;
+
+  /// No description provided for @advancedTemperature.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get advancedTemperature;
+
+  /// No description provided for @advancedTemperatureHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–2. Leave empty for the provider default.'**
+  String get advancedTemperatureHelp;
+
+  /// No description provided for @advancedTopP.
+  ///
+  /// In en, this message translates to:
+  /// **'Top P'**
+  String get advancedTopP;
+
+  /// No description provided for @advancedTopPHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–1. Leave empty for the provider default.'**
+  String get advancedTopPHelp;
+
+  /// No description provided for @advancedSeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Seed'**
+  String get advancedSeed;
+
+  /// No description provided for @advancedSeedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty for a random seed.'**
+  String get advancedSeedHelp;
+
+  /// No description provided for @advancedStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sequences'**
+  String get advancedStop;
+
+  /// No description provided for @advancedStopHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line, up to 4.'**
+  String get advancedStopHelp;
+
+  /// No description provided for @advancedTooManyStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 4 stop sequences.'**
+  String get advancedTooManyStop;
+
+  /// No description provided for @advancedNetworkSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get advancedNetworkSection;
+
+  /// No description provided for @advancedTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Request timeout (seconds)'**
+  String get advancedTimeout;
+
+  /// No description provided for @advancedTimeoutHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0 disables the timeout. Otherwise 30–1800.'**
+  String get advancedTimeoutHelp;
+
+  /// No description provided for @advancedRetries.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry attempts'**
+  String get advancedRetries;
+
+  /// No description provided for @advancedRetriesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'0–5 automatic retries after a failed request.'**
+  String get advancedRetriesHelp;
+
+  /// No description provided for @advancedInputSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Input'**
+  String get advancedInputSection;
+
+  /// No description provided for @advancedMaxInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum message characters'**
+  String get advancedMaxInput;
+
+  /// No description provided for @advancedSystemPromptMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum system prompt characters'**
+  String get advancedSystemPromptMax;
+
+  /// No description provided for @advancedDisplaySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get advancedDisplaySection;
+
+  /// No description provided for @advancedShowTrimNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Show a notice when older context is trimmed'**
+  String get advancedShowTrimNotice;
+
+  /// No description provided for @advancedSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get advancedSave;
+
+  /// No description provided for @advancedSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get advancedSaving;
+
+  /// No description provided for @advancedSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings saved.'**
+  String get advancedSaved;
+
+  /// No description provided for @advancedSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the advanced settings.'**
+  String get advancedSaveFailed;
+
+  /// No description provided for @advancedReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset to defaults'**
+  String get advancedReset;
+
+  /// No description provided for @advancedResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced settings reset to defaults.'**
+  String get advancedResetDone;
+
+  /// No description provided for @advancedInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid number.'**
+  String get advancedInvalidNumber;
+
+  /// No description provided for @advancedOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between {min} and {max}.'**
+  String advancedOutOfRange(String min, String max);
+
+  /// No description provided for @advancedLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the advanced settings.'**
+  String get advancedLoadFailed;
+
+  /// No description provided for @advancedAttachmentsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get advancedAttachmentsSection;
+
+  /// No description provided for @advancedAttachmentsPerMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments per message'**
+  String get advancedAttachmentsPerMessage;
+
+  /// No description provided for @advancedMaxAttachmentMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum size per attachment (MB)'**
+  String get advancedMaxAttachmentMb;
+
+  /// No description provided for @advancedTotalAttachmentMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum total per message (MB)'**
+  String get advancedTotalAttachmentMb;
+
+  /// No description provided for @advancedTextFileMb.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum text file size (MB)'**
+  String get advancedTextFileMb;
+
+  /// No description provided for @advancedPdfOcrPages.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF pages rendered when text is missing'**
+  String get advancedPdfOcrPages;
+
+  /// No description provided for @advancedImageMaxDimension.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum image dimension (px)'**
+  String get advancedImageMaxDimension;
+
+  /// No description provided for @advancedTranscriptionModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription model'**
+  String get advancedTranscriptionModel;
+
+  /// No description provided for @advancedTranscriptionLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcription language code'**
+  String get advancedTranscriptionLanguage;
+
+  /// No description provided for @advancedVideoFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Video frames per attachment'**
+  String get advancedVideoFrames;
+
+  /// No description provided for @attachFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Attach file'**
+  String get attachFile;
+
+  /// No description provided for @attachPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo'**
+  String get attachPhoto;
+
+  /// No description provided for @attachFromFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get attachFromFiles;
+
+  /// No description provided for @attachmentsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments are not available on this platform.'**
+  String get attachmentsUnavailable;
+
+  /// No description provided for @attachmentNormalizing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing…'**
+  String get attachmentNormalizing;
+
+  /// No description provided for @attachmentReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get attachmentReady;
+
+  /// No description provided for @attachmentDescribed.
+  ///
+  /// In en, this message translates to:
+  /// **'Described for this model'**
+  String get attachmentDescribed;
+
+  /// No description provided for @attachmentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not prepare this file.'**
+  String get attachmentFailed;
+
+  /// No description provided for @attachmentUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file type is not supported.'**
+  String get attachmentUnsupported;
+
+  /// No description provided for @attachmentTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is larger than the configured limit.'**
+  String get attachmentTooLarge;
+
+  /// No description provided for @attachmentTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attachments for one message.'**
+  String get attachmentTooMany;
+
+  /// No description provided for @attachmentTotalTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The attachments exceed the per-message total limit.'**
+  String get attachmentTotalTooLarge;
+
+  /// No description provided for @attachmentEmptyPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'The PDF has no text layer.'**
+  String get attachmentEmptyPdf;
+
+  /// No description provided for @attachmentProvenanceVision.
+  ///
+  /// In en, this message translates to:
+  /// **'Described'**
+  String get attachmentProvenanceVision;
+
+  /// No description provided for @attachmentProvenanceOcr.
+  ///
+  /// In en, this message translates to:
+  /// **'OCR'**
+  String get attachmentProvenanceOcr;
+
+  /// No description provided for @attachmentProvenanceTranscript.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcript'**
+  String get attachmentProvenanceTranscript;
+
+  /// No description provided for @attachmentProvenanceFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get attachmentProvenanceFrames;
+
+  /// No description provided for @attachmentRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove attachment'**
+  String get attachmentRemove;
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input'**
+  String get voiceStart;
+
+  /// No description provided for @voiceStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop dictation'**
+  String get voiceStop;
+
+  /// No description provided for @voiceUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice input is not available on this platform.'**
+  String get voiceUnavailable;
+
+  /// No description provided for @voicePermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone or speech recognition permission was denied.'**
+  String get voicePermissionDenied;
 }
 
 class _AppLocalizationsDelegate

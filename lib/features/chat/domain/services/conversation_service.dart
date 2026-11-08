@@ -1,17 +1,14 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
-import 'package:chat_ai_app/features/chat/domain/services/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/domain/services/conversation_writer.dart';
 
 /// Ordering, the creation limit and state transitions for the conversation
 /// list.
 ///
 /// Owns newest-first ordering and title derivation, so the notifier stays
-/// about the request lifecycle. [ChatHistoryWindow] bounds the provider
-/// context and [ConversationWriter] serializes disk writes.
+/// about the request lifecycle. [ConversationWriter] serializes disk writes.
 class ConversationService {
   ConversationService(this._store) : _writer = ConversationWriter(_store);
 
@@ -97,12 +94,35 @@ class ConversationService {
     return ChatState(conversations: saved, activeId: activeId);
   }
 
-  /// Adds [conversation] at the front and activates it. Never drops an older
+  /// Replaces [id]'s messages without touching its title or timestamp.
+  ///
+  /// Used when older pages are prepended: the thread is not "touched" in the
+  /// ordering sense, and no persistence write is needed.
+  ChatState replaceMessages(
+    ChatState state,
+    String id,
+    List<Message> messages,
+  ) {
+    final conversations = <Conversation>[...state.conversations];
+    final int index = conversations.indexWhere((c) => c.id == id);
+    if (index == -1) return state;
+    conversations[index] = conversations[index].copyWith(
+      messages: List<Message>.unmodifiable(messages),
+    );
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: state.sendingConversationId,
+      notice: state.notice,
+    );
+  }
+
+  /// Adds or replaces [conversation] and activates it. Never drops an older
   /// thread to make room.
   ChatState withConversation(ChatState state, Conversation conversation) {
     final conversations = sorted(<Conversation>[
       conversation,
-      ...state.conversations,
+      ...state.conversations.where((c) => c.id != conversation.id),
     ]);
     return ChatState(
       conversations: conversations,
@@ -156,6 +176,46 @@ class ConversationService {
     final conversations = <Conversation>[...state.conversations]
       ..removeAt(index);
     conversations.insert(0, updated);
+    return ChatState(
+      conversations: conversations,
+      activeId: state.activeId,
+      sendingConversationId: state.sendingConversationId,
+    );
+  }
+
+  /// Sets or clears the instructions that apply only to [conversationId].
+  ///
+  /// A blank value clears them. Returns [state] unchanged when the thread is
+  /// gone or the normalized value already matches, so a no-op save does not
+  /// bump the timestamp or rewrite the record.
+  ChatState setSystemPrompt(
+    ChatState state,
+    String conversationId,
+    String? prompt,
+  ) {
+    final String? normalized = prompt?.trim();
+    final String? next =
+        normalized == null || normalized.isEmpty ? null : normalized;
+    final int index = state.conversations.indexWhere(
+      (c) => c.id == conversationId,
+    );
+    if (index == -1) return state;
+    final conversation = state.conversations[index];
+    if (conversation.systemPrompt == next) return state;
+    final updated = conversation.copyWith(
+      systemPrompt: next,
+      clearSystemPrompt: next == null,
+      updatedAtMs: nowMs(),
+    );
+    final conversations = <Conversation>[...state.conversations];
+    if (index == 0) {
+      conversations[0] = updated;
+    } else {
+      // The record is now the newest one; move it instead of sorting the list.
+      conversations
+        ..removeAt(index)
+        ..insert(0, updated);
+    }
     return ChatState(
       conversations: conversations,
       activeId: state.activeId,
@@ -245,15 +305,22 @@ class ConversationService {
     );
   }
 
-  /// The provider-facing turn window for [messages].
-  List<AiTurn> historyFor(List<Message> messages, {String systemPrompt = ''}) =>
-      ChatHistoryWindow.build(messages, systemPrompt: systemPrompt);
-
   /// Delegates to [ConversationWriter.persistAsync]: one full-file write at a
   /// time, with a single queued follow-up for the latest state. Returns false
   /// when the durable write failed.
   Future<bool> persistAsync(ChatSnapshot Function() read) =>
       _writer.persistAsync(read);
+
+  /// Writes only the hydrated conversations, leaving placeholders untouched.
+  Future<bool> persistHydrated(ChatSnapshot Function() read) =>
+      _writer.persistHydrated(read);
+
+  /// Deletes one persisted thread while flushing the pending hydrated writes.
+  Future<bool> deletePersisted(String id, ChatSnapshot Function() read) =>
+      _writer.deletePersisted(id, read);
+
+  /// Whether the store can write a subset without treating omissions as deletes.
+  bool get supportsPartialWrites => _store is PartialConversationStore;
 
   /// Registers the writer's one-shot failure notification.
   void setWriteFailureListener(void Function()? listener) {

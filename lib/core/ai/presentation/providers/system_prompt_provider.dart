@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,8 +12,12 @@ class SystemPromptNotifier extends Notifier<String> {
   /// Preferences key holding the saved instructions.
   static const String storageKey = 'ai.system_prompt';
 
-  /// Maximum length accepted by the Settings field.
-  static const int maxChars = 4000;
+  /// Fallback maximum length when Advanced settings are unavailable.
+  static const int maxChars = 200000;
+
+  int get _maxChars =>
+      ref.read(advancedSettingsProvider).value?.systemPromptMaxChars ??
+      maxChars;
 
   /// The last value this notifier confirmed on disk; a failed write rolls
   /// back here instead of to a newer value that is still in flight.
@@ -40,10 +45,11 @@ class SystemPromptNotifier extends Notifier<String> {
   /// Removes the stored instructions.
   Future<bool> clear() => _write('');
 
-  /// Caps [value] at [maxChars] without splitting a surrogate pair.
-  static String _clamp(String value) {
-    if (value.length <= maxChars) return value;
-    var end = maxChars;
+  /// Caps [value] at the configured limit without splitting a surrogate pair.
+  String _clamp(String value) {
+    final limit = _maxChars;
+    if (value.length <= limit) return value;
+    var end = limit;
     if (end > 0 && _isHighSurrogate(value.codeUnitAt(end - 1))) end--;
     return value.substring(0, end);
   }

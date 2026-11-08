@@ -1,4 +1,5 @@
 import 'package:chat_ai_app/app/listeners/persistence_failure_listener.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/chat_state.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/conversation.dart';
@@ -219,6 +220,82 @@ void main() {
     expect(container.read(chatProvider).conversations, hasLength(1));
   });
 
+  testWidgets('deleting a chat confirms with a toast', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpScreen(tester, container);
+
+    await tester.tap(
+      find.byWidgetPredicate((Widget widget) => widget is PopupMenuButton),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(enL10n.deleteConversation));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.widgetWithText(TextButton, enL10n.deleteConversation),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(enL10n.conversationDeleted), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
+  testWidgets('renaming a chat confirms with a toast', (
+    WidgetTester tester,
+  ) async {
+    final ProviderContainer container = await buildChatContainer(
+      extraOverrides: <Override>[
+        initialChatSnapshotProvider.overrideWithValue((
+          conversations: <Conversation>[
+            const Conversation(
+              id: 'c1',
+              title: 'First chat',
+              messages: <Message>[],
+              updatedAtMs: 1,
+            ),
+          ],
+          activeId: 'c1',
+        )),
+      ],
+    );
+    await pumpScreen(tester, container);
+
+    await tester.tap(
+      find.byWidgetPredicate((Widget widget) => widget is PopupMenuButton),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(enL10n.renameConversation));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Renamed chat',
+    );
+    await tester.pump();
+    await tester.tap(find.text(enL10n.done));
+    await tester.pumpAndSettle();
+
+    expect(find.text(enL10n.conversationRenamed), findsOneWidget);
+    expect(find.byType(SnackBar), findsOneWidget);
+  });
+
   testWidgets('a search with no matches shows copy and no new-chat action', (
     WidgetTester tester,
   ) async {
@@ -253,5 +330,25 @@ void main() {
           'starting a thread would throw away the search the user is '
           'refining',
     );
+  });
+
+  testWidgets('caps the list at 760dp and centers it on a tablet', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final ProviderContainer container = await buildChatContainer();
+    await pumpScreen(tester, container);
+
+    final Rect column = tester.getRect(
+      find
+          .ancestor(of: find.byType(TextField), matching: find.byType(Column))
+          .first,
+    );
+    expect(column.width, AppContentWidth.list);
+    expect(column.left, (1024 - AppContentWidth.list) / 2);
   });
 }

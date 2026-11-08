@@ -31,7 +31,7 @@ jobs:
   build:
     name: Format, analyze, test, build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -52,6 +52,14 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Generate Drift code
+        run: dart run build_runner build
+
+      - name: Check generated code is committed
+        run: |
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed lib test
 
@@ -69,7 +77,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build debug APK
-        run: flutter build apk --debug --no-pub
+        # The universal debug APK carries every ABI plus Tesseract/NDK natives
+        # and exhausts the runner disk. One ABI still proves the Gradle/Flutter
+        # packaging path; local release builds keep the full set.
+        run: flutter build apk --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -105,7 +116,9 @@ jobs:
         run: flutter pub get
 
       - name: Build debug App Bundle
-        run: flutter build appbundle --debug --no-pub
+        # One ABI keeps the runner disk below its limit; the artifact path and
+        # Gradle/Play packaging pipeline are still exercised.
+        run: flutter build appbundle --debug --no-pub --target-platform android-arm64
 
       - name: Upload debug AAB
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

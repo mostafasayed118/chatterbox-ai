@@ -13,14 +13,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/counting_conversation_store.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/l10n.dart';
 
 Future<ProviderContainer> _pumpHome(
   WidgetTester tester, {
   required ScriptedConversationStore store,
 }) async {
-  tester.view.physicalSize = const Size(1000, 1200);
+  tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -30,8 +30,8 @@ Future<ProviderContainer> _pumpHome(
   final container = ProviderContainer(
     overrides: <Override>[
       sharedPreferencesProvider.overrideWithValue(prefs),
-      aiServiceProvider.overrideWithValue(
-        FakeAiService(models: FakeAiService.widgetModels),
+      aiGatewayProvider.overrideWithValue(
+        FakeAiGateway(models: FakeAiGateway.widgetModels),
       ),
       conversationStoreProvider.overrideWithValue(store),
     ],

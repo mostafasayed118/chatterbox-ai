@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/prefs_conversation_store.dart';
@@ -11,11 +11,13 @@ import 'package:chat_ai_app/features/notifications/presentation/providers/notifi
 import 'package:chat_ai_app/core/data/keys/memory_key_store.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/widgets/chat_data_tile.dart';
+import 'package:chat_ai_app/features/chat/presentation/widgets/web_search_settings_tile.dart';
 import 'package:chat_ai_app/features/notifications/presentation/widgets/reminder_settings_tile.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/providers/recovery_providers.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_tile.dart';
 import 'package:chat_ai_app/features/settings/presentation/screens/settings_screen.dart';
+import 'package:chat_ai_app/features/settings/presentation/widgets/advanced_settings_tile.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/presentation/providers/storage_providers.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/conversation_providers.dart';
@@ -28,7 +30,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../helpers/fake_ai_service.dart';
+import '../helpers/fake_ai_gateway.dart';
 import '../helpers/fake_notification_platform.dart';
 import '../helpers/l10n.dart';
 
@@ -43,7 +45,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester,
     SharedPreferences prefs, {
-    AiService? service,
+    AiGateway? gateway,
   }) {
     return tester.pumpWidget(
       ProviderScope(
@@ -53,7 +55,7 @@ void main() {
             PrefsConversationStore(prefs),
           ),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
-          if (service != null) aiServiceProvider.overrideWithValue(service),
+          if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
           notificationPlatformProvider.overrideWithValue(
             FakeNotificationPlatform(),
           ),
@@ -88,7 +90,7 @@ void main() {
     await pumpApp(
       tester,
       prefs,
-      service: FakeAiService(models: FakeAiService.widgetModels),
+      gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
     );
     await tester.pump();
 
@@ -143,7 +145,7 @@ void main() {
     await pumpApp(
       tester,
       prefs,
-      service: FakeAiService(models: FakeAiService.widgetModels),
+      gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
     );
     await tester.pump();
 
@@ -158,7 +160,13 @@ void main() {
     );
     expect(
       screen.extraTiles.map((Widget tile) => tile.runtimeType).toList(),
-      <Type>[ReminderSettingsTile, RecoveryCodeTile, ChatDataTile],
+      <Type>[
+        ReminderSettingsTile,
+        WebSearchSettingsTile,
+        AdvancedSettingsTile,
+        RecoveryCodeTile,
+        ChatDataTile,
+      ],
       reason: 'the destructive action must be the last extra tile',
     );
   });
@@ -176,7 +184,7 @@ void main() {
       await pumpApp(
         tester,
         prefs,
-        service: FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
       await tester.pump();
 
@@ -197,7 +205,7 @@ void main() {
       await pumpApp(
         tester,
         prefs,
-        service: FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
       await tester.pump();
 

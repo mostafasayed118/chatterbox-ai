@@ -1,3 +1,7 @@
+import 'package:flutter/foundation.dart';
+
+import 'attachment.dart';
+
 /// Who produced a chat message.
 enum MessageRole { user, assistant }
 
@@ -22,6 +26,18 @@ enum ChatErrorCode {
 
   /// Too many requests.
   rateLimited,
+
+  /// The provider account has no remaining credit.
+  outOfCredits,
+
+  /// The request timed out.
+  timeout,
+
+  /// The conversation exceeded the model context window.
+  contextLength,
+
+  /// The provider stopped the answer with a safety filter.
+  contentFilter,
 
   /// The request was rejected as malformed.
   invalidRequest,
@@ -58,6 +74,7 @@ class Message {
     this.error,
     this.errorCode,
     this.truncated = false,
+    this.attachments = const <Attachment>[],
   });
 
   final String text;
@@ -77,6 +94,9 @@ class Message {
   /// length`), so the answer is visibly incomplete.
   final bool truncated;
 
+  /// Files the user attached to this turn.
+  final List<Attachment> attachments;
+
   bool get isUser => role == MessageRole.user;
 
   bool get isError => status == MessageStatus.error;
@@ -91,6 +111,10 @@ class Message {
     if (error != null) 'error': error,
     if (errorCode != null) 'errorCode': errorCode!.name,
     if (truncated) 'truncated': true,
+    if (attachments.isNotEmpty)
+      'attachments': <Map<String, Object?>>[
+        for (final Attachment attachment in attachments) attachment.toJson(),
+      ],
   };
 
   /// Returns null when [json] is not a usable message, so one corrupt record
@@ -107,6 +131,7 @@ class Message {
       final rawReasoning = json['reasoning'];
       final rawError = json['error'];
       final rawCode = json['errorCode'];
+      final rawAttachments = json['attachments'];
       return Message(
         text: text,
         role:
@@ -123,6 +148,13 @@ class Message {
         // An int, a string, or a missing key all mean "not truncated"; only a
         // literal true sets the flag.
         truncated: json['truncated'] == true,
+        attachments:
+            rawAttachments is List
+                ? <Attachment>[
+                  for (final Object? entry in rawAttachments)
+                    if (Attachment.fromJson(entry) case final Attachment a) a,
+                ]
+                : const <Attachment>[],
       );
     } catch (_) {
       // A structurally wrong record is skipped, never fatal.
@@ -147,11 +179,20 @@ class Message {
           other.reasoning == reasoning &&
           other.error == error &&
           other.errorCode == errorCode &&
-          other.truncated == truncated);
+          other.truncated == truncated &&
+          listEquals(other.attachments, attachments));
 
   @override
-  int get hashCode =>
-      Object.hash(text, role, status, reasoning, error, errorCode, truncated);
+  int get hashCode => Object.hash(
+    text,
+    role,
+    status,
+    reasoning,
+    error,
+    errorCode,
+    truncated,
+    Object.hashAll(attachments),
+  );
 
   @override
   String toString() =>

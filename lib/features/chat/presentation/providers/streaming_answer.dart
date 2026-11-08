@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -86,47 +87,47 @@ final streamingAnswerProvider =
       StreamingAnswerNotifier.new,
     );
 
-/// Buffers one streamed answer and records its terminal signal.
-class StreamCapture {
+/// Buffers one gateway stream and records its terminal signal.
+class GatewayStreamCapture {
   final StringBuffer _content = StringBuffer();
   final StringBuffer _reasoning = StringBuffer();
   String? finishReason;
-  AiException? aiFailure;
-  Object? otherFailure;
+  AiError? gatewayError;
+  AiNoticeKind? notice;
+  int? promptTokens;
+  int? completionTokens;
 
-  /// Whether the stream delivered any terminal event at all.
   bool doneSeen = false;
-
-  /// Whether the terminal event said the connection was cut off.
   bool truncated = false;
 
   String get text => _content.toString();
   String get reasoningText => _reasoning.toString();
 
-  void consume(AiStreamEvent event) {
-    if (event.reasoningDelta.isNotEmpty) _reasoning.write(event.reasoningDelta);
-    if (event.contentDelta.isNotEmpty) _content.write(event.contentDelta);
-    final String? reason = event.finishReason;
-    if (reason != null && reason.isNotEmpty) finishReason = reason;
-    if (event.done) {
-      doneSeen = true;
-      if (event.truncated) truncated = true;
-    }
-  }
-
-  void fail(Object error) {
-    if (error is AiException) {
-      aiFailure = error;
-    } else {
-      otherFailure = error;
+  void consume(AiEvent event) {
+    switch (event) {
+      case AiDelta(:final String content, :final String reasoning):
+        _content.write(content);
+        _reasoning.write(reasoning);
+      case AiUsage(:final int? promptTokens, :final int? completionTokens):
+        this.promptTokens = promptTokens ?? this.promptTokens;
+        this.completionTokens = completionTokens ?? this.completionTokens;
+      case AiFinished(:final String? finishReason, :final bool truncated):
+        doneSeen = true;
+        this.truncated = truncated;
+        this.finishReason = finishReason;
+      case AiNotice(:final AiNoticeKind kind):
+        if (kind == AiNoticeKind.contextTrimmed) notice = kind;
+        if (kind == AiNoticeKind.contentFilter) notice = kind;
+      case AiFailure(:final AiError error):
+        gatewayError = error;
     }
   }
 }
 
 /// The one request that may be running: its subscription, epoch and the
 /// completer that releases the awaiting caller.
-class ActiveRequest {
-  StreamSubscription<AiStreamEvent>? _subscription;
+class ActiveRequest<T> {
+  StreamSubscription<T>? _subscription;
   Completer<void>? _done;
   int? _requestId;
 
@@ -138,7 +139,7 @@ class ActiveRequest {
   /// subscription would keep streaming into a bubble that no longer owns it
   /// and its awaiting caller would never be released.
   void attach(
-    StreamSubscription<AiStreamEvent> subscription,
+    StreamSubscription<T> subscription,
     int requestId,
     Completer<void> done,
   ) {
@@ -149,7 +150,7 @@ class ActiveRequest {
   }
 
   /// Whether [subscription] is still the current request.
-  bool owns(StreamSubscription<AiStreamEvent> subscription) =>
+  bool owns(StreamSubscription<T> subscription) =>
       identical(_subscription, subscription);
 
   /// Forgets the current request without cancelling it.
@@ -163,7 +164,7 @@ class ActiveRequest {
 
   /// Cancels the current request, releases the caller and returns its epoch.
   int? stop() {
-    final StreamSubscription<AiStreamEvent>? subscription = _subscription;
+    final StreamSubscription<T>? subscription = _subscription;
     final Completer<void>? done = _done;
     final int? id = release();
     if (subscription != null) unawaited(subscription.cancel());
@@ -172,15 +173,20 @@ class ActiveRequest {
   }
 }
 
-/// Maps a provider failure onto the code the UI localizes.
-extension AiErrorChatCode on AiErrorType {
+/// Maps a gateway failure onto the code the UI localizes.
+extension AiErrorKindChatCode on AiErrorKind {
   ChatErrorCode get asChatErrorCode => switch (this) {
-    AiErrorType.notConfigured => ChatErrorCode.notConfigured,
-    AiErrorType.network => ChatErrorCode.network,
-    AiErrorType.unauthorized => ChatErrorCode.unauthorized,
-    AiErrorType.rateLimited => ChatErrorCode.rateLimited,
-    AiErrorType.invalidRequest => ChatErrorCode.invalidRequest,
-    AiErrorType.server => ChatErrorCode.server,
-    AiErrorType.unknown => ChatErrorCode.unknown,
+    AiErrorKind.notConfigured => ChatErrorCode.notConfigured,
+    AiErrorKind.network => ChatErrorCode.network,
+    AiErrorKind.timeout => ChatErrorCode.timeout,
+    AiErrorKind.unauthorized => ChatErrorCode.unauthorized,
+    AiErrorKind.rateLimited => ChatErrorCode.rateLimited,
+    AiErrorKind.outOfCredits => ChatErrorCode.outOfCredits,
+    AiErrorKind.invalidRequest => ChatErrorCode.invalidRequest,
+    AiErrorKind.contextLength => ChatErrorCode.contextLength,
+    AiErrorKind.contentFilter => ChatErrorCode.contentFilter,
+    AiErrorKind.server => ChatErrorCode.server,
+    AiErrorKind.canceled => ChatErrorCode.unknown,
+    AiErrorKind.unknown => ChatErrorCode.unknown,
   };
 }

@@ -4,10 +4,13 @@ import 'package:chat_ai_app/app/app.dart';
 import 'package:chat_ai_app/app/bootstrap/bootstrap.dart';
 import 'package:chat_ai_app/app/bootstrap/bootstrap_result.dart';
 import 'package:chat_ai_app/app/di/app_overrides.dart';
+import 'package:chat_ai_app/app/di/core_flags.dart';
 import 'package:chat_ai_app/app/shell/web_encryption_gate.dart';
 import 'package:chat_ai_app/core/data/crypto/conversation_cipher.dart';
 import 'package:chat_ai_app/core/data/crypto/secret_wrap.dart';
 import 'package:chat_ai_app/core/data/keys/web_key_store.dart';
+import 'package:chat_ai_app/core/storage/data/database/database_opener.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/features/chat/data/datasources/conversation_key_verifier_impl.dart';
 import 'package:chat_ai_app/features/recovery/data/recovery_code_service.dart';
 import 'package:chat_ai_app/features/recovery/presentation/widgets/recovery_code_dialog.dart';
@@ -116,7 +119,7 @@ class _BootLoaderState extends State<BootLoader> {
         webSessionOnly: _webSessionOnly,
       );
     }
-    return bootstrapApp();
+    return bootstrapApp(flags: CoreFlags.fromEnvironment());
   }
 
   Future<void> _load() async {
@@ -239,7 +242,10 @@ class _BootLoaderState extends State<BootLoader> {
 
 Future<void> _resetStoredConversations() async {
   final preferences = await SharedPreferences.getInstance();
-  await resetConversationStorageData(preferences: preferences);
+  await resetConversationStorageData(
+    preferences: preferences,
+    openDatabase: openAppDatabase,
+  );
 }
 
 /// Whether the real preference store holds a recovery envelope.
@@ -351,54 +357,57 @@ class _StartupErrorScreen extends StatelessWidget {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Icon(
-                  Icons.error_outline,
-                  size: 48,
-                  color: Theme.of(context).colorScheme.error,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 24),
-                if (running)
-                  const CircularProgressIndicator()
-                else
-                  FilledButton(onPressed: onRetry, child: Text(retry)),
-                if (!running && onRecover != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  FilledButton.tonal(
-                    onPressed: () => _enterRecovery(context),
-                    child: Text(
-                      l10n?.recoveryCodeUse ??
-                          (arabic
-                              ? 'استخدم كود الاسترداد'
-                              : 'Use recovery code'),
-                    ),
+            child: ContentWidth(
+              maxWidth: AppContentWidth.form,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.error_outline,
+                    size: 48,
+                    color: Theme.of(context).colorScheme.error,
                   ),
-                ],
-                if (!running && onReset != null) ...<Widget>[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: () => _confirmReset(context),
-                    child: Text(
-                      l10n?.settingsClearAllChats ??
-                          (arabic ? 'مسح كل المحادثات' : 'Clear all chats'),
-                    ),
+                  const SizedBox(height: 16),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
+                  const SizedBox(height: 8),
+                  Text(
+                    body,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 24),
+                  if (running)
+                    const CircularProgressIndicator()
+                  else
+                    FilledButton(onPressed: onRetry, child: Text(retry)),
+                  if (!running && onRecover != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    FilledButton.tonal(
+                      onPressed: () => _enterRecovery(context),
+                      child: Text(
+                        l10n?.recoveryCodeUse ??
+                            (arabic
+                                ? 'استخدم كود الاسترداد'
+                                : 'Use recovery code'),
+                      ),
+                    ),
+                  ],
+                  if (!running && onReset != null) ...<Widget>[
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => _confirmReset(context),
+                      child: Text(
+                        l10n?.settingsClearAllChats ??
+                            (arabic ? 'مسح كل المحادثات' : 'Clear all chats'),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

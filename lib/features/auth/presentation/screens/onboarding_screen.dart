@@ -1,5 +1,7 @@
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/routing/links.dart';
 import 'package:chat_ai_app/core/routing/routes.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/utils/app_assets.dart';
@@ -130,9 +132,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!saved) {
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.settingsKeyStorageFailed)));
+      showToast(context, l10n.settingsKeyStorageFailed);
       return;
     }
     await _finish();
@@ -154,9 +154,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (!completed) {
       setState(() => _submitting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).persistenceFailed)),
-      );
+      showToast(context, AppLocalizations.of(context).persistenceFailed);
       return;
     }
     await Navigator.of(
@@ -172,52 +170,55 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              const SizedBox(height: 16),
-              Text(
-                l10n.onboardingTitle,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                l10n.onboardingSubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+          child: ContentWidth(
+            maxWidth: AppContentWidth.form,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: 16),
+                Text(
+                  l10n.onboardingTitle,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineSmall,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              Image.asset(AppAssets.onboarding, height: 180),
-              const SizedBox(height: 16),
-              _ConsentCard(
-                accepted: _accepted,
-                enabled: !_submitting,
-                onChanged: _setAccepted,
-                onShowPolicy: _showPolicy,
-              ),
-              const SizedBox(height: 16),
-              if (_keyStep)
-                _KeySetupCard(
-                  controller: _keyController,
-                  focusNode: _keyFocusNode,
-                  obscure: _obscureKey,
-                  errorText: _keyError,
-                  submitting: _submitting,
-                  // The web build keeps the key in memory only, so the key
-                  // step must say so instead of promising a restart-safe save.
-                  sessionOnly: ref.read(keyStoreProvider).isSessionOnly,
-                  onToggleObscure:
-                      () => setState(() => _obscureKey = !_obscureKey),
-                  onAccept: _acceptKey,
-                  onLater: _later,
-                )
-              else
-                _ContinueButton(onPressed: _accepted ? _openKeyStep : null),
-              const SizedBox(height: 24),
-            ],
+                const SizedBox(height: 10),
+                Text(
+                  l10n.onboardingSubtitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                Image.asset(AppAssets.onboarding, height: 180),
+                const SizedBox(height: 16),
+                _ConsentCard(
+                  accepted: _accepted,
+                  enabled: !_submitting,
+                  onChanged: _setAccepted,
+                  onShowPolicy: _showPolicy,
+                ),
+                const SizedBox(height: 16),
+                if (_keyStep)
+                  _KeySetupCard(
+                    controller: _keyController,
+                    focusNode: _keyFocusNode,
+                    obscure: _obscureKey,
+                    errorText: _keyError,
+                    submitting: _submitting,
+                    // The web build keeps the key in memory only, so the key
+                    // step must say so instead of promising a restart-safe save.
+                    sessionOnly: ref.read(keyStoreProvider).isSessionOnly,
+                    onToggleObscure:
+                        () => setState(() => _obscureKey = !_obscureKey),
+                    onAccept: _acceptKey,
+                    onLater: _later,
+                  )
+                else
+                  _ContinueButton(onPressed: _accepted ? _openKeyStep : null),
+                const SizedBox(height: 24),
+              ],
+            ),
           ),
         ),
       ),

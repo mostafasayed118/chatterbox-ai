@@ -30,6 +30,13 @@ You can also paste the key into the app's **Settings** screen at runtime — it 
 stored in platform **secure storage** (Android Keystore-backed / iOS Keychain)
 on your own device, never in plaintext preferences.
 
+The AI gateway is the only chat path. The storage rewrite still has a
+compatibility switch for the prefs store:
+
+```bash
+flutter run --dart-define=USE_NEW_STORAGE=false
+```
+
 ## Test
 
 ```bash
@@ -38,23 +45,30 @@ flutter test
 
 ## Gates
 
-Run all five before you open a pull request. CI runs the analyzer, the full suite
-and the format check; the boundary test and the scale sweep are covered inside
-`flutter test` rather than as their own CI steps.
+Run all six before you open a pull request. CI runs the analyzer, the full suite,
+the generated-code check and the format check; the boundary test and the scale
+sweep are covered inside `flutter test` rather than as their own CI steps.
 
 ```bash
 flutter analyze --no-pub
 flutter test --no-pub
 flutter test test/architecture/layer_boundaries_test.dart
 flutter test test/ui/scale_overflow_test.dart
+dart run build_runner build
+git diff --exit-code
 dart format --output=none --set-exit-if-changed lib test
 ```
+
+The Drift schema lives in `lib/core/storage/data/database/`; `app_database.g.dart`
+is committed. Host tests use `package:sqlite3`'s native assets, so no Windows
+DLL setup is required; `test/support/sqlite_test_bootstrap.dart` stays as the
+single host hook.
 
 `dart format .` is NOT the gate: the repo-wide form treats the dev-only scripts
 in `tool/` differently, and `tool/**` is excluded from analysis.
 
 `flutter analyze` must report **0 issues**, the full suite must stay green
-(**1027/1027 tests**), and the format gate must be clean — it covers **208 files**
+(**1231/1231 tests**), and the format gate must be clean — it covers **315 files**
 and fails if any file would be reformatted. The boundary test is the reference
 gate for the layer rule below: it fails on any violation and has no exemptions.
 The two fit tests in `test/ui/text_fit_test.dart` load the Flutter SDK's Roboto
@@ -109,12 +123,13 @@ rough edge.
 - **Chat colors come from `ChatPalette`.** Chat widgets read
   `Theme.of(context).extension<ChatPalette>()` (or `ColorScheme`) rather than
   hardcoding hex values, so light and dark stay in sync.
-- **Tests share one fake and one harness.** Use the shared `FakeAiService` and
+- **Tests share one fake and one harness.** Use the shared `FakeAiGateway` and
   the `test/helpers/chat_container.dart` builder instead of defining per-file
   fakes or bespoke `ProviderScope` trees.
 - **AI access goes through `lib/core/ai/`.** Never call `http` directly from a
-  screen. Provider calls go through `AiService`; failures are mapped to an
-  `AiErrorType` instead of raw exceptions.
+  screen. Sends `AiRequest`s through `AiGateway` and maps failures to
+  `AiErrorKind`. New settings go through `AdvancedSettings` rather than adding a
+  new hardcoded constant.
 - **No secrets in code.** API keys are runtime input or `--dart-define` values.
   Never commit a key, a `.env` file with real values, or a key in a
   `--dart-define` baked into a distributed build.

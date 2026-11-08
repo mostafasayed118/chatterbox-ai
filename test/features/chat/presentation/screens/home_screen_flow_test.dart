@@ -1,10 +1,13 @@
 import 'dart:async';
 
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/features/chat/presentation/providers/web_search_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 import '../../../../helpers/home_harness.dart';
 import '../../../../helpers/l10n.dart';
 
@@ -14,17 +17,17 @@ void main() {
       tester,
     ) async {
       final Completer<AiReply> gate = Completer<AiReply>();
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
         replyGate: gate,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
 
       expect(find.text('hello there'), findsOneWidget);
       expect(
-        find.text(FakeAiService.defaultReplyContent),
+        find.text(FakeAiGateway.defaultReplyContent),
         findsNothing,
         reason: 'the reply must not appear before the backend answered',
       );
@@ -33,27 +36,27 @@ void main() {
     testWidgets('shows the assistant reply once the fake resolved', (
       tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
 
       expect(find.text('hello there'), findsOneWidget);
-      expect(find.text(FakeAiService.defaultReplyContent), findsOneWidget);
+      expect(find.text(FakeAiGateway.defaultReplyContent), findsOneWidget);
     });
 
     testWidgets('disables the send button while a request is in flight', (
       tester,
     ) async {
       final Completer<AiReply> gate = Completer<AiReply>();
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
         replyGate: gate,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
 
@@ -87,11 +90,13 @@ void main() {
     });
 
     testWidgets('shows the error text when the backend fails', (tester) async {
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
-        error: const AiException(AiErrorType.server, 'the model exploded'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
+        error: const AiErrorException(
+          AiError(AiErrorKind.server, message: 'the model exploded'),
+        ),
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
@@ -104,10 +109,10 @@ void main() {
     testWidgets('clearing the conversation shows the empty state again', (
       tester,
     ) async {
-      final FakeAiService fake = FakeAiService(
-        models: FakeAiService.widgetModels,
+      final FakeAiGateway gateway = FakeAiGateway(
+        models: FakeAiGateway.widgetModels,
       );
-      await pumpHomeScreen(tester, fake);
+      await pumpHomeScreen(tester, gateway: gateway);
 
       await sendMessage(tester, 'hello there');
       await settle(tester);
@@ -126,6 +131,44 @@ void main() {
 
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
       expect(find.text('hello there'), findsNothing);
+      expect(find.text(enL10n.conversationCleared), findsOneWidget);
+    });
+
+    testWidgets('the web-search globe needs a key before it toggles', (
+      WidgetTester tester,
+    ) async {
+      final prefs = await pumpHomeScreen(
+        tester,
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
+      );
+
+      await tester.tap(find.byTooltip(enL10n.webSearch));
+      await tester.pump();
+
+      expect(find.text(enL10n.webSearchNeedsKey), findsOneWidget);
+      expect(prefs.getBool(WebSearchEnabledNotifier.storageKey), isNull);
+    });
+
+    testWidgets('the web-search globe toggles and persists with a key', (
+      WidgetTester tester,
+    ) async {
+      final prefs = await pumpHomeScreen(
+        tester,
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
+        extraOverrides: <Override>[
+          webSearchConfiguredProvider.overrideWithValue(true),
+        ],
+      );
+
+      expect(find.byTooltip(enL10n.webSearch), findsOneWidget);
+
+      await tester.tap(find.byTooltip(enL10n.webSearch));
+      await tester.pump();
+      expect(prefs.getBool(WebSearchEnabledNotifier.storageKey), isTrue);
+
+      await tester.tap(find.byTooltip(enL10n.webSearch));
+      await tester.pump();
+      expect(prefs.getBool(WebSearchEnabledNotifier.storageKey), isFalse);
     });
 
     testWidgets('the empty state offers prompt chips that fill the composer', (
@@ -133,7 +176,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       expect(find.text(enL10n.emptyTitle), findsOneWidget);
@@ -153,7 +196,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       expect(find.byTooltip(enL10n.newChat), findsOneWidget);
@@ -173,7 +216,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final Finder titleFinder = find.text(enL10n.homeTitle);
@@ -195,7 +238,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       await sendMessage(tester, 'hello there');
@@ -215,7 +258,7 @@ void main() {
     ) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final Finder clearIcon = find.byIcon(Icons.cleaning_services_rounded);
@@ -251,7 +294,7 @@ void main() {
     testWidgets('the composer hint is locked to one line', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
       );
 
       final TextField field = tester.widget<TextField>(find.byType(TextField));
@@ -265,7 +308,7 @@ void main() {
     testWidgets('the three starter prompts fit at 360x640', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
         size: const Size(360, 640),
       );
 
@@ -294,7 +337,7 @@ void main() {
     testWidgets('the three starter prompts fit at 320x640', (tester) async {
       await pumpHomeScreen(
         tester,
-        FakeAiService(models: FakeAiService.widgetModels),
+        gateway: FakeAiGateway(models: FakeAiGateway.widgetModels),
         size: const Size(320, 640),
       );
 

@@ -18,6 +18,9 @@
   its own terms.
 - Everything else — your API key, your saved chats, your settings — stays **on
   your device**.
+- **Web search is off by default.** While it is on, each message you send is
+  also sent as a search query to Exa, and the results are added to the provider
+  request so the answer can cite them.
 - You can delete everything from the app's Settings, or by uninstalling.
 
 ---
@@ -39,6 +42,7 @@ We answer privacy requests within 30 days.
 | The text of each message you send | The AI provider whose **base URL** is configured in Settings | To generate an answer |
 | The conversation history included in the request (previous turns) | Same | The model needs context to answer a follow-up |
 | The selected model id | Same | So the provider routes to the right model |
+| The text of a message you send while **Web search** is on | Exa (`api.exa.ai`) | To fetch the web results added to that request |
 | Your API key (or the proxy token, when a proxy is configured) | Same, as an `Authorization` header | To authenticate you |
 
 That is the complete list for the default build: it talks to the provider

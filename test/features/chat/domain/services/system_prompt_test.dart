@@ -1,90 +1,51 @@
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
-import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
-import 'package:chat_ai_app/features/chat/domain/services/chat_history_window.dart';
 import 'package:chat_ai_app/features/chat/presentation/providers/chat_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Message user(String text) => Message(text: text, role: MessageRole.user);
-  Message assistant(String text) =>
-      Message(text: text, role: MessageRole.assistant);
-
-  group('ChatHistoryWindow system prompt', () {
-    test('a non-empty prompt becomes exactly one leading system turn', () {
-      final List<AiTurn> turns = ChatHistoryWindow.build(<Message>[
-        user('hello'),
-        assistant('hi'),
-      ], systemPrompt: 'Be concise.');
-
-      expect(turns, const <AiTurn>[
-        AiTurn(role: 'system', content: 'Be concise.'),
-        AiTurn(role: 'user', content: 'hello'),
-        AiTurn(role: 'assistant', content: 'hi'),
-      ]);
-      expect(turns.where((AiTurn turn) => turn.role == 'system'), hasLength(1));
-    });
-
-    test('the prompt is trimmed before it is sent', () {
-      final List<AiTurn> turns = ChatHistoryWindow.build(<Message>[
-        user('hello'),
-      ], systemPrompt: '  Be concise.  ');
-
-      expect(turns.first, const AiTurn(role: 'system', content: 'Be concise.'));
-    });
-
-    test('an empty or whitespace-only prompt adds no system turn', () {
-      for (final String prompt in <String>['', '   \n\t ']) {
-        final List<AiTurn> turns = ChatHistoryWindow.build(<Message>[
-          user('hello'),
-        ], systemPrompt: prompt);
-
-        expect(turns.map((AiTurn turn) => turn.role), <String>[
-          'user',
-        ], reason: 'prompt "$prompt" must behave as unset');
-      }
-    });
-  });
+  Future<ProviderContainer> containerWithPrompt(String? prompt) async {
+    final SharedPreferences prefs = await mockPreferences();
+    if (prompt != null) {
+      await prefs.setString(SystemPromptNotifier.storageKey, prompt);
+    }
+    return buildChatContainer(gateway: FakeAiGateway(), prefs: prefs);
+  }
 
   group('ChatNotifier system prompt', () {
     test('a saved prompt is loaded before the first send', () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{
-        SystemPromptNotifier.storageKey: 'Be nice.',
-      });
-      final SharedPreferences prefs = await SharedPreferences.getInstance();
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(
-        fake: fake,
-        prefs: prefs,
-      );
+      final ProviderContainer container = await containerWithPrompt('Be nice.');
+      final FakeAiGateway gateway =
+          container.read(aiGatewayProvider) as FakeAiGateway;
 
       await container.read(chatProvider.notifier).send('hello');
 
-      expect(fake.lastHistory, isNotNull);
+      final List<AiMessage> messages = gateway.requests.last.messages;
+      expect(messages.first, AiMessage.text(AiRole.system, 'Be nice.'));
       expect(
-        fake.lastHistory!.first,
-        const AiTurn(role: 'system', content: 'Be nice.'),
-      );
-      expect(
-        fake.lastHistory!.skip(1).map((AiTurn turn) => turn.role),
-        <String>['user'],
+        messages.skip(1).map((AiMessage message) => message.role),
+        <AiRole>[AiRole.user],
       );
     });
 
     test('changing the prompt affects only the next request', () async {
-      final FakeAiService fake = FakeAiService();
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await containerWithPrompt(null);
+      final FakeAiGateway gateway =
+          container.read(aiGatewayProvider) as FakeAiGateway;
 
       await container.read(chatProvider.notifier).send('first');
       expect(
-        fake.calls.first.history.where((AiTurn turn) => turn.role == 'system'),
+        gateway.requests.first.messages.where(
+          (AiMessage message) => message.role == AiRole.system,
+        ),
         isEmpty,
       );
 
@@ -95,8 +56,39 @@ void main() {
       await container.read(chatProvider.notifier).send('second');
 
       expect(
-        fake.calls.last.history.first,
-        const AiTurn(role: 'system', content: 'Be nice.'),
+        gateway.requests.last.messages.first,
+        AiMessage.text(AiRole.system, 'Be nice.'),
+      );
+    });
+
+    test('an empty or whitespace-only prompt adds no system turn', () async {
+      for (final String prompt in <String>['', '   \n\t ']) {
+        final ProviderContainer container = await containerWithPrompt(prompt);
+        final FakeAiGateway gateway =
+            container.read(aiGatewayProvider) as FakeAiGateway;
+
+        await container.read(chatProvider.notifier).send('hello');
+
+        expect(
+          gateway.requests.last.messages.map((AiMessage m) => m.role),
+          isNot(contains(AiRole.system)),
+          reason: 'prompt "$prompt" must behave as unset',
+        );
+      }
+    });
+
+    test('the prompt is trimmed before it is sent', () async {
+      final ProviderContainer container = await containerWithPrompt(
+        '  Be concise.  ',
+      );
+      final FakeAiGateway gateway =
+          container.read(aiGatewayProvider) as FakeAiGateway;
+
+      await container.read(chatProvider.notifier).send('hello');
+
+      expect(
+        gateway.requests.last.messages.first,
+        AiMessage.text(AiRole.system, 'Be concise.'),
       );
     });
   });

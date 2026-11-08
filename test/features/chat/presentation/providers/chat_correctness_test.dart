@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_reply.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_types.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
 import 'package:chat_ai_app/features/chat/domain/entities/message.dart';
 import 'package:chat_ai_app/features/chat/domain/ports/conversation_store.dart';
@@ -20,14 +21,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../helpers/chat_container.dart';
 import '../../../../helpers/counting_conversation_store.dart';
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 
 Future<(ProviderContainer, CountingConversationStore, SharedPreferences)>
-_containerWith(FakeAiService fake) async {
+_containerWith(FakeAiGateway gateway) async {
   final SharedPreferences prefs = await mockPreferences();
   final CountingConversationStore store = CountingConversationStore(prefs);
   final ProviderContainer container = await buildChatContainer(
-    fake: fake,
+    gateway: gateway,
     prefs: prefs,
     extraOverrides: <Override>[
       conversationStoreProvider.overrideWithValue(store),
@@ -43,33 +44,30 @@ void main() {
     test(
       'clear ends the old request; a new bubble survives its cleanup',
       () async {
-        final StreamController<AiStreamEvent> old =
-            StreamController<AiStreamEvent>();
+        final StreamController<AiEvent> old = StreamController<AiEvent>();
         addTearDown(old.close);
-        final StreamController<AiStreamEvent> fresh =
-            StreamController<AiStreamEvent>();
+        final StreamController<AiEvent> fresh = StreamController<AiEvent>();
         addTearDown(fresh.close);
+        final FakeAiGateway gateway = FakeAiGateway(streamController: old);
         final (
           ProviderContainer container,
           CountingConversationStore store,
           _,
-        ) = await _containerWith(FakeAiService(streamController: old));
+        ) = await _containerWith(gateway);
         final ChatNotifier notifier = container.read(chatProvider.notifier);
 
         final Future<void> first = notifier.send('first');
         await pumpEventQueue();
-        old.add(const AiStreamEvent(contentDelta: 'old'));
+        old.add(const AiDelta(content: 'old'));
         await pumpEventQueue();
         expect(container.read(streamingAnswerProvider)?.text, 'old');
 
         notifier.clear();
         // Start the next request before the old one's cleanup microtask runs.
-        final FakeAiService fake =
-            container.read(aiServiceProvider) as FakeAiService;
-        fake.streamController = fresh;
+        gateway.streamController = fresh;
         final Future<void> second = notifier.send('second');
         await first;
-        fresh.add(const AiStreamEvent(contentDelta: 'new'));
+        fresh.add(const AiDelta(content: 'new'));
         await pumpEventQueue();
 
         expect(
@@ -79,7 +77,7 @@ void main() {
         );
         expect(old.hasListener, isFalse, reason: 'clear cancels the request');
 
-        fresh.add(const AiStreamEvent(done: true, finishReason: 'stop'));
+        fresh.add(const AiFinished(finishReason: 'stop'));
         await second;
         await pumpEventQueue();
 
@@ -94,19 +92,18 @@ void main() {
     test(
       'delete-all cancels the request and removes the legacy blob',
       () async {
-        final StreamController<AiStreamEvent> source =
-            StreamController<AiStreamEvent>();
+        final StreamController<AiEvent> source = StreamController<AiEvent>();
         addTearDown(source.close);
         final (
           ProviderContainer container,
           CountingConversationStore store,
           SharedPreferences prefs,
-        ) = await _containerWith(FakeAiService(streamController: source));
+        ) = await _containerWith(FakeAiGateway(streamController: source));
         final ChatNotifier notifier = container.read(chatProvider.notifier);
 
         final Future<void> pending = notifier.send('hi');
         await pumpEventQueue();
-        source.add(const AiStreamEvent(contentDelta: 'half'));
+        source.add(const AiDelta(content: 'half'));
         await pumpEventQueue();
         expect(container.read(streamingAnswerProvider), isNotNull);
         await prefs.setString(ConversationStore.conversationsKey, '[]');
@@ -162,7 +159,7 @@ void main() {
         ProviderContainer container,
         CountingConversationStore store,
         _,
-      ) = await _containerWith(FakeAiService());
+      ) = await _containerWith(FakeAiGateway());
       final ChatNotifier notifier = container.read(chatProvider.notifier);
 
       await notifier.send('first');
@@ -173,7 +170,7 @@ void main() {
       final String firstId = container.read(chatProvider).conversations.last.id;
       final int savesBefore = store.saves;
 
-      notifier.open(firstId);
+      await notifier.open(firstId);
       await pumpEventQueue();
 
       expect(store.saves, savesBefore, reason: 'open must not saveAll');
@@ -191,11 +188,11 @@ void main() {
           SelectedModelNotifier.storageKey,
           'retired-model',
         );
-        final FakeAiService fake = FakeAiService(
+        final FakeAiGateway gateway = FakeAiGateway(
           models: const <AiModel>[AiModel(id: 'served', displayName: 'Served')],
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: fake,
+          gateway: gateway,
           prefs: prefs,
         );
 
@@ -203,7 +200,7 @@ void main() {
         expect(container.read(effectiveModelProvider), 'served');
 
         await container.read(chatProvider.notifier).send('hi');
-        expect(fake.calls.last.modelId, 'served');
+        expect(gateway.requests.last.modelId, 'served');
       },
     );
 
@@ -216,7 +213,7 @@ void main() {
           'retired-model',
         );
         final ProviderContainer container = await buildChatContainer(
-          fake: FakeAiService(
+          gateway: FakeAiGateway(
             models: const <AiModel>[
               AiModel(id: 'other', displayName: 'Other'),
               AiModel(id: AiModel.defaultId, displayName: 'Default'),
@@ -233,7 +230,9 @@ void main() {
 
   group('message list element reuse', () {
     testWidgets('an append keeps the visible bubbles mounted', (tester) async {
-      final ProviderContainer container = await buildChatContainer();
+      final ProviderContainer container = await buildChatContainer(
+        gateway: FakeAiGateway(),
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
       await notifier.send('first question');
 
@@ -276,10 +275,12 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         reply: const AiReply(content: 'same answer'),
       );
-      final ProviderContainer container = await buildChatContainer(fake: fake);
+      final ProviderContainer container = await buildChatContainer(
+        gateway: gateway,
+      );
       final ChatNotifier notifier = container.read(chatProvider.notifier);
       await notifier.send('same question');
       await notifier.send('same question');

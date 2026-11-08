@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:chat_ai_app/core/ai/domain/ai_error.dart';
+import 'package:chat_ai_app/core/ai/domain/ai_gateway.dart';
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
-import 'package:chat_ai_app/core/ai/data/river/river_ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/ai_model.dart';
-import 'package:chat_ai_app/core/ai/domain/ai_service.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
@@ -20,7 +20,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 // directly in a test is what lets us fail an individual platform write.
 import 'package:shared_preferences_platform_interface/shared_preferences_platform_interface.dart';
 
-import '../../../../helpers/fake_ai_service.dart';
+import '../../../../helpers/fake_ai_gateway.dart';
 
 Future<SharedPreferences> _prefsWith(Map<String, Object> values) async {
   SharedPreferences.setMockInitialValues(values);
@@ -72,7 +72,7 @@ Future<SharedPreferences> _restartPreferences() async {
 
 ProviderContainer _containerWith(
   SharedPreferences prefs, {
-  AiService? service,
+  AiGateway? gateway,
   KeyStore? keyStore,
 }) {
   return ProviderContainer(
@@ -80,12 +80,7 @@ ProviderContainer _containerWith(
       sharedPreferencesProvider.overrideWithValue(prefs),
       keyStoreProvider.overrideWithValue(keyStore ?? MemoryKeyStore()),
       keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
-      // The real adapter: these containers exercise `aiServiceProvider`
-      // itself, so the factory must build the production service.
-      aiServiceFactoryProvider.overrideWithValue(
-        (ApiConfig config) => RiverAiService(config: config),
-      ),
-      if (service != null) aiServiceProvider.overrideWithValue(service),
+      if (gateway != null) aiGatewayProvider.overrideWithValue(gateway),
     ],
   );
 }
@@ -722,32 +717,15 @@ void main() {
     );
   });
 
-  group('aiServiceProvider', () {
-    test('builds a RiverAiService', () async {
-      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      container = _containerWith(prefs);
-
-      expect(container!.read(aiServiceProvider), isA<RiverAiService>());
-    });
-
-    test('releasing the container releases the service', () async {
-      final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final ProviderContainer local = _containerWith(prefs);
-
-      expect(local.read(aiServiceProvider), isA<RiverAiService>());
-      expect(local.dispose, returnsNormally);
-    });
-  });
-
   group('effectiveModelProvider', () {
     test('uses the saved model while discovery is still loading', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
       final Completer<List<AiModel>> gate = Completer<List<AiModel>>();
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: const <AiModel>[AiModel(id: 'only/model')],
         modelsGate: gate,
       );
-      container = _containerWith(prefs, service: fake);
+      container = _containerWith(prefs, gateway: gateway);
       await container!
           .read(selectedModelProvider.notifier)
           .select('saved/model');
@@ -763,17 +741,19 @@ void main() {
 
     test('uses the saved model when discovery failed', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final FakeAiService fake = FakeAiService(
-        error: const AiException(AiErrorType.network, 'offline'),
+      final FakeAiGateway gateway = FakeAiGateway(
+        error: const AiErrorException(
+          AiError(AiErrorKind.network, message: 'offline'),
+        ),
       );
-      container = _containerWith(prefs, service: fake);
+      container = _containerWith(prefs, gateway: gateway);
       await container!
           .read(selectedModelProvider.notifier)
           .select('saved/model');
 
       try {
         await container!.read(aiModelsProvider.future);
-      } on AiException {
+      } on AiErrorException {
         // Expected: the list could not be fetched.
       }
 
@@ -782,10 +762,10 @@ void main() {
 
     test('replaces a stale saved id once the model list arrives', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: const <AiModel>[AiModel(id: 'only/model')],
       );
-      container = _containerWith(prefs, service: fake);
+      container = _containerWith(prefs, gateway: gateway);
       await container!
           .read(selectedModelProvider.notifier)
           .select('retired/model');
@@ -801,13 +781,13 @@ void main() {
 
     test('prefers the default model over the first served model', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: const <AiModel>[
           AiModel(id: 'other/model'),
           AiModel(id: AiModel.defaultId),
         ],
       );
-      container = _containerWith(prefs, service: fake);
+      container = _containerWith(prefs, gateway: gateway);
       await container!
           .read(selectedModelProvider.notifier)
           .select('retired/model');
@@ -819,12 +799,12 @@ void main() {
   });
 
   group('aiModelsProvider', () {
-    test('resolves the models through the AiService', () async {
+    test('resolves the models through the AiGateway', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final FakeAiService fake = FakeAiService(
+      final FakeAiGateway gateway = FakeAiGateway(
         models: const <AiModel>[AiModel(id: 'fake/model')],
       );
-      container = _containerWith(prefs, service: fake);
+      container = _containerWith(prefs, gateway: gateway);
 
       final List<AiModel> models = await container!.read(
         aiModelsProvider.future,
@@ -832,21 +812,21 @@ void main() {
 
       expect(models, hasLength(1));
       expect(models.single.id, 'fake/model');
-      expect(fake.listModelsCalls, 1);
+      expect(gateway.listModelsCalls, 1);
     });
 
     test('refetches when the api key changes', () async {
       final SharedPreferences prefs = await _prefsWith(<String, Object>{});
-      final ServiceCallCounter counter = ServiceCallCounter();
+      final GatewayCallCounter counter = GatewayCallCounter();
       const List<AiModel> served = <AiModel>[AiModel(id: 'fake/model')];
       final ProviderContainer local = ProviderContainer(
         overrides: <Override>[
           sharedPreferencesProvider.overrideWithValue(prefs),
           keyStoreProvider.overrideWithValue(MemoryKeyStore()),
           keyPreferencesProvider.overrideWithValue(KeyPreferences(prefs)),
-          aiServiceProvider.overrideWith((ref) {
+          aiGatewayProvider.overrideWith((ref) {
             ref.watch(apiConfigProvider);
-            return FakeAiService(counter: counter, models: served);
+            return FakeAiGateway(counter: counter, models: served);
           }),
         ],
       );

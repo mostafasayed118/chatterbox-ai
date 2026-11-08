@@ -1,11 +1,13 @@
 import 'package:chat_ai_app/core/ai/domain/api_config.dart';
 import 'package:chat_ai_app/core/ai/domain/base_url.dart';
+import 'package:chat_ai_app/core/ai/presentation/providers/advanced_settings_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/ai_providers.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/effective_model_provider.dart';
-import 'package:chat_ai_app/core/ai/presentation/providers/max_tokens_provider.dart';
 import 'package:chat_ai_app/core/ai/presentation/providers/system_prompt_provider.dart';
+import 'package:chat_ai_app/core/presentation/layout/app_layout.dart';
 import 'package:chat_ai_app/core/presentation/providers/key_store_providers.dart';
 import 'package:chat_ai_app/core/presentation/theme/theme_notifier.dart';
+import 'package:chat_ai_app/core/ui/feedback.dart';
 import 'package:chat_ai_app/features/settings/presentation/providers/locale_provider.dart';
 import 'package:chat_ai_app/features/settings/presentation/widgets/settings_sections.dart';
 import 'package:chat_ai_app/l10n/generated/app_localizations.dart';
@@ -109,9 +111,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _showSnack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showToast(context, message);
   }
 
   Future<void> _save() async {
@@ -205,15 +205,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _showSnack(l10n.persistenceFailed);
   }
 
-  Future<void> _setMaxTokens(int tokens) async {
-    final AppLocalizations l10n = AppLocalizations.of(context);
-    final bool saved = await ref
-        .read(maxTokensProvider.notifier)
-        .select(tokens);
-    if (!mounted || saved) return;
-    _showSnack(l10n.persistenceFailed);
-  }
-
   Future<void> _saveSystemPrompt() async {
     final AppLocalizations l10n = AppLocalizations.of(context);
     final bool saved = await ref
@@ -275,59 +266,68 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
-        children: <Widget>[
-          for (final Widget tile in widget.headerTiles) tile,
-          SettingsApiKeySection(
-            controller: _apiKeyController,
-            focusNode: _apiKeyFocusNode,
-            obscure: _obscureKey,
-            hasKey: hasKey,
-            envKeyInUse: envKeyInUse,
-            onToggleObscure: () => setState(() => _obscureKey = !_obscureKey),
-            onSave: _save,
-            onRemove: hasKey ? _removeKey : null,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: ContentWidth(
+          maxWidth: AppContentWidth.settings,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottomInset),
+            children: <Widget>[
+              for (final Widget tile in widget.headerTiles) tile,
+              SettingsApiKeySection(
+                controller: _apiKeyController,
+                focusNode: _apiKeyFocusNode,
+                obscure: _obscureKey,
+                hasKey: hasKey,
+                envKeyInUse: envKeyInUse,
+                onToggleObscure:
+                    () => setState(() => _obscureKey = !_obscureKey),
+                onSave: _save,
+                onRemove: hasKey ? _removeKey : null,
+              ),
+              const Divider(height: 32),
+              SettingsBaseUrlSection(
+                controller: _baseUrlController,
+                focusNode: _baseUrlFocusNode,
+                error: _baseUrlError,
+              ),
+              const Divider(height: 32),
+              SettingsSystemPromptSection(
+                controller: _systemPromptController,
+                focusNode: _systemPromptFocusNode,
+                onSave: _saveSystemPrompt,
+                onClear: hasSystemPrompt ? _clearSystemPrompt : null,
+                maxChars:
+                    ref
+                        .watch(advancedSettingsProvider)
+                        .value
+                        ?.systemPromptMaxChars ??
+                    SystemPromptNotifier.maxChars,
+              ),
+              const Divider(height: 32),
+              Text(
+                l10n.settingsModel,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 4),
+              Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
+              const Divider(height: 32),
+              SettingsThemeSection(mode: themeMode, onChanged: _setTheme),
+              const Divider(height: 32),
+              SettingsLanguageSection(
+                locale: ref.watch(localeProvider),
+                onChanged: _setLocale,
+              ),
+              for (final Widget tile in widget.extraTiles) tile,
+              const Divider(height: 32),
+              Text(
+                l10n.settingsSecurityNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ),
-          const Divider(height: 32),
-          SettingsBaseUrlSection(
-            controller: _baseUrlController,
-            focusNode: _baseUrlFocusNode,
-            error: _baseUrlError,
-          ),
-          const Divider(height: 32),
-          SettingsSystemPromptSection(
-            controller: _systemPromptController,
-            focusNode: _systemPromptFocusNode,
-            onSave: _saveSystemPrompt,
-            onClear: hasSystemPrompt ? _clearSystemPrompt : null,
-          ),
-          const Divider(height: 32),
-          Text(
-            l10n.settingsModel,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(height: 4),
-          Text(selectedModel, style: Theme.of(context).textTheme.bodySmall),
-          const Divider(height: 32),
-          SettingsMaxTokensSection(
-            value: ref.watch(maxTokensProvider),
-            onChanged: _setMaxTokens,
-          ),
-          const Divider(height: 32),
-          SettingsThemeSection(mode: themeMode, onChanged: _setTheme),
-          const Divider(height: 32),
-          SettingsLanguageSection(
-            locale: ref.watch(localeProvider),
-            onChanged: _setLocale,
-          ),
-          for (final Widget tile in widget.extraTiles) tile,
-          const Divider(height: 32),
-          Text(
-            l10n.settingsSecurityNote,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
+        ),
       ),
     );
   }
